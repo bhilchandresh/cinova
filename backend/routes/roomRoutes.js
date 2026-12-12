@@ -1,0 +1,32 @@
+import express from 'express';
+import {
+  closeRoom,
+  createRoom,
+  getRoomByInvite,
+  getRoomDetails,
+  joinRoom,
+  leaveRoom,
+  listMyRooms,
+  removeMember,
+  requestRejoin,
+  reviewRejoinRequest,
+} from '../controllers/roomController.js';
+import { optionalAuth, protect } from '../middleware/authMiddleware.js';
+
+const router = express.Router();
+
+router.get('/invite/:inviteToken', optionalAuth, getRoomByInvite);
+
+router.use(protect);
+
+router.post('/', createRoom);
+router.get('/', listMyRooms);
+router.post('/join', joinRoom);
+router.get('/:roomId', getRoomDetails);
+router.post('/:roomId/leave', leaveRoom);
+router.post('/:roomId/close', closeRoom);
+router.delete('/:roomId/members/:userId', removeMember);
+router.post('/:roomId/rejoin-request', requestRejoin);
+router.post('/:roomId/rejoin-requests/:requestId/review', reviewRejoinRequest);
+
+export default router;

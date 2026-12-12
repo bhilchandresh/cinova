@@ -1,0 +1,692 @@
+import db from '../config/db.js';
+import { env } from '../config/env.js';
+import { generateInviteToken, generateRoomCode } from '../utils/helpers.js';
+import {
+  addSystemMessage,
+  getActiveMemberCount,
+  getFullRoomPayload,
+  getPendingRejoinRequests,
+  getRoomById,
+  getRoomMember,
+  getRoomMembersWithStatus,
+} from '../services/roomService.js';
+
+const createUniqueRoomIdentifiers = async (conn) => {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const roomCode = generateRoomCode(8);
+    const inviteToken = generateInviteToken();
+    const [existing] = await conn.query(
+      'SELECT id FROM rooms WHERE room_code = ? OR invite_token = ? LIMIT 1',
+      [roomCode, inviteToken]
+    );
+    if (existing.length === 0) {
+      return { roomCode, inviteToken };
+    }
+  }
+  throw new Error('Could not generate unique room identifiers.');
+};
+
+export const createRoom = async (req, res) => {
+  const conn = await db.getConnection();
+  try {
+    const { title, maxMembers } = req.body || {};
+    const cleanTitle = title && String(title).trim() ? String(title).trim() : `${req.user.name}'s Watch Party`;
+    const parsedMax = Math.min(5, Math.max(1, Number(maxMembers) || 5));
+
+    await conn.beginTransaction();
+
+    const { roomCode, inviteToken } = await createUniqueRoomIdentifiers(conn);
+
+    const [roomRes] = await conn.query(
+      `INSERT INTO rooms (room_code, invite_token, title, creator_id, max_members, status)
+       VALUES (?, ?, ?, ?, ?, 'active')`,
+      [roomCode, inviteToken, cleanTitle.slice(0, 150), req.user.id, parsedMax]
+    );
+    const roomId = roomRes.insertId;
+
+    await conn.query(
+      `INSERT INTO room_members (room_id, user_id, role, status)
+       VALUES (?, ?, 'host', 'active')`,
+      [roomId, req.user.id]
+    );
+
+    await conn.query(
+      `INSERT INTO playback_states (room_id, video_id, is_playing, position_seconds, updated_by, version)
+       VALUES (?, NULL, FALSE, 0, ?, 1)`,
+      [roomId, req.user.id]
+    );
+
+    await addSystemMessage(roomId, `${req.user.name} created the room.`, conn);
+
+    await conn.commit();
+
+    const payload = await getFullRoomPayload(roomId, req.user.id);
+    return res.status(201).json({
+      success: true,
+      message: 'Room created successfully.',
+      ...payload,
+    });
+  } catch (error) {
+    await conn.rollback();
+    console.error('[Rooms] Create room error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to create room.' });
+  } finally {
+    conn.release();
+  }
+};
+
+export const listMyRooms = async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      `SELECT
+         r.*,
+         u.name AS creator_name,
+         rm.role AS my_role,
+         rm.status AS my_membership_status,
+         (
+           SELECT COUNT(*)
+           FROM room_members rm2
+           WHERE rm2.room_id = r.id AND rm2.status = 'active'
+         ) AS active_member_count,
+         (
+           SELECT COUNT(*)
+           FROM videos v
+           WHERE v.room_id = r.id AND v.status = 'available'
+         ) AS available_video_count
+       FROM rooms r
+       JOIN room_members rm ON rm.room_id = r.id AND rm.user_id = ?
+       JOIN users u ON u.id = r.creator_id
+       WHERE rm.status IN ('active', 'left')
+       ORDER BY (r.status = 'active') DESC, r.updated_at DESC
+       LIMIT 30`,
+      [req.user.id]
+    );
+
+    return res.json({ success: true, rooms: rows });
+  } catch (error) {
+    console.error('[Rooms] List rooms error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to load rooms.' });
+  }
+};
+
+export const getRoomByInvite = async (req, res) => {
+  try {
+    const { inviteToken } = req.params;
+    const [rows] = await db.query(
+      `SELECT
+         r.id, r.room_code, r.invite_token, r.title, r.creator_id, r.max_members, r.status, r.created_at,
+         u.name AS creator_name,
+         (
+           SELECT COUNT(*)
+           FROM room_members rm
+           WHERE rm.room_id = r.id AND rm.status = 'active'
+         ) AS active_member_count
+       FROM rooms r
+       JOIN users u ON u.id = r.creator_id
+       WHERE r.invite_token = ? OR UPPER(r.room_code) = UPPER(?)
+       LIMIT 1`,
+      [inviteToken, inviteToken]
+    );
+
+    const room = rows[0];
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found.' });
+    }
+
+    let myStatus = null;
+    if (req.user) {
+      const member = await getRoomMember(room.id, req.user.id);
+      myStatus = member?.status || null;
+    }
+
+    return res.json({
+      success: true,
+      room: {
+        ...room,
+        my_membership_status: myStatus,
+      },
+    });
+  } catch (error) {
+    console.error('[Rooms] Invite lookup error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to inspect room invite.' });
+  }
+};
+
+export const joinRoom = async (req, res) => {
+  const conn = await db.getConnection();
+  try {
+    const { roomCode, inviteToken } = req.body || {};
+    const identifier = (roomCode || inviteToken || '').trim();
+
+    if (!identifier) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a room code or invitation link token.',
+      });
+    }
+
+    await conn.beginTransaction();
+
+    // Lock room row so concurrent joins strictly enforce the 5-member capacity
+    const [roomRows] = await conn.query(
+      `SELECT * FROM rooms
+       WHERE UPPER(room_code) = UPPER(?) OR invite_token = ?
+       LIMIT 1
+       FOR UPDATE`,
+      [identifier, identifier]
+    );
+
+    const room = roomRows[0];
+    if (!room) {
+      await conn.rollback();
+      return res.status(404).json({
+        success: false,
+        message: 'Room not found. Check your room code or invite link.',
+      });
+    }
+
+    if (room.status !== 'active') {
+      await conn.rollback();
+      return res.status(410).json({
+        success: false,
+        message: `This room has been ${room.status} and can no longer be joined.`,
+      });
+    }
+
+    const existingMember = await getRoomMember(room.id, req.user.id, conn);
+
+    if (existingMember?.status === 'removed') {
+      // Check if creator has approved a rejoin request
+      const [approvedReqs] = await conn.query(
+        `SELECT id FROM room_member_rejoin_requests
+         WHERE room_id = ? AND user_id = ? AND status = 'approved'
+         ORDER BY reviewed_at DESC LIMIT 1`,
+        [room.id, req.user.id]
+      );
+
+      if (approvedReqs.length === 0) {
+        const [pendingReqs] = await conn.query(
+          `SELECT id FROM room_member_rejoin_requests
+           WHERE room_id = ? AND user_id = ? AND status = 'pending'
+           LIMIT 1`,
+          [room.id, req.user.id]
+        );
+        await conn.rollback();
+        return res.status(403).json({
+          success: false,
+          code: 'REMOVED_REQUIRES_APPROVAL',
+          roomId: room.id,
+          hasPendingRequest: pendingReqs.length > 0,
+          message:
+            'You were removed from this room by the host. Request host approval to rejoin.',
+        });
+      }
+    }
+
+    let joinedFreshly = false;
+
+    if (!existingMember || existingMember.status !== 'active') {
+      const currentCount = await getActiveMemberCount(room.id, conn);
+      const effectiveMax = Math.min(5, Number(room.max_members || 5));
+
+      if (currentCount >= effectiveMax) {
+        await conn.rollback();
+        return res.status(409).json({
+          success: false,
+          code: 'ROOM_FULL',
+          message: `Room is full (maximum ${effectiveMax} members allowed).`,
+        });
+      }
+
+      if (!existingMember) {
+        const role = Number(room.creator_id) === Number(req.user.id) ? 'host' : 'member';
+        await conn.query(
+          `INSERT INTO room_members (room_id, user_id, role, status)
+           VALUES (?, ?, ?, 'active')`,
+          [room.id, req.user.id, role]
+        );
+      } else {
+        await conn.query(
+          `UPDATE room_members
+           SET status = 'active', left_at = NULL, rejoined_at = NOW()
+           WHERE id = ?`,
+          [existingMember.id]
+        );
+      }
+
+      joinedFreshly = true;
+    }
+
+    // Clear empty room countdown because an active member is present
+    await conn.query(
+      `UPDATE rooms SET empty_since = NULL, empty_expires_at = NULL WHERE id = ?`,
+      [room.id]
+    );
+
+    let systemMsg = null;
+    if (joinedFreshly) {
+      systemMsg = await addSystemMessage(room.id, `${req.user.name} joined the room.`, conn);
+    }
+
+    await conn.commit();
+
+    const io = req.app.get('io');
+    if (io && joinedFreshly) {
+      const members = await getRoomMembersWithStatus(room.id);
+      io.to(`room:${room.id}`).emit('room:members_updated', { roomId: room.id, members });
+      if (systemMsg) {
+        io.to(`room:${room.id}`).emit('chat:message', systemMsg);
+      }
+    }
+
+    const payload = await getFullRoomPayload(room.id, req.user.id);
+    return res.json({
+      success: true,
+      message: 'Joined room successfully.',
+      ...payload,
+    });
+  } catch (error) {
+    await conn.rollback();
+    console.error('[Rooms] Join room error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to join room.' });
+  } finally {
+    conn.release();
+  }
+};
+
+export const getRoomDetails = async (req, res) => {
+  try {
+    const roomId = Number(req.params.roomId);
+    if (!roomId) {
+      return res.status(400).json({ success: false, message: 'Invalid room ID.' });
+    }
+
+    const room = await getRoomById(roomId);
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found.' });
+    }
+
+    const member = await getRoomMember(roomId, req.user.id);
+    if (!member || member.status !== 'active') {
+      return res.status(403).json({
+        success: false,
+        code: member?.status === 'removed' ? 'REMOVED_FROM_ROOM' : 'NOT_A_MEMBER',
+        message: 'Access denied. Only active room members can access this room.',
+      });
+    }
+
+    if (room.status !== 'active') {
+      return res.status(410).json({
+        success: false,
+        code: 'ROOM_CLOSED',
+        roomStatus: room.status,
+        retentionExpiresAt: room.retention_expires_at,
+        message: `This room is ${room.status}. Available videos remain replayable in Watch History for 7 days.`,
+      });
+    }
+
+    const payload = await getFullRoomPayload(roomId, req.user.id);
+    return res.json({ success: true, ...payload });
+  } catch (error) {
+    console.error('[Rooms] Get room error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to load room details.' });
+  }
+};
+
+export const leaveRoom = async (req, res) => {
+  try {
+    const roomId = Number(req.params.roomId);
+    const room = await getRoomById(roomId);
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found.' });
+    }
+
+    const member = await getRoomMember(roomId, req.user.id);
+    if (!member || member.status !== 'active') {
+      return res.status(400).json({ success: false, message: 'You are not an active member of this room.' });
+    }
+
+    await db.query(
+      `UPDATE room_members SET status = 'left', left_at = NOW() WHERE id = ?`,
+      [member.id]
+    );
+    await db.query(
+      `UPDATE room_member_connections
+       SET connection_status = 'disconnected', disconnected_at = NOW()
+       WHERE room_member_id = ? AND connection_status = 'connected'`,
+      [member.id]
+    );
+    await db.query(`DELETE FROM playback_readiness WHERE room_member_id = ?`, [member.id]);
+
+    const systemMsg = await addSystemMessage(roomId, `${req.user.name} left the room.`);
+
+    const remainingActive = await getActiveMemberCount(roomId);
+    if (remainingActive === 0 && room.status === 'active') {
+      await db.query(
+        `UPDATE rooms
+         SET empty_since = NOW(),
+             empty_expires_at = DATE_ADD(NOW(), INTERVAL ? HOUR)
+         WHERE id = ?`,
+        [env.emptyRoomExpiryHours, roomId]
+      );
+    }
+
+    const io = req.app.get('io');
+    if (io) {
+      const members = await getRoomMembersWithStatus(roomId);
+      io.to(`room:${roomId}`).emit('room:members_updated', { roomId, members });
+      io.to(`room:${roomId}`).emit('chat:message', systemMsg);
+      io.to(`user:${req.user.id}`).emit('room:left_confirmed', { roomId });
+    }
+
+    return res.json({ success: true, message: 'You have left the room.' });
+  } catch (error) {
+    console.error('[Rooms] Leave room error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to leave room.' });
+  }
+};
+
+export const closeRoom = async (req, res) => {
+  try {
+    const roomId = Number(req.params.roomId);
+    const room = await getRoomById(roomId);
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found.' });
+    }
+
+    if (Number(room.creator_id) !== Number(req.user.id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only the room creator can close this room.',
+      });
+    }
+
+    if (room.status !== 'active') {
+      return res.status(400).json({
+        success: false,
+        message: `Room is already ${room.status}.`,
+      });
+    }
+
+    await db.query(
+      `UPDATE rooms
+       SET status = 'closed',
+           closed_at = NOW(),
+           closed_by = ?,
+           retention_expires_at = DATE_ADD(NOW(), INTERVAL ? DAY)
+       WHERE id = ?`,
+      [req.user.id, env.retentionDays, roomId]
+    );
+
+    await db.query(
+      `UPDATE playback_states SET is_playing = FALSE, version = version + 1 WHERE room_id = ?`,
+      [roomId]
+    );
+
+    await db.query(
+      `UPDATE room_member_connections rmc
+       JOIN room_members rm ON rm.id = rmc.room_member_id
+       SET rmc.connection_status = 'disconnected', rmc.disconnected_at = NOW()
+       WHERE rm.room_id = ? AND rmc.connection_status = 'connected'`,
+      [roomId]
+    );
+
+    const updatedRoom = await getRoomById(roomId);
+    const systemMsg = await addSystemMessage(
+      roomId,
+      `${req.user.name} closed the room. Uploaded videos remain available in Watch History for ${env.retentionDays} days.`
+    );
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`room:${roomId}`).emit('chat:message', systemMsg);
+      io.to(`room:${roomId}`).emit('room:closed', {
+        roomId,
+        closedBy: req.user.name,
+        retentionExpiresAt: updatedRoom.retention_expires_at,
+        message: 'The host has closed this room. Videos remain replayable in Watch History for 7 days.',
+      });
+      // Force all sockets to leave room channel
+      io.in(`room:${roomId}`).socketsLeave(`room:${roomId}`);
+    }
+
+    return res.json({
+      success: true,
+      message: 'Room closed. 7-day video retention period has started.',
+      room: updatedRoom,
+    });
+  } catch (error) {
+    console.error('[Rooms] Close room error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to close room.' });
+  }
+};
+
+export const removeMember = async (req, res) => {
+  try {
+    const roomId = Number(req.params.roomId);
+    const targetUserId = Number(req.params.userId);
+
+    const room = await getRoomById(roomId);
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found.' });
+    }
+
+    // Strictly validate creator permission on backend
+    if (Number(room.creator_id) !== Number(req.user.id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only the room creator can remove members.',
+      });
+    }
+
+    if (targetUserId === Number(req.user.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'The room creator cannot remove themselves.',
+      });
+    }
+
+    const targetMember = await getRoomMember(roomId, targetUserId);
+    if (!targetMember || targetMember.status !== 'active') {
+      return res.status(404).json({
+        success: false,
+        message: 'Target user is not an active member of this room.',
+      });
+    }
+
+    const [targetUserRows] = await db.query('SELECT id, name FROM users WHERE id = ?', [
+      targetUserId,
+    ]);
+    const targetName = targetUserRows[0]?.name || 'Member';
+
+    await db.query(
+      `UPDATE room_members
+       SET status = 'removed', removed_at = NOW(), removed_by = ?
+       WHERE id = ?`,
+      [req.user.id, targetMember.id]
+    );
+
+    // Expire any previously approved rejoin requests so they require fresh approval
+    await db.query(
+      `UPDATE room_member_rejoin_requests
+       SET status = 'cancelled'
+       WHERE room_id = ? AND user_id = ? AND status = 'approved'`,
+      [roomId, targetUserId]
+    );
+
+    await db.query(
+      `UPDATE room_member_connections
+       SET connection_status = 'disconnected', disconnected_at = NOW()
+       WHERE room_member_id = ? AND connection_status = 'connected'`,
+      [targetMember.id]
+    );
+
+    await db.query(`DELETE FROM playback_readiness WHERE room_member_id = ?`, [
+      targetMember.id,
+    ]);
+
+    const systemMsg = await addSystemMessage(
+      roomId,
+      `${targetName} was removed from the room by the host.`
+    );
+
+    const members = await getRoomMembersWithStatus(roomId);
+    const io = req.app.get('io');
+    if (io) {
+      // Notify the removed user & force-leave their sockets from this room immediately
+      io.to(`user:${targetUserId}`).emit('room:member_removed', {
+        roomId,
+        roomTitle: room.title,
+        message: 'You have been removed from this room by the host.',
+      });
+      const userSockets = await io.in(`user:${targetUserId}`).fetchSockets();
+      for (const s of userSockets) {
+        s.leave(`room:${roomId}`);
+      }
+
+      // Update remaining members
+      io.to(`room:${roomId}`).emit('room:members_updated', { roomId, members });
+      io.to(`room:${roomId}`).emit('chat:message', systemMsg);
+    }
+
+    return res.json({
+      success: true,
+      message: `${targetName} has been removed from the room.`,
+      members,
+    });
+  } catch (error) {
+    console.error('[Rooms] Remove member error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to remove member.' });
+  }
+};
+
+export const requestRejoin = async (req, res) => {
+  try {
+    const roomId = Number(req.params.roomId);
+    const room = await getRoomById(roomId);
+    if (!room || room.status !== 'active') {
+      return res.status(404).json({ success: false, message: 'Active room not found.' });
+    }
+
+    const member = await getRoomMember(roomId, req.user.id);
+    if (!member || member.status !== 'removed') {
+      return res.status(400).json({
+        success: false,
+        message: 'Rejoin requests are only needed for removed members.',
+      });
+    }
+
+    const [existing] = await db.query(
+      `SELECT id FROM room_member_rejoin_requests
+       WHERE room_id = ? AND user_id = ? AND status = 'pending' LIMIT 1`,
+      [roomId, req.user.id]
+    );
+    if (existing.length > 0) {
+      return res.json({
+        success: true,
+        message: 'Your rejoin request is already pending host approval.',
+      });
+    }
+
+    await db.query(
+      `INSERT INTO room_member_rejoin_requests (room_id, user_id, status)
+       VALUES (?, ?, 'pending')`,
+      [roomId, req.user.id]
+    );
+
+    const io = req.app.get('io');
+    if (io) {
+      const requests = await getPendingRejoinRequests(roomId);
+      io.to(`user:${room.creator_id}`).emit('room:rejoin_requests_updated', {
+        roomId,
+        rejoinRequests: requests,
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: 'Rejoin request sent to the room host.',
+    });
+  } catch (error) {
+    console.error('[Rooms] Rejoin request error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to send rejoin request.' });
+  }
+};
+
+export const reviewRejoinRequest = async (req, res) => {
+  try {
+    const roomId = Number(req.params.roomId);
+    const requestId = Number(req.params.requestId);
+    const { decision } = req.body || {};
+
+    if (!['approved', 'rejected'].includes(decision)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Decision must be either "approved" or "rejected".',
+      });
+    }
+
+    const room = await getRoomById(roomId);
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found.' });
+    }
+
+    if (Number(room.creator_id) !== Number(req.user.id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only the room creator can review rejoin requests.',
+      });
+    }
+
+    const [reqRows] = await db.query(
+      `SELECT * FROM room_member_rejoin_requests
+       WHERE id = ? AND room_id = ? AND status = 'pending' LIMIT 1`,
+      [requestId, roomId]
+    );
+    const rejoinReq = reqRows[0];
+    if (!rejoinReq) {
+      return res.status(404).json({ success: false, message: 'Pending request not found.' });
+    }
+
+    if (decision === 'approved') {
+      const currentCount = await getActiveMemberCount(roomId);
+      if (currentCount >= Math.min(5, Number(room.max_members || 5))) {
+        return res.status(409).json({
+          success: false,
+          message: 'Room is currently full (5 members max). Cannot approve rejoin.',
+        });
+      }
+    }
+
+    await db.query(
+      `UPDATE room_member_rejoin_requests
+       SET status = ?, reviewed_by = ?, reviewed_at = NOW()
+       WHERE id = ?`,
+      [decision, req.user.id, requestId]
+    );
+
+    const io = req.app.get('io');
+    const requests = await getPendingRejoinRequests(roomId);
+
+    if (io) {
+      io.to(`user:${room.creator_id}`).emit('room:rejoin_requests_updated', {
+        roomId,
+        rejoinRequests: requests,
+      });
+      io.to(`user:${rejoinReq.user_id}`).emit('room:rejoin_reviewed', {
+        roomId,
+        decision,
+        roomCode: room.room_code,
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `Rejoin request ${decision}.`,
+      rejoinRequests: requests,
+    });
+  } catch (error) {
+    console.error('[Rooms] Review rejoin error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to review rejoin request.' });
+  }
+};

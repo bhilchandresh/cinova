@@ -1,0 +1,484 @@
+CREATE DATABASE IF NOT EXISTS cinova_db
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE cinova_db;
+
+
+
+
+-- =====================================================
+-- CINECREW DATABASE
+-- PRD VERSION 4.0
+-- DATABASE NAME: cinova_db
+-- =====================================================
+
+CREATE DATABASE IF NOT EXISTS cinova_db
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE cinova_db;
+
+
+-- =====================================================
+-- 1. USERS
+-- Stores registered user accounts
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS users (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    avatar VARCHAR(500) DEFAULT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 2. ROOMS
+-- Stores private watching rooms and expiry information
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS rooms (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    room_code VARCHAR(30) NOT NULL,
+    invite_token VARCHAR(100) NOT NULL,
+
+    title VARCHAR(150) NOT NULL,
+    creator_id INT UNSIGNED NOT NULL,
+
+    max_members TINYINT UNSIGNED NOT NULL DEFAULT 5,
+
+    status ENUM('active', 'closed', 'expired')
+        NOT NULL DEFAULT 'active',
+
+    empty_since DATETIME DEFAULT NULL,
+    empty_expires_at DATETIME DEFAULT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    closed_at DATETIME DEFAULT NULL,
+    closed_by INT UNSIGNED DEFAULT NULL,
+
+    retention_expires_at DATETIME DEFAULT NULL,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uq_rooms_code (room_code),
+    UNIQUE KEY uq_rooms_invite (invite_token),
+
+    INDEX idx_rooms_creator (creator_id),
+    INDEX idx_rooms_status (status),
+    INDEX idx_rooms_empty_expiry (empty_expires_at),
+    INDEX idx_rooms_retention (retention_expires_at),
+
+    CONSTRAINT fk_rooms_creator
+        FOREIGN KEY (creator_id)
+        REFERENCES users(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_rooms_closed_by
+        FOREIGN KEY (closed_by)
+        REFERENCES users(id)
+        ON DELETE SET NULL,
+
+    CONSTRAINT chk_rooms_max_members
+        CHECK (max_members BETWEEN 1 AND 5)
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 3. ROOM MEMBERS
+-- Stores permanent room membership and removal details
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS room_members (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    room_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+
+    role ENUM('host', 'member')
+        NOT NULL DEFAULT 'member',
+
+    status ENUM('active', 'left', 'removed')
+        NOT NULL DEFAULT 'active',
+
+    joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    left_at DATETIME DEFAULT NULL,
+
+    removed_at DATETIME DEFAULT NULL,
+    removed_by INT UNSIGNED DEFAULT NULL,
+
+    rejoined_at DATETIME DEFAULT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uq_room_member (room_id, user_id),
+
+    INDEX idx_members_user (user_id),
+    INDEX idx_members_status (room_id, status),
+
+    CONSTRAINT fk_members_room
+        FOREIGN KEY (room_id)
+        REFERENCES rooms(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_members_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_members_removed_by
+        FOREIGN KEY (removed_by)
+        REFERENCES users(id)
+        ON DELETE SET NULL
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 4. ROOM MEMBER CONNECTIONS
+-- Tracks active devices and Socket.IO connections
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS room_member_connections (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    room_member_id INT UNSIGNED NOT NULL,
+
+    socket_id VARCHAR(150) NOT NULL,
+
+    connection_status ENUM('connected', 'disconnected')
+        NOT NULL DEFAULT 'connected',
+
+    connected_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    disconnected_at DATETIME DEFAULT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uq_socket_id (socket_id),
+
+    INDEX idx_connection_member (room_member_id),
+    INDEX idx_connection_status (connection_status),
+
+    CONSTRAINT fk_connections_member
+        FOREIGN KEY (room_member_id)
+        REFERENCES room_members(id)
+        ON DELETE RESTRICT
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 5. ROOM MEMBER REJOIN REQUESTS
+-- Removed members need creator approval to rejoin
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS room_member_rejoin_requests (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    room_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+
+    status ENUM('pending', 'approved', 'rejected', 'cancelled')
+        NOT NULL DEFAULT 'pending',
+
+    requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    reviewed_by INT UNSIGNED DEFAULT NULL,
+    reviewed_at DATETIME DEFAULT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    INDEX idx_rejoin_room_user (room_id, user_id),
+    INDEX idx_rejoin_status (status),
+
+    CONSTRAINT fk_rejoin_room
+        FOREIGN KEY (room_id)
+        REFERENCES rooms(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_rejoin_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_rejoin_reviewer
+        FOREIGN KEY (reviewed_by)
+        REFERENCES users(id)
+        ON DELETE SET NULL
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 6. VIDEOS
+-- Stores video metadata and physical storage references
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS videos (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    room_id INT UNSIGNED NOT NULL,
+    uploaded_by INT UNSIGNED NOT NULL,
+
+    title VARCHAR(255) NOT NULL,
+
+    original_filename VARCHAR(255) NOT NULL,
+    stored_filename VARCHAR(255) NOT NULL,
+
+    file_path VARCHAR(1000) DEFAULT NULL,
+
+    mime_type VARCHAR(100) NOT NULL,
+    extension VARCHAR(20) NOT NULL,
+
+    file_size BIGINT UNSIGNED NOT NULL,
+    duration_seconds DECIMAL(12,2) DEFAULT NULL,
+
+    status ENUM('uploading', 'available', 'failed', 'deleted')
+        NOT NULL DEFAULT 'uploading',
+
+    uploaded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at DATETIME DEFAULT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    INDEX idx_videos_room (room_id),
+    INDEX idx_videos_uploader (uploaded_by),
+    INDEX idx_videos_status (status),
+
+    CONSTRAINT fk_videos_room
+        FOREIGN KEY (room_id)
+        REFERENCES rooms(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_videos_uploader
+        FOREIGN KEY (uploaded_by)
+        REFERENCES users(id)
+        ON DELETE RESTRICT
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 7. CHAT MESSAGES
+-- Stores text messages and system notifications
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    room_id INT UNSIGNED NOT NULL,
+    sender_id INT UNSIGNED DEFAULT NULL,
+
+    message TEXT NOT NULL,
+
+    message_type ENUM('text', 'system')
+        NOT NULL DEFAULT 'text',
+
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_chat_room_time (room_id, created_at),
+    INDEX idx_chat_sender (sender_id),
+
+    CONSTRAINT fk_chat_room
+        FOREIGN KEY (room_id)
+        REFERENCES rooms(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_chat_sender
+        FOREIGN KEY (sender_id)
+        REFERENCES users(id)
+        ON DELETE SET NULL
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 8. PLAYBACK STATES
+-- Stores authoritative synchronized playback state
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS playback_states (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    room_id INT UNSIGNED NOT NULL,
+    video_id INT UNSIGNED DEFAULT NULL,
+
+    is_playing BOOLEAN NOT NULL DEFAULT FALSE,
+
+    position_seconds DECIMAL(12,2) NOT NULL DEFAULT 0,
+
+    updated_by INT UNSIGNED DEFAULT NULL,
+
+    version BIGINT UNSIGNED NOT NULL DEFAULT 0,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uq_playback_room (room_id),
+
+    INDEX idx_playback_video (video_id),
+
+    CONSTRAINT fk_playback_room
+        FOREIGN KEY (room_id)
+        REFERENCES rooms(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_playback_video
+        FOREIGN KEY (video_id)
+        REFERENCES videos(id)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_playback_user
+        FOREIGN KEY (updated_by)
+        REFERENCES users(id)
+        ON DELETE SET NULL
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 9. PLAYBACK READINESS
+-- Stores each participant's I'm Ready status
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS playback_readiness (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    room_member_id INT UNSIGNED NOT NULL,
+    video_id INT UNSIGNED NOT NULL,
+
+    is_ready BOOLEAN NOT NULL DEFAULT FALSE,
+
+    ready_at DATETIME DEFAULT NULL,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uq_readiness_member_video
+        (room_member_id, video_id),
+
+    INDEX idx_readiness_video (video_id),
+
+    CONSTRAINT fk_readiness_member
+        FOREIGN KEY (room_member_id)
+        REFERENCES room_members(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_readiness_video
+        FOREIGN KEY (video_id)
+        REFERENCES videos(id)
+        ON DELETE RESTRICT
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 10. WATCH HISTORY
+-- Stores each user's personal viewing history
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS watch_history (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    user_id INT UNSIGNED NOT NULL,
+    video_id INT UNSIGNED NOT NULL,
+
+    last_room_id INT UNSIGNED DEFAULT NULL,
+
+    first_watched_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_watched_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    duration_seconds DECIMAL(12,2) DEFAULT NULL,
+    last_position_seconds DECIMAL(12,2) NOT NULL DEFAULT 0,
+
+    total_watch_seconds BIGINT UNSIGNED NOT NULL DEFAULT 0,
+
+    is_completed BOOLEAN NOT NULL DEFAULT FALSE,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uq_history_user_video (user_id, video_id),
+
+    INDEX idx_history_user_date (user_id, last_watched_at),
+
+    CONSTRAINT fk_history_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_history_video
+        FOREIGN KEY (video_id)
+        REFERENCES videos(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_history_room
+        FOREIGN KEY (last_room_id)
+        REFERENCES rooms(id)
+        ON DELETE SET NULL
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 11. WATCH PROGRESS
+-- Stores individual Continue Watching progress
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS watch_progress (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    user_id INT UNSIGNED NOT NULL,
+    video_id INT UNSIGNED NOT NULL,
+
+    last_position_seconds DECIMAL(12,2) NOT NULL DEFAULT 0,
+    duration_seconds DECIMAL(12,2) DEFAULT NULL,
+
+    is_completed BOOLEAN NOT NULL DEFAULT FALSE,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uq_progress_user_video (user_id, video_id),
+
+    INDEX idx_progress_user (user_id),
+    INDEX idx_progress_completed (user_id, is_completed),
+
+    CONSTRAINT fk_progress_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_progress_video
+        FOREIGN KEY (video_id)
+        REFERENCES videos(id)
+        ON DELETE RESTRICT
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- VERIFY ALL TABLES
+-- =====================================================
+
+SHOW TABLES;
+
