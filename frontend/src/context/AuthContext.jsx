@@ -33,6 +33,11 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     const { data } = await api.post('/auth/login', { email, password });
+    if (!data?.token || !data?.user) {
+      throw new Error(
+        data?.message || 'Unexpected response from server. Check VITE_API_URL configuration.'
+      );
+    }
     localStorage.setItem('cinecrew_token', data.token);
     setUser(data.user);
     return data.user;
@@ -40,6 +45,11 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (name, email, password) => {
     const { data } = await api.post('/auth/register', { name, email, password });
+    if (!data?.token || !data?.user) {
+      throw new Error(
+        data?.message || 'Unexpected response from server. Check VITE_API_URL configuration.'
+      );
+    }
     localStorage.setItem('cinecrew_token', data.token);
     setUser(data.user);
     return data.user;

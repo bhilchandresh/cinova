@@ -34,7 +34,14 @@ export default function RegisterPage() {
       await register(name, email, password);
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed. Please try again.');
+      setError(
+        err.response?.data?.message ||
+          (!err.response
+            ? err.message === 'Network Error'
+              ? 'Cannot reach the server. Check that the backend is running and CORS/VITE_API_URL are configured.'
+              : err.message
+            : 'Registration failed. Please try again.')
+      );
     } finally {
       setSubmitting(false);
     }

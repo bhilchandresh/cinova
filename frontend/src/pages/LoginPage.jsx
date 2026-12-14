@@ -23,7 +23,14 @@ export default function LoginPage() {
       await login(email, password);
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid email or password.');
+      setError(
+        err.response?.data?.message ||
+          (!err.response
+            ? err.message === 'Network Error'
+              ? 'Cannot reach the server. Check that the backend is running and CORS/VITE_API_URL are configured.'
+              : err.message
+            : 'Invalid email or password.')
+      );
     } finally {
       setSubmitting(false);
     }

@@ -14,10 +14,31 @@ import { startRetentionScheduler } from './services/retentionService.js';
 const app = express();
 const server = http.createServer(app);
 
+const normalizeOrigin = (url) => url.trim().replace(/\/+$/, '');
+
+const configuredOrigins = String(env.clientUrl || '')
+  .split(',')
+  .map(normalizeOrigin)
+  .filter(Boolean);
+
+const allowAllOrigins = configuredOrigins.includes('*');
+const allowedOrigins = new Set([
+  ...configuredOrigins,
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+]);
+
 // Middleware
 app.use(
   cors({
-    origin: env.clientUrl ? [env.clientUrl, 'http://localhost:5173', 'http://127.0.0.1:5173'] : '*',
+    origin: allowAllOrigins
+      ? true
+      : (origin, callback) => {
+          if (!origin || allowedOrigins.has(normalizeOrigin(origin))) {
+            return callback(null, true);
+          }
+          return callback(null, false);
+        },
     credentials: true,
   })
 );
