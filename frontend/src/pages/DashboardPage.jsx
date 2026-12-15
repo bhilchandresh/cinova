@@ -71,7 +71,10 @@ export default function DashboardPage() {
       });
       navigate(`/room/${data.room.id}`);
     } catch (err) {
-      setCreateError(err.response?.data?.message || 'Failed to create room.');
+      setCreateError(
+        err.response?.data?.message ||
+          'Cannot reach the backend server. Make sure the backend is running on port 5000.'
+      );
     } finally {
       setCreating(false);
     }
@@ -105,7 +108,10 @@ export default function DashboardPage() {
         setRemovedPrompt(resp);
         setRejoinRequested(Boolean(resp.hasPendingRequest));
       } else {
-        setJoinError(resp?.message || 'Failed to join room.');
+        setJoinError(
+          resp?.message ||
+            'Cannot reach the backend server. Make sure the backend is running on port 5000.'
+        );
       }
     } finally {
       setJoining(false);

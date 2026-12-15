@@ -67,7 +67,7 @@ export const createRoom = async (req, res) => {
       ...payload,
     });
   } catch (error) {
-    await conn.rollback();
+    await conn.rollback().catch(() => {});
     console.error('[Rooms] Create room error:', error);
     return res.status(500).json({ success: false, message: 'Failed to create room.' });
   } finally {
@@ -286,7 +286,7 @@ export const joinRoom = async (req, res) => {
       ...payload,
     });
   } catch (error) {
-    await conn.rollback();
+    await conn.rollback().catch(() => {});
     console.error('[Rooms] Join room error:', error);
     return res.status(500).json({ success: false, message: 'Failed to join room.' });
   } finally {
