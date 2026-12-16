@@ -24,21 +24,24 @@ const configuredOrigins = String(env.clientUrl || '')
 const allowAllOrigins = configuredOrigins.includes('*');
 const allowedOrigins = new Set([
   ...configuredOrigins,
+  'https://cinova-eight.vercel.app',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
 ]);
+const vercelPreviewPattern = /^https:\/\/cinova(-[a-z0-9-]+)?\.vercel\.app$/i;
+
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
+  const normalized = normalizeOrigin(origin);
+  return allowedOrigins.has(normalized) || vercelPreviewPattern.test(normalized);
+};
 
 // Middleware
 app.use(
   cors({
     origin: allowAllOrigins
       ? true
-      : (origin, callback) => {
-          if (!origin || allowedOrigins.has(normalizeOrigin(origin))) {
-            return callback(null, true);
-          }
-          return callback(null, false);
-        },
+      : (origin, callback) => callback(null, isAllowedOrigin(origin)),
     credentials: true,
   })
 );

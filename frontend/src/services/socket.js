@@ -1,8 +1,9 @@
 import { io } from 'socket.io-client';
+import { API_BASE } from './api';
 
 const SOCKET_URL = (
   import.meta.env.VITE_SOCKET_URL ||
-  import.meta.env.VITE_API_URL ||
+  API_BASE ||
   window.location.origin
 )
   .trim()

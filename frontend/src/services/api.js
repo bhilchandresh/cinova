@@ -1,6 +1,13 @@
 import axios from 'axios';
 
-const API_BASE = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const DEFAULT_PROD_API_URL = 'https://cinova-backend-u61o.onrender.com';
+
+export const API_BASE = (
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? DEFAULT_PROD_API_URL : '')
+)
+  .trim()
+  .replace(/\/+$/, '');
 
 const api = axios.create({
   baseURL: `${API_BASE}/api`,
