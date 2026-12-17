@@ -4,6 +4,7 @@ import {
   createRoom,
   getRoomByInvite,
   getRoomDetails,
+  inviteBuddyToRoom,
   joinRoom,
   leaveRoom,
   listMyRooms,
@@ -28,5 +29,6 @@ router.post('/:roomId/close', closeRoom);
 router.delete('/:roomId/members/:userId', removeMember);
 router.post('/:roomId/rejoin-request', requestRejoin);
 router.post('/:roomId/rejoin-requests/:requestId/review', reviewRejoinRequest);
+router.post('/:roomId/invite-buddy', inviteBuddyToRoom);
 
 export default router;

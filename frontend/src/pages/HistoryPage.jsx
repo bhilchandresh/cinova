@@ -15,6 +15,7 @@ import {
   formatDuration,
   getRetentionLabel,
 } from '../utils/format';
+import { CINEMA_IMAGES } from '../assets/images';
 
 export default function HistoryPage() {
   const [history, setHistory] = useState([]);
@@ -60,53 +61,82 @@ export default function HistoryPage() {
     }
   };
 
+  const completedCount = history.filter((item) => item.is_completed).length;
+  const replayableCount = history.filter((item) => item.can_watch_again).length;
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2.5 text-2xl font-bold text-white sm:text-3xl">
-            <History className="h-7 w-7 text-rose-500" />
-            Personal Watch History
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Videos remain replayable for 7 days after a room closes or expires. History records stay
-            saved even after video files are deleted.
-          </p>
-        </div>
+      {/* Header Banner */}
+      <div className="glass-panel animate-fade-up relative mb-8 overflow-hidden rounded-3xl p-6 sm:p-8">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-cover bg-center opacity-40"
+          style={{ backgroundImage: `url(${CINEMA_IMAGES.electricLightning})` }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#02050f]/94 via-[#030b20]/84 to-[#02050f]/70"
+        />
 
-        {history.length > 0 && (
-          <button
-            onClick={handleClearAll}
-            disabled={clearing}
-            className="inline-flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-60"
-          >
-            <Trash2 className="h-4 w-4" />
-            {clearing ? 'Clearing...' : 'Clear All History'}
-          </button>
-        )}
+        <div className="relative flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="font-display flex items-center gap-2.5 text-2xl font-bold text-white sm:text-3xl">
+              <History className="h-7 w-7 text-cyan-400" />
+              The{' '}
+              <span className="bg-gradient-to-r from-sky-300 to-blue-400 bg-clip-text text-transparent">
+                Replay Vault
+              </span>
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
+              Videos stay streamable for 7 days after a room closes or expires. Your personal
+              history logs stay saved even after video files expire.
+            </p>
+            {history.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs">
+                <span className="rounded-full border border-cyan-400/25 bg-[#030c22]/80 px-3 py-1 text-slate-200">
+                  {history.length} Watched
+                </span>
+                <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-emerald-300">
+                  {completedCount} Completed
+                </span>
+                <span className="rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 text-cyan-200">
+                  {replayableCount} Replayable
+                </span>
+              </div>
+            )}
+          </div>
+
+          {history.length > 0 && (
+            <button
+              onClick={handleClearAll}
+              disabled={clearing}
+              className="inline-flex items-center gap-2 rounded-xl border border-red-500/35 bg-red-950/40 px-4 py-2.5 text-xs font-semibold text-red-200 transition hover:bg-red-900/50 disabled:opacity-60"
+            >
+              <Trash2 className="h-4 w-4" />
+              {clearing ? 'Clearing...' : 'Clear All History'}
+            </button>
+          )}
+        </div>
       </div>
 
       {loading ? (
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-28 animate-pulse rounded-2xl border border-white/5 bg-[#111520]"
-            />
+            <div key={i} className="glass-card h-28 animate-pulse rounded-2xl" />
           ))}
         </div>
       ) : history.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/10 bg-[#111520]/60 p-12 text-center">
-          <Film className="mx-auto h-10 w-10 text-slate-500" />
-          <h2 className="mt-3 text-base font-semibold text-slate-200">
+        <div className="glass-card rounded-3xl border-dashed border-cyan-400/25 p-12 text-center">
+          <Film className="mx-auto h-11 w-11 text-cyan-400/70" />
+          <h2 className="font-display mt-3 text-lg font-bold text-slate-100">
             No Watch History Yet
           </h2>
           <p className="mt-1 text-sm text-slate-400">
-            Videos you watch inside CineCrew rooms will automatically appear here.
+            Videos you watch inside CINOVA rooms will automatically lock in here.
           </p>
           <Link
             to="/dashboard"
-            className="mt-5 inline-block rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-500"
+            className="btn-electric-primary mt-6 inline-block rounded-xl px-6 py-2.5 text-sm font-bold text-white"
           >
             Explore Rooms
           </Link>
@@ -121,33 +151,33 @@ export default function HistoryPage() {
             return (
               <div
                 key={item.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-[#111520] p-5 sm:flex-row sm:items-center"
+                className="glass-card glass-card-hover flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="truncate text-base font-semibold text-white">
+                    <h3 className="font-display truncate text-base font-bold text-white">
                       {item.video_title}
                     </h3>
                     {item.is_completed ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
                         <CheckCircle2 className="h-3 w-3" />
                         Completed
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300 ring-1 ring-sky-400/35">
                         <Clock className="h-3 w-3" />
-                        Partially Watched ({pct}%)
+                        In Progress ({pct}%)
                       </span>
                     )}
 
                     {item.is_available ? (
-                      <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-medium text-sky-300">
+                      <span className="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200 ring-1 ring-cyan-400/30">
                         {item.room_status === 'active'
                           ? 'Available (Room Active)'
                           : getRetentionLabel(item.retention_expires_at)}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-500/20 px-2.5 py-0.5 text-[11px] font-medium text-slate-400">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-400">
                         <AlertTriangle className="h-3 w-3" />
                         Unavailable (Expired)
                       </span>
@@ -159,18 +189,18 @@ export default function HistoryPage() {
                       Room: <span className="text-slate-200">{item.room_title || 'Private Room'}</span>
                     </span>
                     <span>Last watched: {formatDateTime(item.last_watched_at)}</span>
-                    <span>
+                    <span className="font-mono text-cyan-200/80">
                       Position: {formatDuration(pos)}
                       {dur > 0 ? ` / ${formatDuration(dur)}` : ''}
                     </span>
                   </div>
 
-                  <div className="mt-3 h-1.5 max-w-md overflow-hidden rounded-full bg-white/10">
+                  <div className="mt-3 h-2 max-w-md overflow-hidden rounded-full bg-blue-950/70">
                     <div
                       className={`h-full rounded-full ${
                         item.is_completed
-                          ? 'bg-emerald-500'
-                          : 'bg-gradient-to-r from-rose-500 to-amber-400'
+                          ? 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.7)]'
+                          : 'bg-gradient-to-r from-blue-500 to-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.75)]'
                       }`}
                       style={{ width: `${item.is_completed ? 100 : pct || 4}%` }}
                     />
@@ -181,7 +211,7 @@ export default function HistoryPage() {
                   {item.can_watch_again ? (
                     <Link
                       to={`/watch/${item.video_id}${!item.is_completed && pos > 0 ? '?resume=1' : ''}`}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-500"
+                      className="btn-electric-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white"
                     >
                       <Play className="h-3.5 w-3.5 fill-current" />
                       {!item.is_completed && pos > 0 ? 'Resume' : 'Watch Again'}
@@ -189,7 +219,7 @@ export default function HistoryPage() {
                   ) : (
                     <span
                       title="Video file was deleted after the 7-day retention period"
-                      className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-medium text-slate-500"
+                      className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-medium text-slate-500"
                     >
                       File Deleted
                     </span>
@@ -198,7 +228,7 @@ export default function HistoryPage() {
                   <button
                     onClick={() => handleRemoveItem(item.id)}
                     title="Remove from Watch History"
-                    className="rounded-xl border border-white/10 p-2 text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300"
+                    className="rounded-xl border border-cyan-400/20 bg-white/[0.03] p-2.5 text-slate-400 transition hover:border-red-400/45 hover:bg-red-950/40 hover:text-red-200"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

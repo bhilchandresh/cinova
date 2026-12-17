@@ -2,14 +2,16 @@ import express from 'express';
 import http from 'http';
 import cors from 'cors';
 import { Server } from 'socket.io';
-import { connectDB } from './config/db.js';
+import db, { connectDB } from './config/db.js';
 import { env } from './config/env.js';
 import authRoutes from './routes/authRoutes.js';
 import roomRoutes from './routes/roomRoutes.js';
 import videoRoutes from './routes/videoRoutes.js';
 import historyRoutes from './routes/historyRoutes.js';
+import buddyRoutes from './routes/buddyRoutes.js';
 import { registerSocketHandlers } from './socket/socketHandler.js';
 import { startRetentionScheduler } from './services/retentionService.js';
+import { ensureBuddySchema } from './services/buddyService.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -30,10 +32,30 @@ const allowedOrigins = new Set([
 ]);
 const vercelPreviewPattern = /^https:\/\/cinova(-[a-z0-9-]+)?\.vercel\.app$/i;
 
+const isLocalOrLanOrigin = (origin) => {
+  try {
+    const { hostname } = new URL(origin);
+    return (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname === '[::1]' ||
+      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
+      /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(hostname)
+    );
+  } catch {
+    return false;
+  }
+};
+
 const isAllowedOrigin = (origin) => {
   if (!origin) return true;
   const normalized = normalizeOrigin(origin);
-  return allowedOrigins.has(normalized) || vercelPreviewPattern.test(normalized);
+  return (
+    allowedOrigins.has(normalized) ||
+    vercelPreviewPattern.test(normalized) ||
+    isLocalOrLanOrigin(normalized)
+  );
 };
 
 // Middleware
@@ -81,6 +103,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomRoutes);
 app.use('/api', videoRoutes);
 app.use('/api/history', historyRoutes);
+app.use('/api/buddies', buddyRoutes);
 
 // Global error handler
 app.use((err, _req, res, _next) => {
@@ -94,6 +117,15 @@ app.use((err, _req, res, _next) => {
 const startServer = async () => {
   try {
     await connectDB();
+    await ensureBuddySchema();
+    // Mark leftover socket connections from previous server runs as disconnected
+    await db
+      .query(
+        `UPDATE room_member_connections
+         SET connection_status = 'disconnected', disconnected_at = NOW()
+         WHERE connection_status = 'connected'`
+      )
+      .catch(() => {});
     startRetentionScheduler();
 
     server.listen(env.port, () => {

@@ -477,6 +477,95 @@ CREATE TABLE IF NOT EXISTS watch_progress (
 
 
 -- =====================================================
+-- 12. FRIENDSHIPS (BUDDIES)
+-- Stores friend requests and accepted buddy pairs
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS friendships (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    user_low_id INT UNSIGNED NOT NULL,
+    user_high_id INT UNSIGNED NOT NULL,
+
+    requester_id INT UNSIGNED NOT NULL,
+    addressee_id INT UNSIGNED NOT NULL,
+
+    status ENUM('pending', 'accepted', 'rejected')
+        NOT NULL DEFAULT 'pending',
+
+    accepted_at DATETIME DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uq_friendships_pair (user_low_id, user_high_id),
+
+    INDEX idx_friendships_requester (requester_id, status),
+    INDEX idx_friendships_addressee (addressee_id, status),
+
+    CONSTRAINT fk_friendships_low
+        FOREIGN KEY (user_low_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_friendships_high
+        FOREIGN KEY (user_high_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_friendships_requester
+        FOREIGN KEY (requester_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_friendships_addressee
+        FOREIGN KEY (addressee_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 13. ROOM INVITES (DIRECT BUDDY INVITES)
+-- Stores direct room invitations sent to accepted buddies
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS room_invites (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    room_id INT UNSIGNED NOT NULL,
+    sender_id INT UNSIGNED NOT NULL,
+    receiver_id INT UNSIGNED NOT NULL,
+
+    status ENUM('pending', 'accepted', 'declined', 'expired')
+        NOT NULL DEFAULT 'pending',
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    responded_at DATETIME DEFAULT NULL,
+
+    INDEX idx_room_invites_receiver (receiver_id, status, created_at),
+    INDEX idx_room_invites_room (room_id, receiver_id, status),
+
+    CONSTRAINT fk_room_invites_room
+        FOREIGN KEY (room_id)
+        REFERENCES rooms(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_room_invites_sender
+        FOREIGN KEY (sender_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_room_invites_receiver
+        FOREIGN KEY (receiver_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
 -- VERIFY ALL TABLES
 -- =====================================================
 

@@ -33,6 +33,15 @@ export const runRetentionSweep = async () => {
     );
     summary.expiredRooms = expireResult.affectedRows || 0;
 
+    if (summary.expiredRooms > 0) {
+      await db.query(
+        `UPDATE room_invites ri
+         JOIN rooms r ON r.id = ri.room_id
+         SET ri.status = 'expired', ri.responded_at = NOW()
+         WHERE ri.status = 'pending' AND r.status != 'active'`
+      );
+    }
+
     // 2. Find videos in closed/expired rooms whose 7-day retention period has expired
     const [expiredVideos] = await db.query(
       `SELECT v.id, v.file_path, v.stored_filename

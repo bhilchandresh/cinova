@@ -10,6 +10,7 @@ import {
   getRoomMember,
   getRoomMembersWithStatus,
 } from '../services/roomService.js';
+import { areBuddies, expireRoomInvites } from '../services/buddyService.js';
 
 const createUniqueRoomIdentifiers = async (conn) => {
   for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -372,6 +373,7 @@ export const leaveRoom = async (req, res) => {
     }
 
     const io = req.app.get('io');
+    await expireRoomInvites(roomId, io);
     if (io) {
       const members = await getRoomMembersWithStatus(roomId);
       io.to(`room:${roomId}`).emit('room:members_updated', { roomId, members });
@@ -438,6 +440,7 @@ export const closeRoom = async (req, res) => {
     );
 
     const io = req.app.get('io');
+    await expireRoomInvites(roomId, io);
     if (io) {
       io.to(`room:${roomId}`).emit('chat:message', systemMsg);
       io.to(`room:${roomId}`).emit('room:closed', {
@@ -532,6 +535,7 @@ export const removeMember = async (req, res) => {
 
     const members = await getRoomMembersWithStatus(roomId);
     const io = req.app.get('io');
+    await expireRoomInvites(roomId, io);
     if (io) {
       // Notify the removed user & force-leave their sockets from this room immediately
       io.to(`user:${targetUserId}`).emit('room:member_removed', {
@@ -595,6 +599,7 @@ export const requestRejoin = async (req, res) => {
     );
 
     const io = req.app.get('io');
+    await expireRoomInvites(roomId, io);
     if (io) {
       const requests = await getPendingRejoinRequests(roomId);
       io.to(`user:${room.creator_id}`).emit('room:rejoin_requests_updated', {
@@ -688,5 +693,146 @@ export const reviewRejoinRequest = async (req, res) => {
   } catch (error) {
     console.error('[Rooms] Review rejoin error:', error);
     return res.status(500).json({ success: false, message: 'Failed to review rejoin request.' });
+  }
+};
+
+export const inviteBuddyToRoom = async (req, res) => {
+  try {
+    const roomId = Number(req.params.roomId);
+    const buddyId = Number(req.body?.buddyId);
+
+    if (!roomId || !buddyId || buddyId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid room ID and buddy ID are required.',
+      });
+    }
+
+    if (buddyId === Number(req.user.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot invite yourself.',
+      });
+    }
+
+    const room = await getRoomById(roomId);
+    if (!room || room.status !== 'active') {
+      return res.status(404).json({
+        success: false,
+        message: 'Active room not found.',
+      });
+    }
+
+    const myMembership = await getRoomMember(roomId, req.user.id);
+    if (!myMembership || myMembership.status !== 'active') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only active room members can invite buddies.',
+      });
+    }
+
+    const buddyCheck = await areBuddies(req.user.id, buddyId);
+    if (!buddyCheck) {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only send direct invites to accepted buddies.',
+      });
+    }
+
+    const [buddyRows] = await db.query(
+      'SELECT id, name, avatar, is_active FROM users WHERE id = ? LIMIT 1',
+      [buddyId]
+    );
+    const buddyUser = buddyRows[0];
+    if (!buddyUser || !buddyUser.is_active) {
+      return res.status(404).json({ success: false, message: 'Buddy account not found.' });
+    }
+
+    const activeCount = await getActiveMemberCount(roomId);
+    const effectiveMax = Math.min(5, Number(room.max_members || 5));
+    if (activeCount >= effectiveMax) {
+      return res.status(409).json({
+        success: false,
+        code: 'ROOM_FULL',
+        message: `Room is full (${effectiveMax}/${effectiveMax} members).`,
+      });
+    }
+
+    const existingMember = await getRoomMember(roomId, buddyId);
+    if (existingMember?.status === 'active') {
+      return res.status(409).json({
+        success: false,
+        message: `${buddyUser.name} is already in this room.`,
+      });
+    }
+
+    if (existingMember?.status === 'removed') {
+      const [approvedReqs] = await db.query(
+        `SELECT id FROM room_member_rejoin_requests
+         WHERE room_id = ? AND user_id = ? AND status = 'approved'
+         LIMIT 1`,
+        [roomId, buddyId]
+      );
+      if (approvedReqs.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: `${buddyUser.name} was removed by the host and requires host approval to rejoin.`,
+        });
+      }
+    }
+
+    const [existingInvites] = await db.query(
+      `SELECT id FROM room_invites
+       WHERE room_id = ? AND receiver_id = ? AND status = 'pending'
+       ORDER BY created_at DESC LIMIT 1`,
+      [roomId, buddyId]
+    );
+
+    let inviteId;
+    if (existingInvites.length > 0) {
+      inviteId = existingInvites[0].id;
+      await db.query(
+        `UPDATE room_invites SET sender_id = ?, created_at = NOW() WHERE id = ?`,
+        [req.user.id, inviteId]
+      );
+    } else {
+      const [insertRes] = await db.query(
+        `INSERT INTO room_invites (room_id, sender_id, receiver_id, status)
+         VALUES (?, ?, ?, 'pending')`,
+        [roomId, req.user.id, buddyId]
+      );
+      inviteId = insertRes.insertId;
+    }
+
+    const invitePayload = {
+      id: inviteId,
+      room_id: room.id,
+      sender_id: req.user.id,
+      receiver_id: buddyId,
+      status: 'pending',
+      created_at: new Date().toISOString(),
+      room_title: room.title,
+      room_code: room.room_code,
+      max_members: room.max_members,
+      room_status: room.status,
+      active_member_count: activeCount,
+      sender_name: req.user.name,
+      sender_avatar: req.user.avatar || null,
+    };
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`user:${buddyId}`).emit('room:buddy_invite', invitePayload);
+      io.to(`user:${buddyId}`).emit('buddy:updated');
+    }
+
+    return res.status(201).json({
+      success: true,
+      inviteId,
+      message: `Direct invite sent to ${buddyUser.name}!`,
+    });
+  } catch (error) {
+    console.error('[Rooms] Invite buddy error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to send direct room invite.' });
   }
 };

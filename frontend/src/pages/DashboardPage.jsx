@@ -13,13 +13,21 @@ import {
   AlertCircle,
   Send,
   ArrowRight,
+  Clapperboard,
+  UserPlus,
+  X,
+  Zap,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { formatDateTime, formatDuration, getRetentionLabel } from '../utils/format';
+import { useBuddies } from '../context/BuddyContext';
+import { formatDateTime, formatDuration, getInitials, getRetentionLabel } from '../utils/format';
+import { copyToClipboard } from '../utils/clipboard';
+import { CINEMA_IMAGES } from '../assets/images';
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { buddies, incomingRequests, roomInvites, respondRoomInvite } = useBuddies();
   const navigate = useNavigate();
 
   const [rooms, setRooms] = useState([]);
@@ -40,6 +48,8 @@ export default function DashboardPage() {
   const [rejoinRequested, setRejoinRequested] = useState(false);
 
   const [copiedId, setCopiedId] = useState(null);
+  const [busyInviteId, setBusyInviteId] = useState(null);
+  const [inviteError, setInviteError] = useState('');
 
   const fetchDashboardData = async () => {
     try {
@@ -130,43 +140,189 @@ export default function DashboardPage() {
 
   const handleCopyInvite = async (room) => {
     const url = `${window.location.origin}/join/${room.invite_token}`;
-    await navigator.clipboard.writeText(url);
-    setCopiedId(room.id);
-    setTimeout(() => setCopiedId(null), 2000);
+    const ok = await copyToClipboard(url);
+    if (ok) {
+      setCopiedId(room.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    }
   };
+
+  const handleRespondRoomInvite = async (inviteId, action) => {
+    setInviteError('');
+    setBusyInviteId(inviteId);
+    try {
+      await respondRoomInvite(inviteId, action);
+    } catch (err) {
+      setInviteError(err.response?.data?.message || 'Unable to respond to room invite.');
+    } finally {
+      setBusyInviteId(null);
+    }
+  };
+
+  const onlineBuddyCount = buddies.filter((b) => b.is_online).length;
+  const activeRoomsCount = rooms.filter((r) => r.status === 'active').length;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      {/* Greeting Header */}
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white sm:text-3xl">
-            Welcome back, <span className="text-rose-400">{user?.name}</span>
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Start a private movie room, join friends with a code, or pick up where you left off.
-          </p>
+      {/* Electric Command Lounge Hero Banner */}
+      <section className="glass-panel animate-fade-up relative mb-9 overflow-hidden rounded-3xl p-6 sm:p-8">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-cover bg-center opacity-50"
+          style={{ backgroundImage: `url(${CINEMA_IMAGES.electricCinema})` }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#02050f]/95 via-[#030b20]/84 to-[#02050f]/65"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/75 to-transparent"
+        />
+
+        <div className="relative flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-[#020a1c]/80 px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-cyan-200 backdrop-blur-md">
+              <Zap className="h-3 w-3 fill-current text-cyan-300" />
+              CINOVA Command Lounge
+            </div>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-4xl">
+              Main Character Energy,{' '}
+              <span className="bg-gradient-to-r from-sky-300 via-cyan-300 to-blue-400 bg-clip-text text-transparent">
+                {user?.name}
+              </span>
+            </h1>
+            <p className="mt-2 max-w-xl text-sm text-slate-300">
+              Spin up a private room, drop a code to crash a watch party, or resume right where you
+              paused.
+            </p>
+
+            {/* Quick Stats Strip */}
+            <div className="mt-5 flex flex-wrap items-center gap-3 text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/25 bg-[#030c22]/75 px-3 py-1.5 text-cyan-100 backdrop-blur-md">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
+                {activeRoomsCount} Active Room{activeRoomsCount === 1 ? '' : 's'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/25 bg-[#030c22]/75 px-3 py-1.5 text-slate-200 backdrop-blur-md">
+                <Users className="h-3.5 w-3.5 text-sky-400" />
+                {onlineBuddyCount} Squad Online
+              </span>
+              {continueWatching.length > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/25 bg-[#030c22]/75 px-3 py-1.5 text-slate-200 backdrop-blur-md">
+                  <Play className="h-3 w-3 text-cyan-300" />
+                  {continueWatching.length} To Resume
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/buddies"
+              className="btn-electric-cyan inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-cyan-100"
+            >
+              <UserPlus className="h-4 w-4 text-cyan-300" />
+              <span>Squad ({onlineBuddyCount} online)</span>
+              {incomingRequests.length > 0 && (
+                <span className="rounded-full bg-cyan-400 px-1.5 py-0.5 text-[11px] font-bold text-slate-950">
+                  {incomingRequests.length}
+                </span>
+              )}
+            </Link>
+            <Link
+              to="/history"
+              className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/25 bg-[#030b1f]/80 px-4 py-2.5 text-sm font-medium text-slate-100 backdrop-blur-md transition hover:border-cyan-400/55 hover:bg-blue-900/40"
+            >
+              <Clock className="h-4 w-4 text-sky-400" />
+              Replay Vault
+            </Link>
+          </div>
         </div>
-        <Link
-          to="/history"
-          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10"
-        >
-          <Clock className="h-4 w-4 text-rose-400" />
-          View Watch History
-        </Link>
-      </div>
+      </section>
+
+      {/* Incoming Direct Room Invites from Buddies */}
+      {roomInvites.length > 0 && (
+        <section className="mb-10">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-display flex items-center gap-2 text-lg font-bold text-white">
+              <Clapperboard className="h-5 w-5 text-cyan-400" />
+              Direct Room Drops ({roomInvites.length})
+            </h2>
+            <span className="text-xs text-slate-400">One-tap entry—no code needed</span>
+          </div>
+
+          {inviteError && (
+            <div className="mb-3 flex items-center gap-2 rounded-xl border border-red-500/40 bg-red-950/45 p-3 text-xs text-red-200">
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+              <span>{inviteError}</span>
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {roomInvites.map((inv) => {
+              const isBusy = busyInviteId === inv.id;
+              return (
+                <div
+                  key={inv.id}
+                  className="glass-card glass-card-hover relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border-cyan-400/45 p-5 shadow-[0_12px_35px_-12px_rgba(37,99,235,0.45)]"
+                >
+                  <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-300" />
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-blue-500/40 to-cyan-400/30 text-xs font-bold text-cyan-100 ring-2 ring-cyan-400/45">
+                      {inv.sender_avatar ? (
+                        <img
+                          src={inv.sender_avatar}
+                          alt={inv.sender_name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        getInitials(inv.sender_name)
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-cyan-300">
+                        {inv.sender_name} invited you
+                      </p>
+                      <h3 className="truncate text-sm font-bold text-white">{inv.room_title}</h3>
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        {inv.active_member_count}/{inv.max_members} seats
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleRespondRoomInvite(inv.id, 'accept')}
+                      disabled={isBusy}
+                      className="btn-electric-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold text-white disabled:opacity-50"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      {isBusy ? 'Joining...' : 'Join Room'}
+                    </button>
+                    <button
+                      onClick={() => handleRespondRoomInvite(inv.id, 'decline')}
+                      disabled={isBusy}
+                      className="rounded-xl border border-cyan-400/20 bg-white/5 px-3 py-2.5 text-xs text-slate-300 transition hover:bg-white/10 disabled:opacity-50"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Continue Watching Section */}
       {continueWatching.length > 0 && (
         <section className="mb-10">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
-              <Play className="h-5 w-5 text-rose-500" />
-              Continue Watching
+            <h2 className="font-display flex items-center gap-2 text-lg font-bold text-white">
+              <Play className="h-5 w-5 text-cyan-400" />
+              Pick Up Where You Left Off
             </h2>
-            <span className="text-xs text-slate-400">
-              Your personal unfinished videos
-            </span>
+            <span className="text-xs text-slate-400">Your personal unfinished queue</span>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -178,36 +334,36 @@ export default function DashboardPage() {
               return (
                 <div
                   key={item.id}
-                  className="group flex flex-col justify-between rounded-2xl border border-white/10 bg-[#111520] p-5 transition hover:border-rose-500/40"
+                  className="glass-card glass-card-hover group flex flex-col justify-between rounded-2xl p-5"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="line-clamp-1 font-semibold text-white">
                         {item.video_title}
                       </h3>
-                      <span className="shrink-0 rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-300">
+                      <span className="shrink-0 rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 ring-1 ring-cyan-400/35">
                         {pct}%
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-slate-400">
-                      From <span className="text-slate-300">{item.room_title}</span>
+                      From <span className="text-slate-200">{item.room_title}</span>
                     </p>
 
                     <div className="mt-4">
-                      <div className="mb-1.5 flex justify-between text-xs text-slate-400">
-                        <span>Stopped at {formatDuration(pos)}</span>
+                      <div className="mb-1.5 flex justify-between font-mono text-[11px] text-slate-400">
+                        <span>Paused at {formatDuration(pos)}</span>
                         <span>{duration ? formatDuration(duration) : '—'}</span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-blue-950/70">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-400"
+                          className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.8)]"
                           style={{ width: `${pct || 5}%` }}
                         />
                       </div>
                     </div>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between gap-3">
+                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-cyan-400/15 pt-3.5">
                     <span className="text-[11px] text-slate-400">
                       {item.room_status === 'active'
                         ? 'Room Active'
@@ -215,7 +371,7 @@ export default function DashboardPage() {
                     </span>
                     <Link
                       to={`/watch/${item.video_id}?resume=1`}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-500"
+                      className="btn-electric-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white"
                     >
                       <Play className="h-3.5 w-3.5 fill-current" />
                       Resume
@@ -228,55 +384,59 @@ export default function DashboardPage() {
         </section>
       )}
 
-      {/* Create & Join Room Cards */}
+      {/* Create & Join Room Command Decks */}
       <section className="mb-10 grid gap-6 lg:grid-cols-2">
         {/* Create Room */}
-        <div className="rounded-2xl border border-white/10 bg-[#111520] p-6">
-          <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
-              <PlusCircle className="h-5 w-5" />
+        <div className="glass-panel relative overflow-hidden rounded-3xl p-6 sm:p-7">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-blue-600/20 blur-3xl"
+          />
+          <div className="relative mb-5 flex items-center gap-3.5">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600/35 to-cyan-500/20 text-cyan-300 ring-1 ring-cyan-400/40">
+              <PlusCircle className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-white">Create Private Room</h2>
+              <h2 className="font-display text-lg font-bold text-white">Spin Up a Private Room</h2>
               <p className="text-xs text-slate-400">
-                Up to 5 members (including you as the host)
+                Up to 5 seats (including you as host)
               </p>
             </div>
           </div>
 
           {createError && (
-            <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
-              <AlertCircle className="h-4 w-4 shrink-0" />
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/40 bg-red-950/45 p-3 text-xs text-red-200">
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
               <span>{createError}</span>
             </div>
           )}
 
-          <form onSubmit={handleCreateRoom} className="space-y-4">
+          <form onSubmit={handleCreateRoom} className="relative space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
                 Room Title
               </label>
               <input
                 type="text"
                 value={roomTitle}
                 onChange={(e) => setRoomTitle(e.target.value)}
-                placeholder="Friday Movie Night"
+                placeholder="Late Night Sci-Fi Session"
                 maxLength={150}
-                className="w-full rounded-xl border border-white/10 bg-[#090b10] px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-rose-500"
+                className="input-electric w-full rounded-xl px-4 py-3 text-sm placeholder-slate-500 outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
                 Max Room Capacity (1–5)
               </label>
               <select
                 value={maxMembers}
                 onChange={(e) => setMaxMembers(Number(e.target.value))}
-                className="w-full rounded-xl border border-white/10 bg-[#090b10] px-4 py-2.5 text-sm text-white outline-none focus:border-rose-500"
+                className="input-electric w-full rounded-xl px-4 py-3 text-sm outline-none"
               >
                 {[2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>
+                  <option key={n} value={n} className="bg-[#040816] text-white">
                     {n} Members {n === 5 ? '(Recommended Max)' : ''}
                   </option>
                 ))}
@@ -286,37 +446,41 @@ export default function DashboardPage() {
             <button
               type="submit"
               disabled={creating}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-600/25 transition hover:bg-rose-500 disabled:opacity-60"
+              className="btn-electric-primary inline-flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold text-white disabled:opacity-60"
             >
               <PlusCircle className="h-4 w-4" />
-              {creating ? 'Creating Room...' : 'Create Watching Room'}
+              {creating ? 'Spinning Up Room...' : 'Launch Watching Room'}
             </button>
           </form>
         </div>
 
         {/* Join Room */}
-        <div className="rounded-2xl border border-white/10 bg-[#111520] p-6">
-          <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
-              <LogIn className="h-5 w-5" />
+        <div className="glass-panel relative overflow-hidden rounded-3xl p-6 sm:p-7">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-cyan-500/20 blur-3xl"
+          />
+          <div className="relative mb-5 flex items-center gap-3.5">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500/30 to-blue-600/20 text-sky-300 ring-1 ring-sky-400/40">
+              <LogIn className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-white">Join a Room</h2>
+              <h2 className="font-display text-lg font-bold text-white">Crash a Room</h2>
               <p className="text-xs text-slate-400">
-                Enter a unique room code or paste an invitation link
+                Drop a room code or paste an invite link
               </p>
             </div>
           </div>
 
           {joinError && (
-            <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
-              <AlertCircle className="h-4 w-4 shrink-0" />
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/40 bg-red-950/45 p-3 text-xs text-red-200">
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
               <span>{joinError}</span>
             </div>
           )}
 
           {removedPrompt && (
-            <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
+            <div className="mb-4 rounded-xl border border-cyan-400/35 bg-blue-950/45 p-3.5 text-xs text-cyan-100">
               <p>{removedPrompt.message}</p>
               {rejoinRequested ? (
                 <p className="mt-2 font-semibold text-emerald-300">
@@ -326,7 +490,7 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={handleSendRejoinRequest}
-                  className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-amber-400"
+                  className="btn-electric-cyan mt-2.5 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold text-cyan-100"
                 >
                   <Send className="h-3.5 w-3.5" />
                   Request Host Approval
@@ -335,9 +499,9 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <form onSubmit={handleJoinRoom} className="space-y-4">
+          <form onSubmit={handleJoinRoom} className="relative space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
                 Room Code or Invite Link
               </label>
               <input
@@ -345,19 +509,19 @@ export default function DashboardPage() {
                 value={joinInput}
                 onChange={(e) => setJoinInput(e.target.value)}
                 placeholder="e.g. ABCD-EF23 or http://localhost:5173/join/..."
-                className="w-full rounded-xl border border-white/10 bg-[#090b10] px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-amber-500"
+                className="input-electric w-full rounded-xl px-4 py-3 text-sm placeholder-slate-500 outline-none"
               />
             </div>
 
-            <div className="rounded-xl border border-white/5 bg-[#090b10]/70 p-3 text-xs text-slate-400">
-              Private rooms strictly enforce a maximum capacity of 5 members and reject
-              unauthorized access.
+            <div className="glass-inset rounded-xl p-3.5 text-xs leading-relaxed text-slate-400">
+              Private rooms strictly enforce a maximum capacity of 5 members and block unauthorized
+              entry.
             </div>
 
             <button
               type="submit"
               disabled={joining}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 py-3 text-sm font-semibold text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-60"
+              className="btn-electric-cyan inline-flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold text-cyan-100 disabled:opacity-60"
             >
               <LogIn className="h-4 w-4" />
               {joining ? 'Joining...' : 'Join Private Room'}
@@ -369,78 +533,82 @@ export default function DashboardPage() {
       {/* My Rooms List */}
       <section>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">Your Watching Rooms</h2>
-          <span className="text-xs text-slate-400">{rooms.length} room(s)</span>
+          <h2 className="font-display text-xl font-bold text-white">Your Squad Rooms</h2>
+          <span className="rounded-full border border-cyan-400/20 bg-blue-950/35 px-3 py-1 text-xs font-medium text-cyan-200">
+            {rooms.length} room(s)
+          </span>
         </div>
 
         {loading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="h-40 animate-pulse rounded-2xl border border-white/5 bg-[#111520]"
-              />
+              <div key={i} className="glass-card h-44 animate-pulse rounded-2xl" />
             ))}
           </div>
         ) : rooms.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/10 bg-[#111520]/50 p-10 text-center">
-            <Film className="mx-auto h-9 w-9 text-slate-500" />
-            <p className="mt-3 text-sm font-medium text-slate-300">No rooms yet</p>
-            <p className="mt-1 text-xs text-slate-500">
-              Create your first private room or enter a friend&apos;s room code above.
+          <div className="glass-card rounded-3xl border-dashed border-cyan-400/25 p-12 text-center">
+            <Film className="mx-auto h-10 w-10 text-cyan-400/70" />
+            <p className="mt-3 text-sm font-semibold text-slate-200">No rooms yet</p>
+            <p className="mt-1 text-xs text-slate-400">
+              Spin up your first private room or paste a friend&apos;s room code above.
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {rooms.map((room) => {
               const isActive = room.status === 'active';
               return (
                 <div
                   key={room.id}
-                  className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#111520] p-5"
+                  className="glass-card glass-card-hover flex flex-col justify-between rounded-2xl p-5"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="line-clamp-1 font-semibold text-white">{room.title}</h3>
+                      <h3 className="font-display line-clamp-1 text-base font-bold text-white">
+                        {room.title}
+                      </h3>
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                           isActive
-                            ? 'bg-emerald-500/15 text-emerald-300'
-                            : 'bg-slate-500/20 text-slate-400'
+                            ? 'bg-cyan-500/15 text-cyan-300 ring-1 ring-cyan-400/40'
+                            : 'bg-slate-800/70 text-slate-400'
                         }`}
                       >
+                        {isActive && (
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.95)]" />
+                        )}
                         {room.status}
                       </span>
                     </div>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-slate-400">
                       <span className="inline-flex items-center gap-1">
-                        {room.my_role === 'host' && (
-                          <Crown className="h-3.5 w-3.5 text-amber-400" />
-                        )}
-                        Host: {room.creator_name}
+                        {room.my_role === 'host' && <Crown className="h-3.5 w-3.5 text-cyan-300" />}
+                        Host: <span className="text-slate-200">{room.creator_name}</span>
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Users className="h-3.5 w-3.5" />
+                        <Users className="h-3.5 w-3.5 text-sky-400" />
                         {room.active_member_count}/{room.max_members}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Film className="h-3.5 w-3.5" />
+                        <Film className="h-3.5 w-3.5 text-blue-400" />
                         {room.available_video_count} videos
                       </span>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between rounded-lg border border-white/5 bg-[#090b10] px-3 py-2 text-xs">
-                      <span className="font-mono text-slate-300">{room.room_code}</span>
+                    <div className="glass-inset mt-3.5 flex items-center justify-between rounded-xl px-3.5 py-2 text-xs">
+                      <span className="font-mono font-semibold text-cyan-200">
+                        {room.room_code}
+                      </span>
                       {isActive && (
                         <button
                           onClick={() => handleCopyInvite(room)}
-                          className="inline-flex items-center gap-1 text-rose-400 hover:text-rose-300"
+                          className="inline-flex items-center gap-1 font-semibold text-cyan-300 transition hover:text-cyan-200"
                         >
                           {copiedId === room.id ? (
                             <>
-                              <Check className="h-3.5 w-3.5" />
-                              Copied
+                              <Check className="h-3.5 w-3.5 text-emerald-400" />
+                              <span className="text-emerald-300">Copied</span>
                             </>
                           ) : (
                             <>
@@ -453,8 +621,8 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/5 pt-3">
-                    <span className="text-[11px] text-slate-500">
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-cyan-400/15 pt-3.5">
+                    <span className="text-[11px] text-slate-400">
                       {isActive
                         ? `Created ${formatDateTime(room.created_at)}`
                         : getRetentionLabel(room.retention_expires_at)}
@@ -471,7 +639,7 @@ export default function DashboardPage() {
                             );
                           }
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-600"
+                        className="btn-electric-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white"
                       >
                         Enter
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -479,9 +647,9 @@ export default function DashboardPage() {
                     ) : (
                       <Link
                         to="/history"
-                        className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/10"
+                        className="inline-flex items-center gap-1 rounded-xl border border-cyan-400/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-blue-500/15"
                       >
-                        Watch History
+                        Replay Vault
                       </Link>
                     )}
                   </div>

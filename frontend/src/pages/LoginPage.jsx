@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LogIn, AlertCircle } from 'lucide-react';
+import { LogIn, AlertCircle, Mail, Lock, Eye, EyeOff, Zap } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { CINEMA_IMAGES } from '../assets/images';
+import BrandLogo from '../components/BrandLogo';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -11,6 +13,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -37,73 +40,134 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-4 py-12">
-      <div className="w-full rounded-2xl border border-white/10 bg-[#111520] p-7 shadow-2xl">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-400">
-            <LogIn className="h-6 w-6" />
+    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden px-4 py-12">
+      {/* Electric Lightning Background */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-20 bg-cover bg-center opacity-35"
+        style={{ backgroundImage: `url(${CINEMA_IMAGES.electricLightning})` }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-gradient-to-b from-[#02040a]/90 via-[#030816]/80 to-[#02040a]"
+      />
+
+      <div className="glass-panel animate-scale-pop grid w-full max-w-4xl overflow-hidden rounded-3xl lg:grid-cols-12">
+        {/* Left Electric Showcase */}
+        <div className="relative hidden flex-col justify-between overflow-hidden p-8 lg:col-span-5 lg:flex">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: `url(${CINEMA_IMAGES.electricCinema})` }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#02040a] via-[#030a1e]/60 to-[#02040a]/85"
+          />
+
+          <div className="relative">
+            <BrandLogo size="md" showTagline />
           </div>
-          <h1 className="text-2xl font-bold text-white">Welcome back</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Sign in to enter your rooms and Watch History.
-          </p>
+
+          <div className="relative space-y-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-[#020818]/75 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-200 backdrop-blur-md">
+              <Zap className="h-3 w-3 fill-current text-cyan-300" />
+              SyncWorld Access
+            </span>
+            <h2 className="font-display text-2xl font-bold leading-snug text-white">
+              Your Squad. Your Screen. Your Rules.
+            </h2>
+            <p className="text-xs leading-relaxed text-slate-300">
+              Jump back into live watch rooms, accept direct squad invites, and pick up right where
+              you paused.
+            </p>
+          </div>
         </div>
 
-        {error && (
-          <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400">
-              Email Address
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="alex@example.com"
-              className="w-full rounded-xl border border-white/10 bg-[#090b10] px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-rose-500"
-            />
+        {/* Right Form Panel */}
+        <div className="p-7 sm:p-10 lg:col-span-7">
+          <div className="mb-7">
+            <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600/35 to-cyan-500/20 text-cyan-300 ring-1 ring-cyan-400/40 shadow-[0_0_24px_-6px_rgba(34,211,238,0.6)]">
+              <LogIn className="h-6 w-6" />
+            </div>
+            <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
+              Back for another round
+            </h1>
+            <p className="mt-1 text-sm text-slate-400">
+              Sign in to enter your watch rooms and Replay Vault.
+            </p>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400">
-              Password
-            </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              className="w-full rounded-xl border border-white/10 bg-[#090b10] px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-rose-500"
-            />
-          </div>
+          {error && (
+            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-500/40 bg-red-950/45 p-3.5 text-sm text-red-200">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+              <span>{error}</span>
+            </div>
+          )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-xl bg-rose-600 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-600/25 transition hover:bg-rose-500 disabled:opacity-60"
-          >
-            {submitting ? 'Signing In...' : 'Sign In'}
-          </button>
-        </form>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="alex@example.com"
+                  className="input-electric w-full rounded-xl py-3 pl-10 pr-4 text-sm placeholder-slate-500 outline-none"
+                />
+              </div>
+            </div>
 
-        <p className="mt-6 text-center text-sm text-slate-400">
-          New to CineCrew?{' '}
-          <Link
-            to="/register"
-            state={{ from: redirectTo }}
-            className="font-semibold text-rose-400 hover:text-rose-300"
-          >
-            Create an account
-          </Link>
-        </p>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="input-electric w-full rounded-xl py-3 pl-10 pr-11 text-sm placeholder-slate-500 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:text-cyan-200"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-electric-primary mt-2 w-full rounded-xl py-3.5 text-sm font-bold text-white disabled:opacity-60"
+            >
+              {submitting ? 'Signing In...' : 'Sign In'}
+            </button>
+          </form>
+
+          <p className="mt-7 text-center text-sm text-slate-400">
+            New to CINOVA?{' '}
+            <Link
+              to="/register"
+              state={{ from: redirectTo }}
+              className="font-semibold text-cyan-300 transition hover:text-cyan-200"
+            >
+              Create an account
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

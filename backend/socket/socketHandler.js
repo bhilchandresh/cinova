@@ -10,6 +10,7 @@ import {
   getRoomMember,
   getRoomMembersWithStatus,
 } from '../services/roomService.js';
+import { getAcceptedBuddyIds } from '../services/buddyService.js';
 
 const verifyActiveRoomAccess = async (roomId, userId) => {
   const room = await getRoomById(roomId);
@@ -30,6 +31,21 @@ export const registerSocketHandlers = (io) => {
     const user = socket.user;
     socket.join(`user:${user.id}`);
     socket.data.joinedRooms = new Set();
+    socket.data.recentClientMsgIds = new Map();
+
+    const userSocketsCount = io.sockets.adapter.rooms.get(`user:${user.id}`)?.size || 0;
+    if (userSocketsCount === 1) {
+      getAcceptedBuddyIds(user.id)
+        .then((buddyIds) => {
+          for (const buddyId of buddyIds) {
+            io.to(`user:${buddyId}`).emit('buddy:presence_updated', {
+              userId: user.id,
+              isOnline: true,
+            });
+          }
+        })
+        .catch(() => {});
+    }
 
     socket.on('room:join', async ({ roomId }, ack) => {
       try {
@@ -292,12 +308,19 @@ export const registerSocketHandlers = (io) => {
       }
     });
 
-    socket.on('chat:send', async ({ roomId, message }, ack) => {
+    socket.on('chat:send', async ({ roomId, message, clientMessageId }, ack) => {
       try {
         const parsedRoomId = Number(roomId);
         const trimmed = String(message || '').trim();
         if (!trimmed) {
           if (typeof ack === 'function') ack({ success: false, message: 'Message cannot be empty.' });
+          return;
+        }
+
+        const dedupeKey = clientMessageId ? `${parsedRoomId}:${String(clientMessageId)}` : null;
+        if (dedupeKey && socket.data.recentClientMsgIds.has(dedupeKey)) {
+          const cachedMsg = socket.data.recentClientMsgIds.get(dedupeKey);
+          if (typeof ack === 'function') ack({ success: true, chatMessage: cachedMsg, duplicate: true });
           return;
         }
 
@@ -325,6 +348,14 @@ export const registerSocketHandlers = (io) => {
         );
 
         const chatMessage = rows[0];
+        if (dedupeKey) {
+          socket.data.recentClientMsgIds.set(dedupeKey, chatMessage);
+          if (socket.data.recentClientMsgIds.size > 50) {
+            const oldestKey = socket.data.recentClientMsgIds.keys().next().value;
+            socket.data.recentClientMsgIds.delete(oldestKey);
+          }
+        }
+
         io.to(`room:${parsedRoomId}`).emit('chat:message', chatMessage);
 
         if (typeof ack === 'function') ack({ success: true, chatMessage });
@@ -358,6 +389,17 @@ export const registerSocketHandlers = (io) => {
                WHERE id = ? AND status = 'active'`,
               [env.emptyRoomExpiryHours, roomId]
             );
+          }
+        }
+
+        const remainingSockets = io.sockets.adapter.rooms.get(`user:${user.id}`)?.size || 0;
+        if (remainingSockets === 0) {
+          const buddyIds = await getAcceptedBuddyIds(user.id);
+          for (const buddyId of buddyIds) {
+            io.to(`user:${buddyId}`).emit('buddy:presence_updated', {
+              userId: user.id,
+              isOnline: false,
+            });
           }
         }
       } catch (error) {
