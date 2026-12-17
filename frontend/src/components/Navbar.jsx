@@ -21,8 +21,8 @@ export default function Navbar() {
   const navItems = user
     ? [
         { to: '/dashboard', label: 'Dashboard', icon: Home },
-        { to: '/buddies', label: 'Squad', icon: Users, badge: totalNotifications },
-        { to: '/history', label: 'Replay Vault', icon: History },
+        { to: '/buddies', label: 'Friends', icon: Users, badge: totalNotifications },
+        { to: '/history', label: 'Watch History', icon: History },
         { to: '/profile', label: 'Profile', icon: User },
       ]
     : [];

@@ -11,6 +11,8 @@ import {
   getRoomMembersWithStatus,
 } from '../services/roomService.js';
 import { areBuddies, expireRoomInvites } from '../services/buddyService.js';
+import { setRoomPlatformStream } from '../services/platformService.js';
+import { parseAndValidatePlatformUrl } from '../utils/platformValidator.js';
 
 const createUniqueRoomIdentifiers = async (conn) => {
   for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -30,9 +32,18 @@ const createUniqueRoomIdentifiers = async (conn) => {
 export const createRoom = async (req, res) => {
   const conn = await db.getConnection();
   try {
-    const { title, maxMembers } = req.body || {};
+    const { title, maxMembers, platformId = null, platformUrl = '', platformTitle = '' } = req.body || {};
     const cleanTitle = title && String(title).trim() ? String(title).trim() : `${req.user.name}'s Watch Party`;
     const parsedMax = Math.min(5, Math.max(1, Number(maxMembers) || 5));
+
+    let platformInit = null;
+    if (platformUrl && String(platformUrl).trim()) {
+      const validation = parseAndValidatePlatformUrl(platformUrl, platformId);
+      if (!validation.valid) {
+        return res.status(400).json({ success: false, message: validation.error });
+      }
+      platformInit = validation;
+    }
 
     await conn.beginTransaction();
 
@@ -51,13 +62,42 @@ export const createRoom = async (req, res) => {
       [roomId, req.user.id]
     );
 
-    await conn.query(
-      `INSERT INTO playback_states (room_id, video_id, is_playing, position_seconds, updated_by, version)
-       VALUES (?, NULL, FALSE, 0, ?, 1)`,
-      [roomId, req.user.id]
-    );
+    if (platformInit) {
+      const cleanExtTitle = String(platformTitle || '').trim().slice(0, 255) || null;
+      await conn.query(
+        `INSERT INTO playback_states (
+           room_id, video_id, source_type, platform_id, platform_name,
+           external_url, external_video_id, external_title, embed_supported,
+           is_playing, position_seconds, updated_by, version
+         )
+         VALUES (?, NULL, 'external', ?, ?, ?, ?, ?, ?, FALSE, 0, ?, 1)`,
+        [
+          roomId,
+          platformInit.platform.id,
+          platformInit.platform.name,
+          platformInit.normalizedUrl,
+          platformInit.externalVideoId,
+          cleanExtTitle,
+          Boolean(platformInit.platform.embedSupported),
+          req.user.id,
+        ]
+      );
+    } else {
+      await conn.query(
+        `INSERT INTO playback_states (room_id, video_id, is_playing, position_seconds, updated_by, version)
+         VALUES (?, NULL, FALSE, 0, ?, 1)`,
+        [roomId, req.user.id]
+      );
+    }
 
     await addSystemMessage(roomId, `${req.user.name} created the room.`, conn);
+    if (platformInit) {
+      await addSystemMessage(
+        roomId,
+        `${req.user.name} shared ${platformInit.platform.name} link.`,
+        conn
+      );
+    }
 
     await conn.commit();
 
@@ -834,5 +874,71 @@ export const inviteBuddyToRoom = async (req, res) => {
   } catch (error) {
     console.error('[Rooms] Invite buddy error:', error);
     return res.status(500).json({ success: false, message: 'Failed to send direct room invite.' });
+  }
+};
+
+export const setRoomPlatformLink = async (req, res) => {
+  try {
+    const roomId = Number(req.params.roomId);
+    const { platformId = null, url, title = '' } = req.body || {};
+
+    const room = await getRoomById(roomId);
+    if (!room || room.status !== 'active') {
+      return res.status(404).json({ success: false, message: 'Active room not found.' });
+    }
+
+    const member = await getRoomMember(roomId, req.user.id);
+    if (!member || member.status !== 'active') {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not an active member of this room.',
+      });
+    }
+
+    const isHost = member.role === 'host' || Number(room.creator_id) === Number(req.user.id);
+    if (!isHost) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only the room host can share or change the streaming platform link.',
+      });
+    }
+
+    const validation = parseAndValidatePlatformUrl(url, platformId);
+    if (!validation.valid) {
+      return res.status(400).json({ success: false, message: validation.error });
+    }
+
+    const { playbackState, systemMsg } = await setRoomPlatformStream({
+      roomId,
+      userId: req.user.id,
+      userName: req.user.name,
+      platform: validation.platform,
+      normalizedUrl: validation.normalizedUrl,
+      externalVideoId: validation.externalVideoId,
+      title,
+    });
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`room:${roomId}`).emit('playback:sync', {
+        ...playbackState,
+        action: 'select_platform',
+        actorId: req.user.id,
+        actorName: req.user.name,
+      });
+      io.to(`room:${roomId}`).emit('chat:message', systemMsg);
+    }
+
+    return res.json({
+      success: true,
+      platform: validation.platform,
+      playbackState,
+    });
+  } catch (error) {
+    console.error('[Rooms] Set platform link error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update room streaming platform link.',
+    });
   }
 };

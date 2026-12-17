@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { User, Save, KeyRound, CheckCircle2, AlertCircle, LogOut } from 'lucide-react';
+import { User, Save, KeyRound, CheckCircle2, AlertCircle, LogOut, Sparkles } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { formatDateTime, getInitials } from '../utils/format';
 import { CINEMA_IMAGES } from '../assets/images';
+import AvatarPicker from '../components/AvatarPicker';
 
 export default function ProfilePage() {
   const { user, updateUser, logout } = useAuth();
@@ -75,10 +76,10 @@ export default function ProfilePage() {
 
           <div className="-mt-11 px-6 pb-6">
             <div className="relative mx-auto flex h-22 w-22 items-center justify-center overflow-hidden rounded-full border-2 border-cyan-400/70 bg-gradient-to-br from-blue-600/40 to-cyan-500/30 text-2xl font-bold text-cyan-100 shadow-[0_0_28px_rgba(34,211,238,0.5)]">
-              {user?.avatar ? (
-                <img src={user.avatar} alt={user.name} className="h-full w-full object-cover" />
+              {avatar ? (
+                <img src={avatar} alt={name || user?.name} className="h-full w-full object-cover" />
               ) : (
-                getInitials(user?.name)
+                getInitials(name || user?.name)
               )}
             </div>
             <h2 className="font-display mt-4 text-xl font-bold text-white">{user?.name}</h2>
@@ -141,16 +142,11 @@ export default function ProfilePage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
-                Avatar Image URL (Optional)
+              <label className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
+                <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
+                Choose Gen-Z Profile Avatar
               </label>
-              <input
-                type="url"
-                value={avatar}
-                onChange={(e) => setAvatar(e.target.value)}
-                placeholder="https://example.com/avatar.jpg"
-                className="input-electric w-full rounded-xl px-4 py-2.5 text-sm placeholder-slate-500 outline-none"
-              />
+              <AvatarPicker value={avatar} onChange={setAvatar} />
             </div>
           </div>
 

@@ -101,10 +101,21 @@ export const uploadRoomVideo = async (req, res) => {
     let updatedPlayback = currentPlayback;
     let readiness = [];
 
-    if (!currentPlayback || !currentPlayback.video_id) {
+    if (!currentPlayback || (!currentPlayback.video_id && currentPlayback.source_type !== 'external')) {
       await db.query(
         `UPDATE playback_states
-         SET video_id = ?, is_playing = FALSE, position_seconds = 0, updated_by = ?, version = version + 1
+         SET video_id = ?,
+             source_type = 'uploaded',
+             platform_id = NULL,
+             platform_name = NULL,
+             external_url = NULL,
+             external_video_id = NULL,
+             external_title = NULL,
+             embed_supported = FALSE,
+             is_playing = FALSE,
+             position_seconds = 0,
+             updated_by = ?,
+             version = version + 1
          WHERE room_id = ?`,
         [videoId, req.user.id, roomId]
       );
@@ -128,7 +139,7 @@ export const uploadRoomVideo = async (req, res) => {
       const videos = await getRoomVideos(roomId);
       io.to(`room:${roomId}`).emit('room:videos_updated', { roomId, videos, newVideo: video });
       io.to(`room:${roomId}`).emit('chat:message', systemMsg);
-      if (!currentPlayback?.video_id && updatedPlayback) {
+      if (!currentPlayback?.video_id && currentPlayback?.source_type !== 'external' && updatedPlayback) {
         io.to(`room:${roomId}`).emit('playback:sync', updatedPlayback);
         io.to(`room:${roomId}`).emit('readiness:updated', {
           roomId,

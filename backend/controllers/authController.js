@@ -4,7 +4,7 @@ import { formatUserPublic, signAuthToken } from '../utils/helpers.js';
 
 export const register = async (req, res) => {
   try {
-    const { name, email, password } = req.body || {};
+    const { name, email, password, avatar = null } = req.body || {};
 
     if (!name || !name.trim()) {
       return res.status(400).json({ success: false, message: 'Name is required.' });
@@ -28,10 +28,11 @@ export const register = async (req, res) => {
         .json({ success: false, message: 'An account with this email already exists.' });
     }
 
+    const cleanAvatar = avatar && String(avatar).trim() ? String(avatar).trim().slice(0, 500) : null;
     const hashedPassword = await bcrypt.hash(String(password), 10);
     const [result] = await db.query(
-      'INSERT INTO users (name, email, password) VALUES (?, ?, ?)',
-      [name.trim(), normalizedEmail, hashedPassword]
+      'INSERT INTO users (name, email, password, avatar) VALUES (?, ?, ?, ?)',
+      [name.trim(), normalizedEmail, hashedPassword, cleanAvatar]
     );
 
     const [rows] = await db.query(

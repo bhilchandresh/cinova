@@ -12,6 +12,7 @@ import buddyRoutes from './routes/buddyRoutes.js';
 import { registerSocketHandlers } from './socket/socketHandler.js';
 import { startRetentionScheduler } from './services/retentionService.js';
 import { ensureBuddySchema } from './services/buddyService.js';
+import { ensurePlatformSchema } from './services/platformService.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -118,6 +119,7 @@ const startServer = async () => {
   try {
     await connectDB();
     await ensureBuddySchema();
+    await ensurePlatformSchema();
     // Mark leftover socket connections from previous server runs as disconnected
     await db
       .query(

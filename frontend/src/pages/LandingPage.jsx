@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { CINEMA_IMAGES } from '../assets/images';
 import BrandLogo from '../components/BrandLogo';
+import StreamingPlatformHub from '../components/StreamingPlatformHub';
 
 const FEATURES = [
   {
@@ -365,6 +366,11 @@ export default function LandingPage() {
             </div>
           ))}
         </div>
+      </section>
+
+      {/* WATCH FROM YOUR FAVOURITE PLATFORM */}
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        <StreamingPlatformHub mode="showcase" />
       </section>
 
       {/* HOW IT WORKS + ELECTRIC CTA BANNER */}

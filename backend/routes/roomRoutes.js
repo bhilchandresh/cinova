@@ -11,6 +11,7 @@ import {
   removeMember,
   requestRejoin,
   reviewRejoinRequest,
+  setRoomPlatformLink,
 } from '../controllers/roomController.js';
 import { optionalAuth, protect } from '../middleware/authMiddleware.js';
 
@@ -30,5 +31,6 @@ router.delete('/:roomId/members/:userId', removeMember);
 router.post('/:roomId/rejoin-request', requestRejoin);
 router.post('/:roomId/rejoin-requests/:requestId/review', reviewRejoinRequest);
 router.post('/:roomId/invite-buddy', inviteBuddyToRoom);
+router.post('/:roomId/platform-link', setRoomPlatformLink);
 
 export default router;

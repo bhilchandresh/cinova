@@ -321,6 +321,14 @@ CREATE TABLE IF NOT EXISTS playback_states (
     room_id INT UNSIGNED NOT NULL,
     video_id INT UNSIGNED DEFAULT NULL,
 
+    source_type ENUM('uploaded', 'external') NOT NULL DEFAULT 'uploaded',
+    platform_id VARCHAR(32) DEFAULT NULL,
+    platform_name VARCHAR(64) DEFAULT NULL,
+    external_url VARCHAR(1000) DEFAULT NULL,
+    external_video_id VARCHAR(120) DEFAULT NULL,
+    external_title VARCHAR(255) DEFAULT NULL,
+    embed_supported BOOLEAN NOT NULL DEFAULT FALSE,
+
     is_playing BOOLEAN NOT NULL DEFAULT FALSE,
 
     position_seconds DECIMAL(12,2) NOT NULL DEFAULT 0,

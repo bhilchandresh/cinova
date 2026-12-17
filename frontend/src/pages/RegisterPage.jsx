@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { UserPlus, AlertCircle, User, Mail, Lock, Eye, EyeOff, Clapperboard } from 'lucide-react';
+import { UserPlus, AlertCircle, User, Mail, Lock, Eye, EyeOff, Clapperboard, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { CINEMA_IMAGES } from '../assets/images';
 import BrandLogo from '../components/BrandLogo';
+import AvatarPicker from '../components/AvatarPicker';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -15,6 +16,8 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [avatar, setAvatar] = useState('/avatars/female-10.png');
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -34,7 +37,7 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      await register(name, email, password);
+      await register(name, email, password, avatar || null);
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(
@@ -193,6 +196,52 @@ export default function RegisterPage() {
                   />
                 </div>
               </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-cyan-400/20 bg-blue-950/35 p-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-cyan-400/50 bg-blue-900/40 text-xs font-bold text-cyan-200">
+                    {avatar ? (
+                      <img src={avatar} alt="Selected avatar" className="h-full w-full object-cover" />
+                    ) : (
+                      <User className="h-5 w-5 text-cyan-300" />
+                    )}
+                  </div>
+                  <div>
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-white">
+                      <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
+                      Gen-Z Profile Avatar
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      Pick from 20 original styles (or change anytime later)
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAvatarPicker((prev) => !prev)}
+                  className="btn-electric-cyan inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold text-cyan-100"
+                >
+                  <span>{showAvatarPicker ? 'Hide' : 'Choose'}</span>
+                  {showAvatarPicker ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+
+              {showAvatarPicker && (
+                <div className="glass-inset mt-3 rounded-2xl p-3.5">
+                  <AvatarPicker
+                    value={avatar}
+                    onChange={setAvatar}
+                    compact
+                    allowCustomUrl={false}
+                  />
+                </div>
+              )}
             </div>
 
             <button

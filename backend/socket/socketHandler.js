@@ -11,6 +11,13 @@ import {
   getRoomMembersWithStatus,
 } from '../services/roomService.js';
 import { getAcceptedBuddyIds } from '../services/buddyService.js';
+import { setRoomPlatformStream } from '../services/platformService.js';
+import { parseAndValidatePlatformUrl } from '../utils/platformValidator.js';
+import {
+  cleanupUserCalls,
+  getRoomActiveCallSummary,
+  registerCallSignalingHandlers,
+} from './callSignaling.js';
 
 const verifyActiveRoomAccess = async (roomId, userId) => {
   const room = await getRoomById(roomId);
@@ -97,8 +104,14 @@ export const registerSocketHandlers = (io) => {
           readiness,
         });
 
+        const activeCall = getRoomActiveCallSummary(parsedRoomId);
+        socket.emit('call:room_status', {
+          roomId: parsedRoomId,
+          activeCall,
+        });
+
         if (typeof ack === 'function') {
-          ack({ success: true, members, playbackState, readiness });
+          ack({ success: true, members, playbackState, readiness, activeCall });
         }
       } catch (error) {
         console.error('[Socket] room:join error:', error);
@@ -160,7 +173,18 @@ export const registerSocketHandlers = (io) => {
 
         await db.query(
           `UPDATE playback_states
-           SET video_id = ?, is_playing = FALSE, position_seconds = 0, updated_by = ?, version = version + 1
+           SET video_id = ?,
+               source_type = 'uploaded',
+               platform_id = NULL,
+               platform_name = NULL,
+               external_url = NULL,
+               external_video_id = NULL,
+               external_title = NULL,
+               embed_supported = FALSE,
+               is_playing = FALSE,
+               position_seconds = 0,
+               updated_by = ?,
+               version = version + 1
            WHERE room_id = ?`,
           [parsedVideoId, user.id, parsedRoomId]
         );
@@ -257,7 +281,22 @@ export const registerSocketHandlers = (io) => {
         }
 
         const current = await getPlaybackState(parsedRoomId);
-        if (!current || !current.video_id) {
+        const hasUploadedVideo = Boolean(current?.video_id);
+        const hasEmbedExternal =
+          current?.source_type === 'external' && Boolean(current?.embed_supported);
+
+        if (!current || (!hasUploadedVideo && !hasEmbedExternal)) {
+          if (current?.source_type === 'external' && !current?.embed_supported) {
+            if (typeof ack === 'function') {
+              ack({
+                success: false,
+                message: `Embedded synchronized playback is not supported by ${
+                  current.platform_name || 'this platform'
+                }. Open the official link to watch.`,
+              });
+            }
+            return;
+          }
           if (typeof ack === 'function') {
             ack({ success: false, message: 'Select a video before controlling playback.' });
           }
@@ -290,6 +329,68 @@ export const registerSocketHandlers = (io) => {
         if (typeof ack === 'function') ack({ success: false, message: 'Playback action failed.' });
       }
     });
+
+    socket.on(
+      'room:set_platform_link',
+      async ({ roomId, platformId = null, url, title = '' }, ack) => {
+        try {
+          const parsedRoomId = Number(roomId);
+          const access = await verifyActiveRoomAccess(parsedRoomId, user.id);
+          if (access.error) {
+            if (typeof ack === 'function') ack({ success: false, message: access.error });
+            return;
+          }
+
+          const { room, member } = access;
+          const isHost =
+            member.role === 'host' || Number(room.creator_id) === Number(user.id);
+          if (!isHost) {
+            if (typeof ack === 'function') {
+              ack({
+                success: false,
+                message: 'Only the room host can share or change the streaming platform link.',
+              });
+            }
+            return;
+          }
+
+          const validation = parseAndValidatePlatformUrl(url, platformId);
+          if (!validation.valid) {
+            if (typeof ack === 'function') {
+              ack({ success: false, message: validation.error });
+            }
+            return;
+          }
+
+          const { playbackState, systemMsg } = await setRoomPlatformStream({
+            roomId: parsedRoomId,
+            userId: user.id,
+            userName: user.name,
+            platform: validation.platform,
+            normalizedUrl: validation.normalizedUrl,
+            externalVideoId: validation.externalVideoId,
+            title,
+          });
+
+          io.to(`room:${parsedRoomId}`).emit('playback:sync', {
+            ...playbackState,
+            action: 'select_platform',
+            actorId: user.id,
+            actorName: user.name,
+          });
+          io.to(`room:${parsedRoomId}`).emit('chat:message', systemMsg);
+
+          if (typeof ack === 'function') {
+            ack({ success: true, playbackState, platform: validation.platform });
+          }
+        } catch (error) {
+          console.error('[Socket] room:set_platform_link error:', error);
+          if (typeof ack === 'function') {
+            ack({ success: false, message: 'Failed to update streaming platform link.' });
+          }
+        }
+      }
+    );
 
     socket.on('playback:sync_request', async ({ roomId }, ack) => {
       try {
@@ -365,8 +466,11 @@ export const registerSocketHandlers = (io) => {
       }
     });
 
+    registerCallSignalingHandlers(io, socket, user, verifyActiveRoomAccess);
+
     socket.on('disconnect', async () => {
       try {
+        cleanupUserCalls(io, user.id);
         await db.query(
           `UPDATE room_member_connections
            SET connection_status = 'disconnected', disconnected_at = NOW()

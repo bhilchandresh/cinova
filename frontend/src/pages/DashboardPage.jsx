@@ -10,6 +10,7 @@ import {
   Crown,
   Copy,
   Check,
+  ClipboardPaste,
   AlertCircle,
   Send,
   ArrowRight,
@@ -24,6 +25,7 @@ import { useBuddies } from '../context/BuddyContext';
 import { formatDateTime, formatDuration, getInitials, getRetentionLabel } from '../utils/format';
 import { copyToClipboard } from '../utils/clipboard';
 import { CINEMA_IMAGES } from '../assets/images';
+import StreamingPlatformHub from '../components/StreamingPlatformHub';
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -50,6 +52,9 @@ export default function DashboardPage() {
   const [copiedId, setCopiedId] = useState(null);
   const [busyInviteId, setBusyInviteId] = useState(null);
   const [inviteError, setInviteError] = useState('');
+  const [launchingPlatformRoom, setLaunchingPlatformRoom] = useState(false);
+  const [platformLaunchError, setPlatformLaunchError] = useState('');
+  const [roomFilter, setRoomFilter] = useState('all'); // 'all' | 'active' | 'past'
 
   const fetchDashboardData = async () => {
     try {
@@ -159,8 +164,34 @@ export default function DashboardPage() {
     }
   };
 
+  const handlePasteJoin = async () => {
+    try {
+      if (navigator?.clipboard?.readText) {
+        const text = await navigator.clipboard.readText();
+        if (text && text.trim()) {
+          setJoinInput(text.trim());
+          setJoinError('');
+        }
+      }
+    } catch {
+      // Clipboard read denied by browser
+    }
+  };
+
   const onlineBuddyCount = buddies.filter((b) => b.is_online).length;
   const activeRoomsCount = rooms.filter((r) => r.status === 'active').length;
+  const pastRoomsCount = rooms.length - activeRoomsCount;
+  const filteredRooms = [...rooms]
+    .sort((a, b) => {
+      if (a.status === 'active' && b.status !== 'active') return -1;
+      if (a.status !== 'active' && b.status === 'active') return 1;
+      return 0;
+    })
+    .filter((r) => {
+      if (roomFilter === 'active') return r.status === 'active';
+      if (roomFilter === 'past') return r.status !== 'active';
+      return true;
+    });
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -187,14 +218,14 @@ export default function DashboardPage() {
               CINOVA Command Lounge
             </div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-4xl">
-              Main Character Energy,{' '}
+              Welcome back,{' '}
               <span className="bg-gradient-to-r from-sky-300 via-cyan-300 to-blue-400 bg-clip-text text-transparent">
                 {user?.name}
               </span>
             </h1>
             <p className="mt-2 max-w-xl text-sm text-slate-300">
-              Spin up a private room, drop a code to crash a watch party, or resume right where you
-              paused.
+              Create a private watch room, join a friend with a room code, or continue watching
+              where you left off.
             </p>
 
             {/* Quick Stats Strip */}
@@ -205,7 +236,7 @@ export default function DashboardPage() {
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/25 bg-[#030c22]/75 px-3 py-1.5 text-slate-200 backdrop-blur-md">
                 <Users className="h-3.5 w-3.5 text-sky-400" />
-                {onlineBuddyCount} Squad Online
+                {onlineBuddyCount} Friend{onlineBuddyCount === 1 ? '' : 's'} Online
               </span>
               {continueWatching.length > 0 && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/25 bg-[#030c22]/75 px-3 py-1.5 text-slate-200 backdrop-blur-md">
@@ -222,7 +253,7 @@ export default function DashboardPage() {
               className="btn-electric-cyan inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-cyan-100"
             >
               <UserPlus className="h-4 w-4 text-cyan-300" />
-              <span>Squad ({onlineBuddyCount} online)</span>
+              <span>Friends ({onlineBuddyCount} online)</span>
               {incomingRequests.length > 0 && (
                 <span className="rounded-full bg-cyan-400 px-1.5 py-0.5 text-[11px] font-bold text-slate-950">
                   {incomingRequests.length}
@@ -234,7 +265,7 @@ export default function DashboardPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/25 bg-[#030b1f]/80 px-4 py-2.5 text-sm font-medium text-slate-100 backdrop-blur-md transition hover:border-cyan-400/55 hover:bg-blue-900/40"
             >
               <Clock className="h-4 w-4 text-sky-400" />
-              Replay Vault
+              Watch History
             </Link>
           </div>
         </div>
@@ -397,7 +428,7 @@ export default function DashboardPage() {
               <PlusCircle className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="font-display text-lg font-bold text-white">Spin Up a Private Room</h2>
+              <h2 className="font-display text-lg font-bold text-white">Create a Watch Room</h2>
               <p className="text-xs text-slate-400">
                 Up to 5 seats (including you as host)
               </p>
@@ -414,33 +445,41 @@ export default function DashboardPage() {
           <form onSubmit={handleCreateRoom} className="relative space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
-                Room Title
+                Room Name (Optional)
               </label>
               <input
                 type="text"
                 value={roomTitle}
                 onChange={(e) => setRoomTitle(e.target.value)}
-                placeholder="Late Night Sci-Fi Session"
+                placeholder={`${user?.name || 'Movie'}'s Watch Party`}
                 maxLength={150}
                 className="input-electric w-full rounded-xl px-4 py-3 text-sm placeholder-slate-500 outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
-                Max Room Capacity (1–5)
+              <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
+                Max Seats
               </label>
-              <select
-                value={maxMembers}
-                onChange={(e) => setMaxMembers(Number(e.target.value))}
-                className="input-electric w-full rounded-xl px-4 py-3 text-sm outline-none"
-              >
-                {[2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n} className="bg-[#040816] text-white">
-                    {n} Members {n === 5 ? '(Recommended Max)' : ''}
-                  </option>
-                ))}
-              </select>
+              <div className="grid grid-cols-4 gap-2">
+                {[2, 3, 4, 5].map((n) => {
+                  const selected = maxMembers === n;
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setMaxMembers(n)}
+                      className={`rounded-xl border py-2.5 text-xs font-bold transition ${
+                        selected
+                          ? 'border-cyan-400/70 bg-blue-600/35 text-white shadow-[0_0_16px_-4px_rgba(34,211,238,0.6)]'
+                          : 'border-cyan-400/15 bg-[#030712]/80 text-slate-300 hover:border-cyan-400/40 hover:text-white'
+                      }`}
+                    >
+                      {n} Seats
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <button
@@ -449,7 +488,7 @@ export default function DashboardPage() {
               className="btn-electric-primary inline-flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold text-white disabled:opacity-60"
             >
               <PlusCircle className="h-4 w-4" />
-              {creating ? 'Spinning Up Room...' : 'Launch Watching Room'}
+              {creating ? 'Creating Room...' : 'Create Watch Room'}
             </button>
           </form>
         </div>
@@ -465,9 +504,9 @@ export default function DashboardPage() {
               <LogIn className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="font-display text-lg font-bold text-white">Crash a Room</h2>
+              <h2 className="font-display text-lg font-bold text-white">Join a Room</h2>
               <p className="text-xs text-slate-400">
-                Drop a room code or paste an invite link
+                Enter a room code or paste an invite link from a friend
               </p>
             </div>
           </div>
@@ -504,18 +543,41 @@ export default function DashboardPage() {
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
                 Room Code or Invite Link
               </label>
-              <input
-                type="text"
-                value={joinInput}
-                onChange={(e) => setJoinInput(e.target.value)}
-                placeholder="e.g. ABCD-EF23 or http://localhost:5173/join/..."
-                className="input-electric w-full rounded-xl px-4 py-3 text-sm placeholder-slate-500 outline-none"
-              />
+              <div className="relative flex items-center">
+                <input
+                  type="text"
+                  value={joinInput}
+                  onChange={(e) => {
+                    setJoinInput(e.target.value);
+                    setJoinError('');
+                  }}
+                  placeholder="e.g. ABCD-EF23 or invite link"
+                  className="input-electric w-full rounded-xl py-3 pl-4 pr-20 text-sm placeholder-slate-500 outline-none"
+                />
+                {joinInput ? (
+                  <button
+                    type="button"
+                    onClick={() => setJoinInput('')}
+                    className="absolute right-2.5 rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+                    title="Clear"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handlePasteJoin}
+                    className="absolute right-2.5 inline-flex items-center gap-1 rounded-lg border border-cyan-400/25 bg-blue-950/60 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 transition hover:border-cyan-400/60 hover:bg-blue-900/60"
+                  >
+                    <ClipboardPaste className="h-3 w-3" />
+                    Paste
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="glass-inset rounded-xl p-3.5 text-xs leading-relaxed text-slate-400">
-              Private rooms strictly enforce a maximum capacity of 5 members and block unauthorized
-              entry.
+              Private rooms strictly allow up to 5 members and block unauthorized entry.
             </div>
 
             <button
@@ -532,11 +594,28 @@ export default function DashboardPage() {
 
       {/* My Rooms List */}
       <section>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold text-white">Your Squad Rooms</h2>
-          <span className="rounded-full border border-cyan-400/20 bg-blue-950/35 px-3 py-1 text-xs font-medium text-cyan-200">
-            {rooms.length} room(s)
-          </span>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-bold text-white">Your Rooms</h2>
+          <div className="inline-flex items-center gap-1 rounded-xl border border-cyan-400/20 bg-[#03091a]/80 p-1 text-xs">
+            {[
+              { id: 'all', label: `All (${rooms.length})` },
+              { id: 'active', label: `Active (${activeRoomsCount})` },
+              { id: 'past', label: `Past (${pastRoomsCount})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setRoomFilter(tab.id)}
+                className={`rounded-lg px-3 py-1 font-semibold transition ${
+                  roomFilter === tab.id
+                    ? 'bg-blue-600/35 text-cyan-100 ring-1 ring-cyan-400/45'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {loading ? (
@@ -545,17 +624,21 @@ export default function DashboardPage() {
               <div key={i} className="glass-card h-44 animate-pulse rounded-2xl" />
             ))}
           </div>
-        ) : rooms.length === 0 ? (
+        ) : filteredRooms.length === 0 ? (
           <div className="glass-card rounded-3xl border-dashed border-cyan-400/25 p-12 text-center">
             <Film className="mx-auto h-10 w-10 text-cyan-400/70" />
-            <p className="mt-3 text-sm font-semibold text-slate-200">No rooms yet</p>
+            <p className="mt-3 text-sm font-semibold text-slate-200">
+              {rooms.length === 0 ? 'No rooms yet' : `No ${roomFilter} rooms`}
+            </p>
             <p className="mt-1 text-xs text-slate-400">
-              Spin up your first private room or paste a friend&apos;s room code above.
+              {rooms.length === 0
+                ? "Create your first private room or enter a friend's room code above."
+                : 'Switch tabs above to view your other rooms.'}
             </p>
           </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {rooms.map((room) => {
+            {filteredRooms.map((room) => {
               const isActive = room.status === 'active';
               return (
                 <div
@@ -659,6 +742,41 @@ export default function DashboardPage() {
           </div>
         )}
       </section>
+
+      {/* Watch From Your Favourite Platform */}
+      <div className="mt-10">
+        <StreamingPlatformHub
+          mode="dashboard"
+          isHost
+          submitting={launchingPlatformRoom}
+          serverError={platformLaunchError}
+          onSubmitLink={async ({ platformId, url, title, platform }) => {
+            setPlatformLaunchError('');
+            setLaunchingPlatformRoom(true);
+            try {
+              const roomName = title
+                ? `${title} (${platform.name})`
+                : `${user?.name || 'Squad'}'s ${platform.name} Watch Party`;
+              const { data } = await api.post('/rooms', {
+                title: roomName.slice(0, 150),
+                maxMembers: 5,
+                platformId,
+                platformUrl: url,
+                platformTitle: title,
+              });
+              navigate(`/room/${data.room.id}`);
+              return true;
+            } catch (err) {
+              setPlatformLaunchError(
+                err.response?.data?.message || 'Unable to launch watch room with that platform link.'
+              );
+              return false;
+            } finally {
+              setLaunchingPlatformRoom(false);
+            }
+          }}
+        />
+      </div>
     </div>
   );
 }

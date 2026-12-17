@@ -43,8 +43,8 @@ export const AuthProvider = ({ children }) => {
     return data.user;
   };
 
-  const register = async (name, email, password) => {
-    const { data } = await api.post('/auth/register', { name, email, password });
+  const register = async (name, email, password, avatar = null) => {
+    const { data } = await api.post('/auth/register', { name, email, password, avatar });
     if (!data?.token || !data?.user) {
       throw new Error(
         data?.message || 'Unexpected response from server. Check VITE_API_URL configuration.'

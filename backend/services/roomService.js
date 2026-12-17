@@ -164,6 +164,13 @@ export const getPlaybackState = async (roomId, conn = db) => {
   return {
     room_id: state.room_id,
     video_id: state.video_id,
+    source_type: state.source_type || 'uploaded',
+    platform_id: state.platform_id || null,
+    platform_name: state.platform_name || null,
+    external_url: state.external_url || null,
+    external_video_id: state.external_video_id || null,
+    external_title: state.external_title || null,
+    embed_supported: Boolean(state.embed_supported),
     is_playing: isPlaying,
     position_seconds: basePos,
     computed_position_seconds: Number((basePos + elapsedSec).toFixed(2)),
