@@ -14,7 +14,7 @@ import AssetSvgIcon from '../components/AssetSvgIcon';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useBuddies } from '../context/BuddyContext';
-import { formatDateTime, getInitials } from '../utils/format';
+import { formatDateTime, formatLastSeen, getInitials } from '../utils/format';
 import { copyToClipboard } from '../utils/clipboard';
 
 function SquadAvatar({ avatar, name, isOnline, showStatus = false, sizeClass = 'h-10 w-10' }) {
@@ -616,13 +616,18 @@ export default function BuddiesPage() {
                               <p className="truncate text-xs font-semibold text-[#FFFFFF]">
                                 {result.name}
                               </p>
+                              {result.username && (
+                                <span className="text-[11px] text-[#c4b5fd]">
+                                  @{result.username}
+                                </span>
+                              )}
                               <span className="font-mono text-[11px] text-[#71717A]">
                                 #{result.id}
                               </span>
                             </div>
                             <p className="truncate text-[11px] text-[#A1A1AA]">
                               <span className={result.is_online ? 'text-emerald-400' : 'text-[#71717A]'}>
-                                {result.is_online ? 'Online' : 'Offline'}
+                                {formatLastSeen(result.last_seen_at, Boolean(result.is_online))}
                               </span>
                               <span className="mx-1.5 text-[#383842]">•</span>
                               <span>{result.email}</span>
@@ -634,7 +639,7 @@ export default function BuddiesPage() {
                           {status === 'accepted' ? (
                             <span className="inline-flex items-center gap-1 rounded-lg border border-[#383842] bg-[#111118] px-2.5 py-1.5 text-[11px] font-semibold text-[#FFFFFF]">
                               <UserCheck className="h-3.5 w-3.5 text-[#A78BFA]" />
-                              Already Friends
+                              Friends
                             </span>
                           ) : status === 'pending_outgoing' ? (
                             <>
@@ -666,7 +671,7 @@ export default function BuddiesPage() {
                                 disabled={busyKey === `resp-${friendshipId}`}
                                 className="rounded-lg border border-[#383842] bg-transparent px-2.5 py-1.5 text-[11px] text-[#A1A1AA] transition-colors hover:bg-[#111118] hover:text-[#FFFFFF] disabled:opacity-50"
                               >
-                                Decline
+                                Reject
                               </button>
                             </>
                           ) : (
@@ -677,7 +682,7 @@ export default function BuddiesPage() {
                               className="inline-flex items-center gap-1.5 rounded-lg bg-[#4B0082] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:opacity-50"
                             >
                               <AssetSvgIcon name="addfriend" className="h-3.5 w-3.5 text-[#FFFFFF]" />
-                              {busyKey === `req-${result.id}` ? 'Sending...' : 'Add Friend'}
+                              {busyKey === `req-${result.id}` ? 'Sending...' : 'Add Buddy'}
                             </button>
                           )}
                         </div>
@@ -909,6 +914,9 @@ export default function BuddiesPage() {
                               <p className="truncate text-sm font-semibold text-[#FFFFFF]">
                                 {buddy.name}
                               </p>
+                              {buddy.username && (
+                                <span className="text-xs text-[#c4b5fd]">@{buddy.username}</span>
+                              )}
                               <span className="font-mono rounded-md border border-[#27272F] bg-[#111118] px-1.5 py-0.5 text-[11px] text-[#A1A1AA]">
                                 #{buddy.user_id}
                               </span>
@@ -919,7 +927,7 @@ export default function BuddiesPage() {
                                   buddy.is_online ? 'font-medium text-emerald-400' : 'text-[#71717A]'
                                 }
                               >
-                                {buddy.is_online ? 'Online' : 'Offline'}
+                                {formatLastSeen(buddy.last_seen_at, Boolean(buddy.is_online))}
                               </span>
                               <span className="mx-1.5 text-[#383842]">•</span>
                               <span>{buddy.email}</span>

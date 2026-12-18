@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, ChevronDown, Send, X, Zap } from 'lucide-react';
+import { Check, ChevronDown, Clock, RotateCcw, Send, Share2, Trash2, X, Zap } from 'lucide-react';
 import AssetSvgIcon from '../components/AssetSvgIcon';
 import api from '../services/api';
+import { getSocket } from '../services/socket';
 import { useAuth } from '../context/AuthContext';
 import { useBuddies } from '../context/BuddyContext';
 import { formatDateTime, formatDuration, getInitials, getRetentionLabel } from '../utils/format';
 import { copyToClipboard } from '../utils/clipboard';
 import StreamingPlatformHub from '../components/StreamingPlatformHub';
+import ShareRoomModal from '../components/ShareRoomModal';
 import LottieAnimation from '../components/LottieAnimation';
 import heroAnimationData from '../assets/bdFDNhKTy2.json';
 
@@ -36,6 +38,11 @@ export default function DashboardPage() {
   const [copiedId, setCopiedId] = useState(null);
   const [busyInviteId, setBusyInviteId] = useState(null);
   const [inviteError, setInviteError] = useState('');
+  const [roomActionNotice, setRoomActionNotice] = useState({ type: '', text: '' });
+  const [shareRoomTarget, setShareRoomTarget] = useState(null);
+  const [roomToDelete, setRoomToDelete] = useState(null);
+  const [deletingRoom, setDeletingRoom] = useState(false);
+  const [rejoiningRoomId, setRejoiningRoomId] = useState(null);
   const [launchingPlatformRoom, setLaunchingPlatformRoom] = useState(false);
   const [platformLaunchError, setPlatformLaunchError] = useState('');
   const [roomFilter, setRoomFilter] = useState('all'); // 'all' | 'active' | 'past'
@@ -120,7 +127,97 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchDashboardData();
+    const socket = getSocket();
+    if (!socket) return undefined;
+
+    const handleRoomDeleted = ({ roomId: deletedId, message }) => {
+      setRooms((prev) => prev.filter((r) => Number(r.id) !== Number(deletedId)));
+      if (message) {
+        setRoomActionNotice({ type: 'info', text: message });
+      }
+    };
+
+    const handleRejoinReviewed = ({ roomId: revRoomId, roomTitle: revTitle, decision }) => {
+      setRooms((prev) =>
+        prev.map((r) =>
+          Number(r.id) === Number(revRoomId) ? { ...r, my_rejoin_status: decision } : r
+        )
+      );
+      setRoomActionNotice({
+        type: decision === 'approved' ? 'success' : 'error',
+        text:
+          decision === 'approved'
+            ? `Host approved your request to rejoin "${revTitle || 'room'}"! You can join now.`
+            : `Host rejected your request to rejoin "${revTitle || 'room'}".`,
+      });
+    };
+
+    socket.on('room:deleted', handleRoomDeleted);
+    socket.on('room:rejoin_reviewed', handleRejoinReviewed);
+    return () => {
+      socket.off('room:deleted', handleRoomDeleted);
+      socket.off('room:rejoin_reviewed', handleRejoinReviewed);
+    };
   }, []);
+
+  const handleConfirmDeleteRoom = async () => {
+    if (!roomToDelete || deletingRoom) return;
+    setDeletingRoom(true);
+    try {
+      await api.delete(`/rooms/${roomToDelete.id}`);
+      setRooms((prev) => prev.filter((r) => Number(r.id) !== Number(roomToDelete.id)));
+      setRoomActionNotice({
+        type: 'success',
+        text: `"${roomToDelete.title}" has been permanently deleted.`,
+      });
+      setRoomToDelete(null);
+    } catch (err) {
+      setRoomActionNotice({
+        type: 'error',
+        text: err.response?.data?.message || 'Unable to delete room.',
+      });
+      setRoomToDelete(null);
+    } finally {
+      setDeletingRoom(false);
+    }
+  };
+
+  const handleRejoinRoomCard = async (room) => {
+    setRoomActionNotice({ type: '', text: '' });
+    setRejoiningRoomId(room.id);
+    try {
+      await api.post('/rooms/join', { roomCode: room.room_code });
+      navigate(`/room/${room.id}`);
+    } catch (err) {
+      const resp = err.response?.data;
+      if (resp?.code === 'REMOVED_REQUIRES_APPROVAL') {
+        try {
+          await api.post(`/rooms/${room.id}/rejoin-request`);
+          setRooms((prev) =>
+            prev.map((r) =>
+              Number(r.id) === Number(room.id) ? { ...r, my_rejoin_status: 'pending' } : r
+            )
+          );
+          setRoomActionNotice({
+            type: 'success',
+            text: `Rejoin request sent to ${room.creator_name} for "${room.title}".`,
+          });
+        } catch (reqErr) {
+          setRoomActionNotice({
+            type: 'error',
+            text: reqErr.response?.data?.message || 'Unable to send rejoin request.',
+          });
+        }
+      } else {
+        setRoomActionNotice({
+          type: 'error',
+          text: resp?.message || 'Unable to rejoin room. It may have ended or been deleted.',
+        });
+      }
+    } finally {
+      setRejoiningRoomId(null);
+    }
+  };
 
   const handleCreateRoom = async (e) => {
     e.preventDefault();
@@ -690,6 +787,28 @@ export default function DashboardPage() {
 
         {/* My Rooms List */}
         <section>
+          {roomActionNotice.text && (
+            <div
+              role="status"
+              className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs sm:text-sm ${
+                roomActionNotice.type === 'error'
+                  ? 'border-red-500/45 bg-[#1c090c] text-red-200'
+                  : roomActionNotice.type === 'success'
+                  ? 'border-emerald-500/45 bg-[#071f17] text-emerald-200'
+                  : 'border-[#5A189A] bg-[#140a24] text-[#c4b5fd]'
+              }`}
+            >
+              <span>{roomActionNotice.text}</span>
+              <button
+                type="button"
+                onClick={() => setRoomActionNotice({ type: '', text: '' })}
+                className="rounded p-1 hover:bg-white/10"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#383842] bg-black px-5 py-3">
             <h2 className="font-display text-lg font-bold text-white">Your Rooms</h2>
             <span className="inline-flex items-center gap-2 rounded-lg bg-[#6d28d9] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF]">
@@ -746,6 +865,11 @@ export default function DashboardPage() {
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredRooms.map((room) => {
                 const isActive = room.status === 'active';
+                const isHost = Number(room.creator_id) === Number(user?.id) || room.my_role === 'host';
+                const isRemoved = room.my_membership_status === 'removed';
+                const rejoinStatus = room.my_rejoin_status;
+                const isBusyRejoin = rejoiningRoomId === room.id;
+
                 return (
                   <div
                     key={room.id}
@@ -758,21 +882,23 @@ export default function DashboardPage() {
                         </h3>
                         <span
                           className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                            isActive
+                            isRemoved && isActive
+                              ? 'border border-amber-500/45 bg-[#291b06] text-amber-200'
+                              : isActive
                               ? 'border border-[#7c3aed] bg-[#2e1065] text-white'
                               : 'border border-white/10 bg-[#14141a] text-white/60'
                           }`}
                         >
-                          {isActive && (
+                          {isActive && !isRemoved && (
                             <span className="h-1.5 w-1.5 rounded-full bg-[#c4b5fd]" />
                           )}
-                          {room.status}
+                          {isRemoved && isActive ? 'Removed' : room.status}
                         </span>
                       </div>
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-white/65">
                         <span className="inline-flex items-center gap-1">
-                          {room.my_role === 'host' && (
+                          {isHost && (
                             <AssetSvgIcon name="host" className="h-3.5 w-3.5 text-[#a78bfa]" />
                           )}
                           Host: <span className="text-white">{room.creator_name}</span>
@@ -787,62 +913,110 @@ export default function DashboardPage() {
                         </span>
                       </div>
 
-                      <div className="mt-3.5 flex items-center justify-between rounded-xl border border-white/10 bg-black px-3.5 py-2 text-xs">
+                      <div className="mt-3.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black px-3.5 py-2 text-xs">
                         <span className="font-mono font-semibold text-white">
                           {room.room_code}
                         </span>
-                        {isActive && (
-                          <button
-                            onClick={() => handleCopyInvite(room)}
-                            className="inline-flex items-center gap-1 font-semibold text-[#c4b5fd] transition-colors hover:text-white"
-                          >
-                            {copiedId === room.id ? (
-                              <>
-                                <Check className="h-3.5 w-3.5 text-emerald-400" />
-                                <span className="text-emerald-300">Copied</span>
-                              </>
-                            ) : (
-                              <>
-                                <AssetSvgIcon name="paste" className="h-3.5 w-3.5" />
-                                Invite Link
-                              </>
-                            )}
-                          </button>
+                        {isActive && !isRemoved && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleCopyInvite(room)}
+                              className="inline-flex items-center gap-1 font-semibold text-[#c4b5fd] transition-colors hover:text-white"
+                            >
+                              {copiedId === room.id ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                  <span className="text-emerald-300">Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <AssetSvgIcon name="paste" className="h-3.5 w-3.5" />
+                                  Link
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShareRoomTarget(room)}
+                              className="inline-flex items-center gap-1 rounded-md border border-[#383842] bg-[#111118] px-2 py-0.5 font-semibold text-white/90 transition-colors hover:border-[#7c3aed]"
+                              title="Share Room"
+                            >
+                              <Share2 className="h-3 w-3 text-[#c4b5fd]" />
+                              Share
+                            </button>
+                          </div>
                         )}
                       </div>
+
+                      {isActive && isRemoved && (
+                        <p className="mt-2.5 rounded-lg border border-amber-500/30 bg-[#1a1204] px-2.5 py-1.5 text-[11px] text-amber-200">
+                          {rejoinStatus === 'pending'
+                            ? 'Rejoin request pending host approval.'
+                            : rejoinStatus === 'approved'
+                            ? 'Host approved your rejoin! Click below to enter.'
+                            : rejoinStatus === 'rejected'
+                            ? 'Host rejected your previous rejoin request.'
+                            : 'You were removed by the host. Request approval to rejoin.'}
+                        </p>
+                      )}
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3.5">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3.5">
                       <span className="text-[11px] text-white/55">
                         {isActive
                           ? `Created ${formatDateTime(room.created_at)}`
                           : getRetentionLabel(room.retention_expires_at)}
                       </span>
-                      {isActive ? (
-                        <button
-                          onClick={async () => {
-                            try {
-                              await api.post('/rooms/join', { roomCode: room.room_code });
-                              navigate(`/room/${room.id}`);
-                            } catch (err) {
-                              setJoinError(
-                                err.response?.data?.message || 'Unable to enter room.'
-                              );
-                            }
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#7c3aed] bg-[#6d28d9] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#5b21b6]"
-                        >
-                          <span>Enter</span>
-                          <AssetSvgIcon name="sitenavigate" className="h-3.5 w-3.5 text-[#FFFFFF]" />
-                        </button>
-                      ) : (
-                        <Link
-                          to="/history"
-                          className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-[#121217] px-3 py-1.5 text-xs font-medium text-white/85 transition-colors hover:border-white/30 hover:text-white"
-                        >
-                          Replay Vault
-                        </Link>
-                      )}
+
+                      <div className="flex items-center gap-1.5">
+                        {isHost && (
+                          <button
+                            type="button"
+                            onClick={() => setRoomToDelete(room)}
+                            title="Delete Room"
+                            aria-label={`Delete ${room.title}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-red-500/40 bg-[#1c090c] text-red-300 transition-colors hover:bg-[#2a0d12]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+
+                        {isActive ? (
+                          isRemoved && rejoinStatus === 'pending' ? (
+                            <span className="inline-flex items-center gap-1 rounded-xl border border-amber-500/40 bg-[#291b06] px-3 py-1.5 text-xs font-semibold text-amber-200">
+                              <Clock className="h-3.5 w-3.5" />
+                              Pending
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isBusyRejoin}
+                              onClick={() => handleRejoinRoomCard(room)}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#7c3aed] bg-[#6d28d9] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#5b21b6] disabled:opacity-50"
+                            >
+                              {isRemoved && rejoinStatus !== 'approved' ? (
+                                <>
+                                  <RotateCcw className="h-3.5 w-3.5" />
+                                  <span>{isBusyRejoin ? 'Sending...' : 'Request Rejoin'}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <span>{room.my_membership_status === 'left' || rejoinStatus === 'approved' ? 'Rejoin Room' : 'Enter'}</span>
+                                  <AssetSvgIcon name="sitenavigate" className="h-3.5 w-3.5 text-[#FFFFFF]" />
+                                </>
+                              )}
+                            </button>
+                          )
+                        ) : (
+                          <Link
+                            to="/history"
+                            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-[#121217] px-3 py-1.5 text-xs font-medium text-white/85 transition-colors hover:border-white/30 hover:text-white"
+                          >
+                            Replay Vault
+                          </Link>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -899,6 +1073,60 @@ export default function DashboardPage() {
           />
         </div>
       </div>
+
+      {/* Share Room Modal */}
+      <ShareRoomModal
+        open={Boolean(shareRoomTarget)}
+        room={shareRoomTarget}
+        onClose={() => setShareRoomTarget(null)}
+      />
+
+      {/* Delete Room Confirmation Dialog */}
+      {roomToDelete && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !deletingRoom) setRoomToDelete(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="animate-scale-pop w-full max-w-md rounded-2xl border border-[#383842] bg-[#0B0B10] p-6"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-500/45 bg-[#1c090c] text-red-300">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-bold text-white">Delete Watch Room?</h2>
+                <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
+                  Permanently delete <span className="font-semibold text-white">{roomToDelete.title}</span>?
+                  All participants will be notified and disconnected, and room videos/chat will be removed.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={deletingRoom}
+                onClick={() => setRoomToDelete(null)}
+                className="rounded-xl border border-[#383842] px-4 py-2 text-xs font-semibold text-white hover:bg-[#111118] disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingRoom}
+                onClick={handleConfirmDeleteRoom}
+                className="rounded-xl border border-red-500/50 bg-red-700 px-4 py-2 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50"
+              >
+                {deletingRoom ? 'Deleting...' : 'Delete Room'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,9 @@
 import bcrypt from 'bcryptjs';
 import db from '../config/db.js';
 import { formatUserPublic, signAuthToken } from '../utils/helpers.js';
+import { forceDisconnectUserPresence } from '../services/presenceService.js';
+
+const USERNAME_REGEX = /^[a-zA-Z0-9_.-]{3,32}$/;
 
 export const register = async (req, res) => {
   try {
@@ -97,8 +100,7 @@ export const login = async (req, res) => {
 export const logout = async (req, res) => {
   try {
     const io = req.app.get('io');
-    if (io && req.user?.id) {
-      // Mark any active socket connections for this user as disconnected
+    if (req.user?.id) {
       await db.query(
         `UPDATE room_member_connections rmc
          JOIN room_members rm ON rm.id = rmc.room_member_id
@@ -107,6 +109,7 @@ export const logout = async (req, res) => {
          WHERE rm.user_id = ? AND rmc.connection_status = 'connected'`,
         [req.user.id]
       );
+      await forceDisconnectUserPresence(io, req.user.id);
     }
 
     return res.json({ success: true, message: 'Logged out successfully.' });
@@ -125,7 +128,7 @@ export const getMe = async (req, res) => {
 
 export const updateProfile = async (req, res) => {
   try {
-    const { name, avatar, currentPassword, newPassword } = req.body || {};
+    const { name, username, avatar, bio, currentPassword, newPassword } = req.body || {};
 
     const [rows] = await db.query('SELECT * FROM users WHERE id = ? LIMIT 1', [req.user.id]);
     const user = rows[0];
@@ -138,11 +141,46 @@ export const updateProfile = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Name cannot be empty.' });
     }
 
-    const updatedAvatar =
-      avatar !== undefined ? (avatar ? String(avatar).trim() : null) : user.avatar;
-    let updatedPassword = user.password;
+    let updatedUsername = user.username || null;
+    if (username !== undefined) {
+      const cleaned = String(username || '').trim().toLowerCase().replace(/^@+/, '');
+      if (!cleaned) {
+        updatedUsername = null;
+      } else {
+        if (!USERNAME_REGEX.test(cleaned)) {
+          return res.status(400).json({
+            success: false,
+            message: 'Username must be 3-32 characters and contain only letters, numbers, underscores, dots, or hyphens.',
+          });
+        }
+        const [dup] = await db.query(
+          'SELECT id FROM users WHERE LOWER(username) = ? AND id != ? LIMIT 1',
+          [cleaned, req.user.id]
+        );
+        if (dup.length > 0) {
+          return res.status(409).json({
+            success: false,
+            message: 'That username is already taken. Please choose another.',
+          });
+        }
+        updatedUsername = cleaned;
+      }
+    }
 
-    if (newPassword) {
+    const updatedBio =
+      bio !== undefined ? (String(bio || '').trim().slice(0, 280) || null) : (user.bio || null);
+
+    const updatedAvatar =
+      avatar !== undefined ? (avatar ? String(avatar).trim().slice(0, 500) : null) : user.avatar;
+
+    // Update profile fields ONLY — never overwrite password unless explicitly requested
+    await db.query(
+      'UPDATE users SET name = ?, username = ?, avatar = ?, bio = ? WHERE id = ?',
+      [updatedName.slice(0, 100), updatedUsername, updatedAvatar, updatedBio, req.user.id]
+    );
+
+    // Optional backwards-compatible password change ONLY if non-empty newPassword was explicitly supplied
+    if (typeof newPassword === 'string' && newPassword.trim().length > 0) {
       if (!currentPassword) {
         return res.status(400).json({
           success: false,
@@ -161,26 +199,101 @@ export const updateProfile = async (req, res) => {
           message: 'New password must be at least 6 characters.',
         });
       }
-      updatedPassword = await bcrypt.hash(String(newPassword), 10);
+      const hashed = await bcrypt.hash(String(newPassword), 10);
+      await db.query('UPDATE users SET password = ? WHERE id = ?', [hashed, req.user.id]);
     }
 
-    await db.query(
-      'UPDATE users SET name = ?, avatar = ?, password = ? WHERE id = ?',
-      [updatedName, updatedAvatar, updatedPassword, req.user.id]
-    );
-
     const [updatedRows] = await db.query(
-      'SELECT id, name, email, avatar, is_active, created_at FROM users WHERE id = ?',
+      'SELECT id, name, username, email, avatar, bio, is_active, last_seen_at, created_at FROM users WHERE id = ?',
+      [req.user.id]
+    );
+    const updatedUser = updatedRows[0];
+
+    return res.json({
+      success: true,
+      message: 'Profile updated successfully.',
+      user: formatUserPublic(updatedUser),
+    });
+  } catch (error) {
+    console.error('[Auth] Update profile error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to update profile.' });
+  }
+};
+
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body || {};
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password and new password are required.',
+      });
+    }
+    if (String(newPassword).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 6 characters.',
+      });
+    }
+    if (confirmPassword !== undefined && String(newPassword) !== String(confirmPassword)) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password and confirmation do not match.',
+      });
+    }
+
+    const [rows] = await db.query('SELECT id, password FROM users WHERE id = ? LIMIT 1', [
+      req.user.id,
+    ]);
+    const user = rows[0];
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    const isMatch = await bcrypt.compare(String(currentPassword), user.password);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Current password is incorrect.',
+      });
+    }
+
+    const hashed = await bcrypt.hash(String(newPassword), 10);
+    await db.query('UPDATE users SET password = ? WHERE id = ?', [hashed, req.user.id]);
+
+    return res.json({
+      success: true,
+      message: 'Password changed successfully. Your session remains active.',
+    });
+  } catch (error) {
+    console.error('[Auth] Change password error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to change password.' });
+  }
+};
+
+export const uploadAvatar = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'Please choose an image file.' });
+    }
+
+    const publicUrl = `${req.protocol}://${req.get('host')}/uploads/avatars/${req.file.filename}`;
+    await db.query('UPDATE users SET avatar = ? WHERE id = ?', [publicUrl, req.user.id]);
+
+    const [rows] = await db.query(
+      'SELECT id, name, username, email, avatar, bio, is_active, last_seen_at, created_at FROM users WHERE id = ?',
       [req.user.id]
     );
 
     return res.json({
       success: true,
-      message: 'Profile updated successfully.',
-      user: formatUserPublic(updatedRows[0]),
+      message: 'Profile picture updated successfully.',
+      avatarUrl: publicUrl,
+      user: formatUserPublic(rows[0]),
     });
   } catch (error) {
-    console.error('[Auth] Update profile error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to update profile.' });
+    console.error('[Auth] Avatar upload error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to upload profile picture.' });
   }
 };

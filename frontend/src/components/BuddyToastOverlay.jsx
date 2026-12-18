@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Bell, Check, Clapperboard, UserPlus, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useBuddies } from '../context/BuddyContext';
+import { useNotifications } from '../context/NotificationContext';
 import { getInitials } from '../utils/format';
 
 export default function BuddyToastOverlay() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const {
     visiblePopupInvites,
     toasts,
@@ -14,11 +16,12 @@ export default function BuddyToastOverlay() {
     dismissInvitePopup,
     dismissToast,
   } = useBuddies();
+  const { liveAlert, dismissLiveAlert, openNotification } = useNotifications();
 
   const [busyInviteId, setBusyInviteId] = useState(null);
   const [inviteError, setInviteError] = useState('');
 
-  if (!user || (visiblePopupInvites.length === 0 && toasts.length === 0)) {
+  if (!user || (visiblePopupInvites.length === 0 && toasts.length === 0 && !liveAlert)) {
     return null;
   }
 
@@ -109,6 +112,42 @@ export default function BuddyToastOverlay() {
           </div>
         );
       })}
+
+      {/* Real-time Notification Alert Popup */}
+      {liveAlert &&
+        !['room_invite', 'voice_call_incoming', 'video_call_incoming'].includes(liveAlert.type) && (
+          <div
+            onClick={() => {
+              dismissLiveAlert();
+              openNotification(liveAlert);
+            }}
+            className="surface-panel animate-scale-pop pointer-events-auto flex cursor-pointer items-start justify-between gap-3 rounded-2xl border-[#5A189A]/60 p-3.5 transition-colors hover:border-[#7c3aed]"
+          >
+            <div className="flex items-start gap-2.5">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[#7c3aed]/50 bg-[#6d28d9]/20 text-[#c4b5fd]">
+                <Bell className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-white">{liveAlert.title}</p>
+                <p className="mt-0.5 text-xs text-white/75">{liveAlert.message}</p>
+                <span className="mt-1 inline-block text-[11px] font-semibold text-[#c4b5fd]">
+                  Tap to view →
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                dismissLiveAlert();
+              }}
+              aria-label="Dismiss notification"
+              className="rounded-lg p-1 text-white/60 transition hover:bg-[#121217] hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
 
       {/* Buddy Activity Toasts */}
       {toasts.map((toast) => (

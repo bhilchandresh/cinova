@@ -17,14 +17,17 @@ export const verifyUserFromToken = async (token) => {
   if (!token) return null;
   const decoded = jwt.verify(token, env.jwtSecret);
   const [rows] = await db.query(
-    'SELECT id, name, email, avatar, is_active, created_at FROM users WHERE id = ? LIMIT 1',
+    'SELECT id, name, username, email, avatar, bio, is_active, last_seen_at, created_at FROM users WHERE id = ? LIMIT 1',
     [decoded.id]
   );
   const user = rows[0];
   if (!user || !user.is_active) {
     return null;
   }
-  return user;
+  return {
+    ...user,
+    tokenExpMs: decoded.exp ? decoded.exp * 1000 : null,
+  };
 };
 
 export const protect = async (req, res, next) => {
@@ -83,6 +86,7 @@ export const socketAuthMiddleware = async (socket, next) => {
     }
 
     socket.user = user;
+    socket.data.tokenExpMs = user.tokenExpMs || null;
     return next();
   } catch (err) {
     return next(new Error('Authentication failed'));

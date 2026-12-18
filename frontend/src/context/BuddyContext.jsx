@@ -113,10 +113,16 @@ export const BuddyProvider = ({ children }) => {
       }
     };
 
-    const handlePresenceUpdated = ({ userId, isOnline }) => {
+    const handlePresenceUpdated = ({ userId, isOnline, lastSeenAt }) => {
       setBuddies((prev) => {
         const updated = prev.map((b) =>
-          Number(b.user_id) === Number(userId) ? { ...b, is_online: Boolean(isOnline) } : b
+          Number(b.user_id) === Number(userId)
+            ? {
+                ...b,
+                is_online: Boolean(isOnline),
+                last_seen_at: lastSeenAt || b.last_seen_at || new Date().toISOString(),
+              }
+            : b
         );
         return updated.sort((a, b) => {
           if (a.is_online !== b.is_online) return a.is_online ? -1 : 1;

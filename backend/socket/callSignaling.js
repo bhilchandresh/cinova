@@ -1,4 +1,5 @@
 import { getRoomMembersWithStatus } from '../services/roomService.js';
+import { createNotification } from '../services/notificationService.js';
 
 const activeCallsById = new Map();
 const roomActiveCallId = new Map();
@@ -11,6 +12,7 @@ const serializeParticipant = (p) => ({
   avatar: p.avatar || null,
   muted: Boolean(p.muted),
   videoOff: Boolean(p.videoOff),
+  screenSharing: Boolean(p.screenSharing),
 });
 
 const serializeCallSummary = (call) => ({
@@ -71,14 +73,42 @@ export const getRoomActiveCallSummary = (roomId) => {
   return call ? serializeCallSummary(call) : null;
 };
 
-export const cleanupUserCalls = (io, userId) => {
+export const destroyRoomCall = (io, roomId, reason = 'room_closed') => {
+  const callId = roomActiveCallId.get(Number(roomId));
+  const call = callId ? activeCallsById.get(callId) : null;
+  if (call) {
+    destroyCall(io, call, reason, null);
+  }
+};
+
+export const findUserActiveCall = (userId) => {
   const uid = Number(userId);
   for (const call of activeCallsById.values()) {
-    const wasParticipant = call.participants.has(uid);
+    if (call.participants.has(uid)) return call;
+  }
+  return null;
+};
+
+export const cleanupUserCalls = (io, userId, socketId = null) => {
+  const uid = Number(userId);
+  for (const call of activeCallsById.values()) {
+    const existingP = call.participants.get(uid);
+    const wasParticipant = Boolean(existingP);
     const wasRinging = call.ringingUserIds.has(uid);
     if (!wasParticipant && !wasRinging) continue;
 
-    const leaving = call.participants.get(uid);
+    // If user disconnected one tab while still on the call via another socket, keep call alive
+    if (wasParticipant && socketId && existingP.socketId && existingP.socketId !== socketId) {
+      continue;
+    }
+
+    // If ringing user still has other active tabs/devices connected, keep ringing
+    if (!wasParticipant && wasRinging && socketId) {
+      const remainingSockets = io.sockets.adapter.rooms.get(`user:${uid}`)?.size || 0;
+      if (remainingSockets > 0) continue;
+    }
+
+    const leaving = existingP;
     call.participants.delete(uid);
     call.ringingUserIds.delete(uid);
 
@@ -123,6 +153,19 @@ export const registerCallSignalingHandlers = (io, socket, user, verifyActiveRoom
       const access = await verifyActiveRoomAccess(parsedRoomId, user.id);
       if (access.error) {
         if (typeof ack === 'function') ack({ success: false, message: access.error });
+        return;
+      }
+
+      // Guard against caller already being in another active call
+      const callerBusyCall = findUserActiveCall(user.id);
+      if (callerBusyCall) {
+        if (typeof ack === 'function') {
+          ack({
+            success: false,
+            code: 'USER_ALREADY_IN_CALL',
+            message: 'You are already in an active call. End it before starting a new one.',
+          });
+        }
         return;
       }
 
@@ -183,8 +226,10 @@ export const registerCallSignalingHandlers = (io, socket, user, verifyActiveRoom
             Number(user.id),
             {
               ...callerInfo,
+              socketId: socket.id,
               muted: false,
               videoOff: normalizedType !== 'video',
+              screenSharing: false,
             },
           ],
         ]),
@@ -194,10 +239,25 @@ export const registerCallSignalingHandlers = (io, socket, user, verifyActiveRoom
         ringTimer: null,
       };
 
-      call.ringTimer = setTimeout(() => {
+      call.ringTimer = setTimeout(async () => {
         const current = activeCallsById.get(callId);
         if (current && current.participants.size <= 1) {
+          const missedIds = Array.from(current.ringingUserIds);
           destroyCall(io, current, 'no_answer');
+          for (const mid of missedIds) {
+            await createNotification(
+              {
+                userId: mid,
+                type: current.callType === 'video' ? 'missed_video_call' : 'missed_voice_call',
+                title: `Missed ${current.callType === 'video' ? 'Video' : 'Voice'} Call`,
+                message: `You missed a ${current.callType} call from ${callerInfo.name} in "${current.roomTitle}".`,
+                link: `/room/${current.roomId}`,
+                roomId: current.roomId,
+                actorId: callerInfo.id,
+              },
+              { io }
+            );
+          }
         }
       }, RING_TIMEOUT_MS);
 
@@ -213,6 +273,21 @@ export const registerCallSignalingHandlers = (io, socket, user, verifyActiveRoom
           caller: callerInfo,
           targetUserId: targetUserId ? Number(targetUserId) : null,
         });
+
+        // Persistent real-time notification for incoming call
+        createNotification(
+          {
+            userId: targetUid,
+            type: normalizedType === 'video' ? 'video_call_incoming' : 'voice_call_incoming',
+            title: `Incoming ${normalizedType === 'video' ? 'Video' : 'Voice'} Call`,
+            message: `${callerInfo.name} started a ${normalizedType} call in "${access.room.title}".`,
+            link: `/room/${parsedRoomId}`,
+            roomId: parsedRoomId,
+            actorId: callerInfo.id,
+            metadata: { callId, roomId: parsedRoomId, callType: normalizedType },
+          },
+          { io }
+        ).catch(() => {});
       }
 
       emitRoomCallStatus(io, parsedRoomId);
@@ -276,8 +351,10 @@ export const registerCallSignalingHandlers = (io, socket, user, verifyActiveRoom
         id: uid,
         name: user.name,
         avatar: user.avatar || null,
+        socketId: socket.id,
         muted: false,
         videoOff: call.callType !== 'video',
+        screenSharing: false,
       };
       call.participants.set(uid, participant);
 
@@ -337,7 +414,7 @@ export const registerCallSignalingHandlers = (io, socket, user, verifyActiveRoom
     if (typeof ack === 'function') ack({ success: true });
   });
 
-  socket.on('call:offer', ({ callId, targetUserId, sdp }) => {
+  socket.on('call:offer', ({ callId, targetUserId, sdp, iceRestart = false }) => {
     const call = activeCallsById.get(String(callId || ''));
     const uid = Number(user.id);
     const targetUid = Number(targetUserId);
@@ -350,6 +427,7 @@ export const registerCallSignalingHandlers = (io, socket, user, verifyActiveRoom
       fromUserId: uid,
       fromUser: serializeParticipant(fromParticipant),
       sdp,
+      iceRestart: Boolean(iceRestart),
     });
   });
 
@@ -383,7 +461,7 @@ export const registerCallSignalingHandlers = (io, socket, user, verifyActiveRoom
     });
   });
 
-  socket.on('call:media_state', ({ callId, muted, videoOff }) => {
+  socket.on('call:media_state', ({ callId, muted, videoOff, screenSharing }) => {
     const call = activeCallsById.get(String(callId || ''));
     const uid = Number(user.id);
     if (!call || !call.participants.has(uid)) return;
@@ -391,6 +469,7 @@ export const registerCallSignalingHandlers = (io, socket, user, verifyActiveRoom
     const p = call.participants.get(uid);
     if (muted !== undefined) p.muted = Boolean(muted);
     if (videoOff !== undefined) p.videoOff = Boolean(videoOff);
+    if (screenSharing !== undefined) p.screenSharing = Boolean(screenSharing);
 
     for (const peerId of call.participants.keys()) {
       if (peerId === uid) continue;
@@ -400,6 +479,7 @@ export const registerCallSignalingHandlers = (io, socket, user, verifyActiveRoom
         userId: uid,
         muted: p.muted,
         videoOff: p.videoOff,
+        screenSharing: p.screenSharing,
       });
     }
   });

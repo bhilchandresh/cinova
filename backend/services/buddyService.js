@@ -1,4 +1,5 @@
 import db from '../config/db.js';
+import { isUserTrulyOnline } from './presenceService.js';
 
 export const getPairIds = (userA, userB) => {
   const a = Number(userA);
@@ -8,11 +9,7 @@ export const getPairIds = (userA, userB) => {
     : { userLowId: b, userHighId: a };
 };
 
-export const isUserOnline = (io, userId) => {
-  if (!io) return false;
-  const room = io.sockets.adapter.rooms.get(`user:${Number(userId)}`);
-  return Boolean(room && room.size > 0);
-};
+export const isUserOnline = (io, userId) => isUserTrulyOnline(io, userId);
 
 export const ensureBuddySchema = async () => {
   await db.query(`
@@ -118,8 +115,10 @@ export const getBuddyOverview = async (userId, io = null, conn = db) => {
        f.accepted_at,
        u.id AS user_id,
        u.name,
+       u.username,
        u.email,
-       u.avatar
+       u.avatar,
+       u.last_seen_at
      FROM friendships f
      JOIN users u
        ON u.id = CASE WHEN f.user_low_id = ? THEN f.user_high_id ELSE f.user_low_id END
@@ -133,6 +132,7 @@ export const getBuddyOverview = async (userId, io = null, conn = db) => {
   const buddies = buddyRows.map((b) => ({
     ...b,
     is_online: isUserOnline(io, b.user_id),
+    last_seen_at: b.last_seen_at || null,
   }));
 
   // Sort online buddies first, then alphabetically
@@ -197,8 +197,10 @@ export const searchUsersForBuddy = async (currentUserId, query, io = null, conn 
     SELECT
       u.id,
       u.name,
+      u.username,
       u.email,
       u.avatar,
+      u.last_seen_at,
       f.id AS friendship_id,
       f.status AS raw_status,
       f.requester_id,
@@ -209,9 +211,9 @@ export const searchUsersForBuddy = async (currentUserId, query, io = null, conn 
      AND f.user_high_id = GREATEST(?, u.id)
     WHERE u.id != ?
       AND u.is_active = TRUE
-      AND (u.name LIKE ? OR u.email LIKE ?`;
+      AND (u.name LIKE ? OR u.email LIKE ? OR u.username LIKE ?`;
 
-  const params = [uid, uid, uid, likeTerm, likeTerm];
+  const params = [uid, uid, uid, likeTerm, likeTerm, likeTerm];
 
   if (idMatch) {
     sql += ` OR u.id = ?`;
@@ -236,9 +238,11 @@ export const searchUsersForBuddy = async (currentUserId, query, io = null, conn 
     return {
       id: row.id,
       name: row.name,
+      username: row.username || null,
       email: row.email,
       avatar: row.avatar,
       is_online: isUserOnline(io, row.id),
+      last_seen_at: row.last_seen_at || null,
       friendship_id: row.friendship_id || null,
       relationship,
     };

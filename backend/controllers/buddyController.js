@@ -12,6 +12,7 @@ import {
   getRoomMembersWithStatus,
 } from '../services/roomService.js';
 import { formatUserPublic } from '../utils/helpers.js';
+import { createNotification } from '../services/notificationService.js';
 
 export const getBuddies = async (req, res) => {
   try {
@@ -83,6 +84,19 @@ export const sendBuddyRequest = async (req, res) => {
           [existing.id]
         );
 
+        await createNotification(
+          {
+            userId: targetUserId,
+            type: 'buddy_accepted',
+            title: 'Buddy Request Accepted',
+            message: `${req.user.name} accepted your buddy request. You are now friends!`,
+            link: '/buddies',
+            actorId: req.user.id,
+            entityId: existing.id,
+          },
+          { io }
+        );
+
         if (io) {
           io.to(`user:${targetUserId}`).emit('buddy:request_accepted', {
             friendshipId: existing.id,
@@ -108,6 +122,19 @@ export const sendBuddyRequest = async (req, res) => {
         [req.user.id, targetUserId, existing.id]
       );
 
+      await createNotification(
+        {
+          userId: targetUserId,
+          type: 'buddy_request',
+          title: 'New Buddy Request',
+          message: `${req.user.name} sent you a buddy request.`,
+          link: '/buddies',
+          actorId: req.user.id,
+          entityId: existing.id,
+        },
+        { io }
+      );
+
       if (io) {
         io.to(`user:${targetUserId}`).emit('buddy:request_received', {
           friendshipId: existing.id,
@@ -128,6 +155,19 @@ export const sendBuddyRequest = async (req, res) => {
       `INSERT INTO friendships (user_low_id, user_high_id, requester_id, addressee_id, status)
        VALUES (?, ?, ?, ?, 'pending')`,
       [userLowId, userHighId, req.user.id, targetUserId]
+    );
+
+    await createNotification(
+      {
+        userId: targetUserId,
+        type: 'buddy_request',
+        title: 'New Buddy Request',
+        message: `${req.user.name} sent you a buddy request.`,
+        link: '/buddies',
+        actorId: req.user.id,
+        entityId: insertRes.insertId,
+      },
+      { io }
     );
 
     if (io) {
@@ -179,6 +219,18 @@ export const respondBuddyRequest = async (req, res) => {
       await db.query(
         `UPDATE friendships SET status = 'accepted', accepted_at = NOW() WHERE id = ?`,
         [friendshipId]
+      );
+      await createNotification(
+        {
+          userId: friendship.requester_id,
+          type: 'buddy_accepted',
+          title: 'Buddy Request Accepted',
+          message: `${req.user.name} accepted your buddy request. You are now friends!`,
+          link: '/buddies',
+          actorId: req.user.id,
+          entityId: friendshipId,
+        },
+        { io }
       );
       if (io) {
         io.to(`user:${friendship.requester_id}`).emit('buddy:request_accepted', {

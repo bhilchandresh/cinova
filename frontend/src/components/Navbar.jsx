@@ -6,6 +6,7 @@ import { useBuddies } from '../context/BuddyContext';
 import { getInitials } from '../utils/format';
 import AssetSvgIcon from './AssetSvgIcon';
 import BrandLogo from './BrandLogo';
+import NotificationBell from './NotificationBell';
 
 export default function Navbar() {
   const { user } = useAuth();
@@ -91,7 +92,8 @@ export default function Navbar() {
           })}
 
           {user ? (
-            <div className="ml-3 border-l border-[#383842] pl-4">
+            <div className="ml-3 flex items-center gap-2.5 border-l border-[#383842] pl-3">
+              <NotificationBell />
               <Link
                 to="/profile"
                 className={`group flex items-center gap-2.5 rounded-full border py-1 pl-1 pr-3.5 text-sm text-[#FFFFFF] transition-colors duration-150 ${
@@ -102,7 +104,7 @@ export default function Navbar() {
               >
                 <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#383842] bg-[#0B0B10] text-xs font-bold text-[#FFFFFF]">
                   {renderUserAvatar('h-full w-full')}
-                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#050507] bg-[#4B0082]" />
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#050507] bg-emerald-400" />
                 </span>
                 <span className="max-w-[120px] truncate font-medium text-[#FFFFFF]">
                   {user.name}
@@ -132,15 +134,18 @@ export default function Navbar() {
           )}
         </nav>
 
-        {/* Mobile menu toggle */}
-        <button
-          onClick={() => setMobileOpen((prev) => !prev)}
-          className="rounded-xl border border-[#383842] bg-[#0B0B10] p-2 text-[#FFFFFF] transition-colors hover:border-[#4B0082] md:hidden"
-          aria-label="Toggle menu"
-          aria-expanded={mobileOpen}
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        {/* Mobile right controls */}
+        <div className="flex items-center gap-2 md:hidden">
+          {user && <NotificationBell />}
+          <button
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="rounded-xl border border-[#383842] bg-[#0B0B10] p-2 text-[#FFFFFF] transition-colors hover:border-[#4B0082]"
+            aria-label="Toggle menu"
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Menu */}

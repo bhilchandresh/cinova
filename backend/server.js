@@ -1,5 +1,6 @@
 import express from 'express';
 import http from 'http';
+import path from 'path';
 import cors from 'cors';
 import { Server } from 'socket.io';
 import db, { connectDB } from './config/db.js';
@@ -9,10 +10,14 @@ import roomRoutes from './routes/roomRoutes.js';
 import videoRoutes from './routes/videoRoutes.js';
 import historyRoutes from './routes/historyRoutes.js';
 import buddyRoutes from './routes/buddyRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import callRoutes from './routes/callRoutes.js';
 import { registerSocketHandlers } from './socket/socketHandler.js';
 import { startRetentionScheduler } from './services/retentionService.js';
 import { ensureBuddySchema } from './services/buddyService.js';
 import { ensurePlatformSchema } from './services/platformService.js';
+import { ensureUpgradeSchema } from './services/schemaService.js';
+import { startPresenceSweep } from './services/presenceService.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -99,12 +104,18 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+// Static uploads (avatars)
+const avatarsDir = path.resolve(path.dirname(env.uploadDir), 'avatars');
+app.use('/uploads/avatars', express.static(avatarsDir));
+
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomRoutes);
 app.use('/api', videoRoutes);
 app.use('/api/history', historyRoutes);
 app.use('/api/buddies', buddyRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/calls', callRoutes);
 
 // Global error handler
 app.use((err, _req, res, _next) => {
@@ -120,6 +131,7 @@ const startServer = async () => {
     await connectDB();
     await ensureBuddySchema();
     await ensurePlatformSchema();
+    await ensureUpgradeSchema();
     // Mark leftover socket connections from previous server runs as disconnected
     await db
       .query(
@@ -129,6 +141,7 @@ const startServer = async () => {
       )
       .catch(() => {});
     startRetentionScheduler();
+    startPresenceSweep(io);
 
     server.listen(env.port, () => {
       console.log(`CineCrew server running on port ${env.port}`);

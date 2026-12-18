@@ -103,13 +103,39 @@ export default function FullscreenCompanionOverlay({
 
   const [callHidden, setCallHidden] = useState(false);
   const [callCorner, setCallCorner] = useState('left'); // 'left' | 'right'
-  const chatEndRef = useRef(null);
+  const [newMsgBelow, setNewMsgBelow] = useState(0);
+  const chatScrollRef = useRef(null);
+  const isNearBottomRef = useRef(true);
+  const prevMsgCountRef = useRef(chatMessages.length);
   const callTouchStartXRef = useRef(null);
   const chatTouchStartXRef = useRef(null);
   const onClearUnreadRef = useRef(onClearUnread);
   onClearUnreadRef.current = onClearUnread;
 
   const isCallActive = ACTIVE_CALL_STATES.includes(callState);
+
+  const handleChatScroll = () => {
+    const el = chatScrollRef.current;
+    if (!el) return;
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distance < 80;
+    isNearBottomRef.current = nearBottom;
+    if (nearBottom && newMsgBelow > 0) {
+      setNewMsgBelow(0);
+    }
+  };
+
+  const scrollChatToBottom = (smooth = true) => {
+    const el = chatScrollRef.current;
+    if (!el) return;
+    if (smooth && typeof el.scrollTo === 'function') {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
+    isNearBottomRef.current = true;
+    setNewMsgBelow(0);
+  };
 
   // Reset call drawer hidden state whenever entering fullscreen with a fresh call
   useEffect(() => {
@@ -125,11 +151,21 @@ export default function FullscreenCompanionOverlay({
     }
   }, [chatOpen, callCorner]);
 
-  // Clear unread counter and scroll chat to bottom when drawer opens or new messages arrive
+  // Smart independent scroll: ONLY auto-scroll if near bottom, otherwise show "New Messages" indicator
   useEffect(() => {
-    if (isFullscreen && chatOpen) {
-      onClearUnreadRef.current?.();
-      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (!isFullscreen || !chatOpen) {
+      prevMsgCountRef.current = chatMessages.length;
+      return;
+    }
+    onClearUnreadRef.current?.();
+    const added = chatMessages.length - prevMsgCountRef.current;
+    prevMsgCountRef.current = chatMessages.length;
+
+    if (added <= 0) return;
+    if (isNearBottomRef.current) {
+      scrollChatToBottom(true);
+    } else {
+      setNewMsgBelow((n) => n + added);
     }
   }, [isFullscreen, chatOpen, chatMessages.length]);
 
@@ -472,8 +508,12 @@ export default function FullscreenCompanionOverlay({
           </button>
         </div>
 
-        {/* Messages Feed */}
-        <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
+        {/* Messages Feed (independent scrolling) */}
+        <div
+          ref={chatScrollRef}
+          onScroll={handleChatScroll}
+          className="relative flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5"
+        >
           {chatMessages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <MessageSquare className="h-6 w-6 text-[#A78BFA]" />
@@ -537,8 +577,20 @@ export default function FullscreenCompanionOverlay({
               );
             })
           )}
-          <div ref={chatEndRef} />
         </div>
+
+        {/* New Messages Indicator inside Fullscreen Drawer */}
+        {newMsgBelow > 0 && (
+          <div className="flex justify-center border-t border-[#27272F] bg-[#0B0B10] px-3 py-1.5">
+            <button
+              type="button"
+              onClick={() => scrollChatToBottom(true)}
+              className="inline-flex items-center gap-1 rounded-full bg-[#6d28d9] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#5b21b6]"
+            >
+              <span>↓ {newMsgBelow} New Message{newMsgBelow > 1 ? 's' : ''}</span>
+            </button>
+          </div>
+        )}
 
         {/* Chat Error */}
         {chatError && (

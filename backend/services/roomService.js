@@ -38,8 +38,10 @@ export const getRoomMembersWithStatus = async (roomId, conn = db) => {
        rm.status,
        rm.joined_at,
        u.name,
+       u.username,
        u.email,
        u.avatar,
+       u.last_seen_at,
        CASE
          WHEN EXISTS (
            SELECT 1
@@ -59,6 +61,7 @@ export const getRoomMembersWithStatus = async (roomId, conn = db) => {
   return rows.map((r) => ({
     ...r,
     is_connected: Boolean(r.is_connected),
+    last_seen_at: r.last_seen_at || null,
   }));
 };
 
@@ -96,25 +99,167 @@ export const addSystemMessage = async (roomId, message, conn = db) => {
   return rows[0];
 };
 
-export const getChatMessages = async (roomId, limit = 100, conn = db) => {
+export const getChatReactionsMap = async (messageIds, conn = db) => {
+  const map = new Map();
+  if (!messageIds || messageIds.length === 0) return map;
+
+  try {
+    const placeholders = messageIds.map(() => '?').join(',');
+    const [rows] = await conn.query(
+      `SELECT r.message_id, r.user_id, r.emoji, u.name AS user_name
+       FROM chat_message_reactions r
+       JOIN users u ON u.id = r.user_id
+       WHERE r.message_id IN (${placeholders})
+       ORDER BY r.created_at ASC`,
+      messageIds
+    );
+
+    for (const row of rows) {
+      const mid = Number(row.message_id);
+      if (!map.has(mid)) map.set(mid, []);
+      map.get(mid).push({
+        user_id: Number(row.user_id),
+        user_name: row.user_name,
+        emoji: row.emoji,
+      });
+    }
+  } catch {
+    // Table may not exist yet during very first boot before migration
+  }
+  return map;
+};
+
+export const groupReactionsList = (rawList = []) => {
+  const byEmoji = new Map();
+  for (const item of rawList) {
+    if (!byEmoji.has(item.emoji)) {
+      byEmoji.set(item.emoji, { emoji: item.emoji, count: 0, users: [] });
+    }
+    const entry = byEmoji.get(item.emoji);
+    entry.count += 1;
+    entry.users.push({ id: Number(item.user_id), name: item.user_name });
+  }
+  return Array.from(byEmoji.values());
+};
+
+export const getChatMessageById = async (messageId, conn = db) => {
   const [rows] = await conn.query(
     `SELECT
        cm.id,
        cm.room_id,
        cm.sender_id,
+       cm.reply_to_message_id,
        cm.message,
        cm.message_type,
        cm.created_at,
        u.name AS sender_name,
-       u.avatar AS sender_avatar
+       u.avatar AS sender_avatar,
+       rm.sender_id AS reply_sender_id,
+       rm.message AS reply_message,
+       rm.message_type AS reply_message_type,
+       ru.name AS reply_sender_name
      FROM chat_messages cm
      LEFT JOIN users u ON u.id = cm.sender_id
+     LEFT JOIN chat_messages rm ON rm.id = cm.reply_to_message_id
+     LEFT JOIN users ru ON ru.id = rm.sender_id
+     WHERE cm.id = ?
+     LIMIT 1`,
+    [Number(messageId)]
+  );
+  const row = rows[0];
+  if (!row) return null;
+
+  const reactionsMap = await getChatReactionsMap([Number(row.id)], conn);
+  return {
+    id: Number(row.id),
+    room_id: Number(row.room_id),
+    sender_id: row.sender_id ? Number(row.sender_id) : null,
+    sender_name: row.sender_name || null,
+    sender_avatar: row.sender_avatar || null,
+    reply_to_message_id: row.reply_to_message_id ? Number(row.reply_to_message_id) : null,
+    reply_to: row.reply_to_message_id
+      ? {
+          id: Number(row.reply_to_message_id),
+          sender_id: row.reply_sender_id ? Number(row.reply_sender_id) : null,
+          sender_name: row.reply_sender_name || (row.reply_message_type === 'system' ? 'System' : 'Member'),
+          message: row.reply_message || '[Message unavailable]',
+          message_type: row.reply_message_type || 'text',
+        }
+      : null,
+    message: row.message,
+    message_type: row.message_type,
+    created_at: row.created_at,
+    reactions: groupReactionsList(reactionsMap.get(Number(row.id)) || []),
+  };
+};
+
+export const getChatReadWatermarks = async (roomId, conn = db) => {
+  try {
+    const [rows] = await conn.query(
+      `SELECT user_id, last_read_message_id FROM chat_message_reads WHERE room_id = ?`,
+      [Number(roomId)]
+    );
+    const watermarks = {};
+    for (const r of rows) {
+      watermarks[Number(r.user_id)] = Number(r.last_read_message_id || 0);
+    }
+    return watermarks;
+  } catch {
+    return {};
+  }
+};
+
+export const getChatMessages = async (roomId, limit = 150, conn = db) => {
+  const [rows] = await conn.query(
+    `SELECT
+       cm.id,
+       cm.room_id,
+       cm.sender_id,
+       cm.reply_to_message_id,
+       cm.message,
+       cm.message_type,
+       cm.created_at,
+       u.name AS sender_name,
+       u.avatar AS sender_avatar,
+       rm.sender_id AS reply_sender_id,
+       rm.message AS reply_message,
+       rm.message_type AS reply_message_type,
+       ru.name AS reply_sender_name
+     FROM chat_messages cm
+     LEFT JOIN users u ON u.id = cm.sender_id
+     LEFT JOIN chat_messages rm ON rm.id = cm.reply_to_message_id
+     LEFT JOIN users ru ON ru.id = rm.sender_id
      WHERE cm.room_id = ?
      ORDER BY cm.created_at DESC, cm.id DESC
      LIMIT ?`,
     [roomId, limit]
   );
-  return rows.reverse();
+
+  const ordered = rows.reverse();
+  const ids = ordered.map((r) => Number(r.id));
+  const reactionsMap = await getChatReactionsMap(ids, conn);
+
+  return ordered.map((row) => ({
+    id: Number(row.id),
+    room_id: Number(row.room_id),
+    sender_id: row.sender_id ? Number(row.sender_id) : null,
+    sender_name: row.sender_name || null,
+    sender_avatar: row.sender_avatar || null,
+    reply_to_message_id: row.reply_to_message_id ? Number(row.reply_to_message_id) : null,
+    reply_to: row.reply_to_message_id
+      ? {
+          id: Number(row.reply_to_message_id),
+          sender_id: row.reply_sender_id ? Number(row.reply_sender_id) : null,
+          sender_name: row.reply_sender_name || (row.reply_message_type === 'system' ? 'System' : 'Member'),
+          message: row.reply_message || '[Message unavailable]',
+          message_type: row.reply_message_type || 'text',
+        }
+      : null,
+    message: row.message,
+    message_type: row.message_type,
+    created_at: row.created_at,
+    reactions: groupReactionsList(reactionsMap.get(Number(row.id)) || []),
+  }));
 };
 
 export const getRoomVideos = async (roomId, conn = db) => {
@@ -210,11 +355,12 @@ export const getFullRoomPayload = async (roomId, userId, conn = db) => {
   const room = await getRoomById(roomId, conn);
   if (!room) return null;
 
-  const [members, videos, playbackState, chatMessages] = await Promise.all([
+  const [members, videos, playbackState, chatMessages, chatReadWatermarks] = await Promise.all([
     getRoomMembersWithStatus(roomId, conn),
     getRoomVideos(roomId, conn),
     getPlaybackState(roomId, conn),
-    getChatMessages(roomId, 100, conn),
+    getChatMessages(roomId, 150, conn),
+    getChatReadWatermarks(roomId, conn),
   ]);
 
   const readiness = playbackState?.video_id
@@ -231,6 +377,7 @@ export const getFullRoomPayload = async (roomId, userId, conn = db) => {
     playbackState,
     readiness,
     chatMessages,
+    chatReadWatermarks,
     rejoinRequests,
     isCreator,
   };

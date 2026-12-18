@@ -62,3 +62,54 @@ export const getInitials = (name) => {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
+
+export const formatRelativeTime = (dateValue) => {
+  if (!dateValue) return '';
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (diffSec < 45) return 'just now';
+  if (diffSec < 3600) {
+    const mins = Math.floor(diffSec / 60);
+    return `${mins}m ago`;
+  }
+  if (diffSec < 86400) {
+    const hrs = Math.floor(diffSec / 3600);
+    return `${hrs}h ago`;
+  }
+  const days = Math.floor(diffSec / 86400);
+  if (days === 1) return 'yesterday';
+  if (days < 7) return `${days}d ago`;
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+};
+
+export const formatLastSeen = (lastSeenAt, isOnline = false) => {
+  if (isOnline) return 'Online';
+  if (!lastSeenAt) return 'Offline';
+  const date = new Date(lastSeenAt);
+  if (Number.isNaN(date.getTime())) return 'Offline';
+  const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (diffSec < 60) return 'Last seen just now';
+  if (diffSec < 3600) {
+    const mins = Math.floor(diffSec / 60);
+    return `Last seen ${mins}m ago`;
+  }
+  const now = new Date();
+  const isToday =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+  if (isToday) {
+    return `Last seen today at ${formatTimeOnly(date)}`;
+  }
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday =
+    date.getDate() === yesterday.getDate() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getFullYear() === yesterday.getFullYear();
+  if (isYesterday) {
+    return `Last seen yesterday at ${formatTimeOnly(date)}`;
+  }
+  return `Last seen ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+};

@@ -4,20 +4,32 @@ import { socketAuthMiddleware } from '../middleware/authMiddleware.js';
 import {
   addSystemMessage,
   getActiveMemberCount,
+  getChatMessageById,
+  getChatReactionsMap,
+  getChatReadWatermarks,
   getPlaybackReadiness,
   getPlaybackState,
   getRoomById,
   getRoomMember,
   getRoomMembersWithStatus,
+  groupReactionsList,
 } from '../services/roomService.js';
-import { getAcceptedBuddyIds } from '../services/buddyService.js';
 import { setRoomPlatformStream } from '../services/platformService.js';
 import { parseAndValidatePlatformUrl } from '../utils/platformValidator.js';
+import {
+  recordUserHeartbeat,
+  registerUserSocket,
+  unregisterUserSocket,
+} from '../services/presenceService.js';
+import { createNotification } from '../services/notificationService.js';
 import {
   cleanupUserCalls,
   getRoomActiveCallSummary,
   registerCallSignalingHandlers,
 } from './callSignaling.js';
+
+const chatNotifyThrottle = new Map(); // key: `${roomId}:${recipientId}` -> timestamp
+const ALLOWED_REACTIONS = new Set(['❤️', '😂', '👍', '😮', '😢', '🔥', '👏', '🍿', '🎉']);
 
 const verifyActiveRoomAccess = async (roomId, userId) => {
   const room = await getRoomById(roomId);
@@ -40,19 +52,22 @@ export const registerSocketHandlers = (io) => {
     socket.data.joinedRooms = new Set();
     socket.data.recentClientMsgIds = new Map();
 
-    const userSocketsCount = io.sockets.adapter.rooms.get(`user:${user.id}`)?.size || 0;
-    if (userSocketsCount === 1) {
-      getAcceptedBuddyIds(user.id)
-        .then((buddyIds) => {
-          for (const buddyId of buddyIds) {
-            io.to(`user:${buddyId}`).emit('buddy:presence_updated', {
-              userId: user.id,
-              isOnline: true,
-            });
-          }
-        })
-        .catch(() => {});
-    }
+    // Register multi-device presence with token expiry
+    registerUserSocket(io, user.id, socket.id, socket.data.tokenExpMs).catch(() => {});
+
+    // Accurate heartbeat tracking + token expiry check
+    socket.on('presence:heartbeat', async (ack) => {
+      const result = await recordUserHeartbeat(io, user.id, socket.id, socket.data.tokenExpMs);
+      if (result.expired) {
+        socket.emit('auth:session_expired', {
+          message: 'Your session has expired. Please log in again.',
+        });
+        socket.disconnect(true);
+        if (typeof ack === 'function') ack({ ok: false, expired: true });
+        return;
+      }
+      if (typeof ack === 'function') ack({ ok: true, serverTime: Date.now() });
+    });
 
     socket.on('room:join', async ({ roomId }, ack) => {
       try {
@@ -84,9 +99,10 @@ export const registerSocketHandlers = (io) => {
           [parsedRoomId]
         );
 
-        const [members, playbackState] = await Promise.all([
+        const [members, playbackState, chatReadWatermarks] = await Promise.all([
           getRoomMembersWithStatus(parsedRoomId),
           getPlaybackState(parsedRoomId),
+          getChatReadWatermarks(parsedRoomId),
         ]);
         const readiness = playbackState?.video_id
           ? await getPlaybackReadiness(parsedRoomId, playbackState.video_id)
@@ -103,6 +119,10 @@ export const registerSocketHandlers = (io) => {
           videoId: playbackState?.video_id || null,
           readiness,
         });
+        socket.emit('chat:read_watermarks', {
+          roomId: parsedRoomId,
+          watermarks: chatReadWatermarks,
+        });
 
         const activeCall = getRoomActiveCallSummary(parsedRoomId);
         socket.emit('call:room_status', {
@@ -111,7 +131,7 @@ export const registerSocketHandlers = (io) => {
         });
 
         if (typeof ack === 'function') {
-          ack({ success: true, members, playbackState, readiness, activeCall });
+          ack({ success: true, members, playbackState, readiness, activeCall, chatReadWatermarks });
         }
       } catch (error) {
         console.error('[Socket] room:join error:', error);
@@ -409,7 +429,7 @@ export const registerSocketHandlers = (io) => {
       }
     });
 
-    socket.on('chat:send', async ({ roomId, message, clientMessageId }, ack) => {
+    socket.on('chat:send', async ({ roomId, message, clientMessageId, replyToMessageId = null }, ack) => {
       try {
         const parsedRoomId = Number(roomId);
         const trimmed = String(message || '').trim();
@@ -431,24 +451,25 @@ export const registerSocketHandlers = (io) => {
           return;
         }
 
+        let validReplyId = null;
+        if (replyToMessageId) {
+          const [replyRows] = await db.query(
+            `SELECT id FROM chat_messages WHERE id = ? AND room_id = ? LIMIT 1`,
+            [Number(replyToMessageId), parsedRoomId]
+          );
+          if (replyRows.length > 0) {
+            validReplyId = Number(replyRows[0].id);
+          }
+        }
+
         const cleanMsg = trimmed.slice(0, 2000);
         const [result] = await db.query(
-          `INSERT INTO chat_messages (room_id, sender_id, message, message_type)
-           VALUES (?, ?, ?, 'text')`,
-          [parsedRoomId, user.id, cleanMsg]
+          `INSERT INTO chat_messages (room_id, sender_id, reply_to_message_id, message, message_type)
+           VALUES (?, ?, ?, ?, 'text')`,
+          [parsedRoomId, user.id, validReplyId, cleanMsg]
         );
 
-        const [rows] = await db.query(
-          `SELECT
-             cm.id, cm.room_id, cm.sender_id, cm.message, cm.message_type, cm.created_at,
-             u.name AS sender_name, u.avatar AS sender_avatar
-           FROM chat_messages cm
-           LEFT JOIN users u ON u.id = cm.sender_id
-           WHERE cm.id = ?`,
-          [result.insertId]
-        );
-
-        const chatMessage = rows[0];
+        const chatMessage = await getChatMessageById(result.insertId);
         if (dedupeKey) {
           socket.data.recentClientMsgIds.set(dedupeKey, chatMessage);
           if (socket.data.recentClientMsgIds.size > 50) {
@@ -459,6 +480,41 @@ export const registerSocketHandlers = (io) => {
 
         io.to(`room:${parsedRoomId}`).emit('chat:message', chatMessage);
 
+        // Notify room members who are NOT currently inside this room socket channel (throttled)
+        getRoomMembersWithStatus(parsedRoomId)
+          .then(async (members) => {
+            const socketsInRoom = await io.in(`room:${parsedRoomId}`).fetchSockets();
+            const activeUserIdsInRoom = new Set(socketsInRoom.map((s) => Number(s.user?.id)));
+            const now = Date.now();
+            const snippet = cleanMsg.length > 90 ? `${cleanMsg.slice(0, 87)}...` : cleanMsg;
+
+            for (const m of members) {
+              const recipientId = Number(m.user_id);
+              if (recipientId === Number(user.id)) continue;
+              if (activeUserIdsInRoom.has(recipientId)) continue;
+
+              const throttleKey = `${parsedRoomId}:${recipientId}`;
+              const lastSent = chatNotifyThrottle.get(throttleKey) || 0;
+              if (now - lastSent < 25 * 1000) continue;
+              chatNotifyThrottle.set(throttleKey, now);
+
+              await createNotification(
+                {
+                  userId: recipientId,
+                  type: 'chat_message',
+                  title: `${user.name} in ${access.room.title}`,
+                  message: snippet,
+                  link: `/room/${parsedRoomId}?tab=chat`,
+                  roomId: parsedRoomId,
+                  actorId: user.id,
+                  entityId: chatMessage.id,
+                },
+                { io }
+              );
+            }
+          })
+          .catch(() => {});
+
         if (typeof ack === 'function') ack({ success: true, chatMessage });
       } catch (error) {
         console.error('[Socket] chat:send error:', error);
@@ -466,11 +522,117 @@ export const registerSocketHandlers = (io) => {
       }
     });
 
+    socket.on('chat:react', async ({ roomId, messageId, emoji }, ack) => {
+      try {
+        const parsedRoomId = Number(roomId);
+        const parsedMessageId = Number(messageId);
+        const cleanEmoji = String(emoji || '').trim().slice(0, 16);
+
+        if (!parsedRoomId || !parsedMessageId || !cleanEmoji) {
+          if (typeof ack === 'function') ack({ success: false, message: 'Invalid reaction data.' });
+          return;
+        }
+        if (!ALLOWED_REACTIONS.has(cleanEmoji)) {
+          if (typeof ack === 'function') ack({ success: false, message: 'Unsupported reaction emoji.' });
+          return;
+        }
+
+        const access = await verifyActiveRoomAccess(parsedRoomId, user.id);
+        if (access.error) {
+          if (typeof ack === 'function') ack({ success: false, message: access.error });
+          return;
+        }
+
+        const [msgRows] = await db.query(
+          `SELECT id, message_type FROM chat_messages WHERE id = ? AND room_id = ? LIMIT 1`,
+          [parsedMessageId, parsedRoomId]
+        );
+        if (msgRows.length === 0 || msgRows[0].message_type === 'system') {
+          if (typeof ack === 'function') ack({ success: false, message: 'Message not found.' });
+          return;
+        }
+
+        const [existing] = await db.query(
+          `SELECT id, emoji FROM chat_message_reactions WHERE message_id = ? AND user_id = ? LIMIT 1`,
+          [parsedMessageId, user.id]
+        );
+
+        let action = 'added';
+        if (existing.length > 0 && existing[0].emoji === cleanEmoji) {
+          // Clicking same emoji toggles (removes) the reaction
+          await db.query(`DELETE FROM chat_message_reactions WHERE id = ?`, [existing[0].id]);
+          action = 'removed';
+        } else if (existing.length > 0) {
+          // Clicking different emoji changes the user's reaction
+          await db.query(
+            `UPDATE chat_message_reactions SET emoji = ? WHERE id = ?`,
+            [cleanEmoji, existing[0].id]
+          );
+          action = 'changed';
+        } else {
+          await db.query(
+            `INSERT INTO chat_message_reactions (message_id, user_id, emoji) VALUES (?, ?, ?)`,
+            [parsedMessageId, user.id, cleanEmoji]
+          );
+        }
+
+        const reactionsMap = await getChatReactionsMap([parsedMessageId]);
+        const reactions = groupReactionsList(reactionsMap.get(parsedMessageId) || []);
+
+        io.to(`room:${parsedRoomId}`).emit('chat:reaction_updated', {
+          roomId: parsedRoomId,
+          messageId: parsedMessageId,
+          reactions,
+        });
+
+        if (typeof ack === 'function') ack({ success: true, action, reactions });
+      } catch (error) {
+        console.error('[Socket] chat:react error:', error);
+        if (typeof ack === 'function') ack({ success: false, message: 'Failed to update reaction.' });
+      }
+    });
+
+    socket.on('chat:mark_read', async ({ roomId, lastReadMessageId }, ack) => {
+      try {
+        const parsedRoomId = Number(roomId);
+        const parsedMsgId = Number(lastReadMessageId);
+        if (!parsedRoomId || !parsedMsgId) {
+          if (typeof ack === 'function') ack({ success: false });
+          return;
+        }
+
+        const access = await verifyActiveRoomAccess(parsedRoomId, user.id);
+        if (access.error) {
+          if (typeof ack === 'function') ack({ success: false });
+          return;
+        }
+
+        await db.query(
+          `INSERT INTO chat_message_reads (room_id, user_id, last_read_message_id)
+           VALUES (?, ?, ?)
+           ON DUPLICATE KEY UPDATE
+             last_read_message_id = GREATEST(last_read_message_id, VALUES(last_read_message_id))`,
+          [parsedRoomId, user.id, parsedMsgId]
+        );
+
+        io.to(`room:${parsedRoomId}`).emit('chat:read_receipt', {
+          roomId: parsedRoomId,
+          userId: Number(user.id),
+          lastReadMessageId: parsedMsgId,
+        });
+
+        if (typeof ack === 'function') ack({ success: true });
+      } catch (error) {
+        console.error('[Socket] chat:mark_read error:', error);
+        if (typeof ack === 'function') ack({ success: false });
+      }
+    });
+
     registerCallSignalingHandlers(io, socket, user, verifyActiveRoomAccess);
 
     socket.on('disconnect', async () => {
       try {
-        cleanupUserCalls(io, user.id);
+        cleanupUserCalls(io, user.id, socket.id);
         await db.query(
           `UPDATE room_member_connections
            SET connection_status = 'disconnected', disconnected_at = NOW()
@@ -496,16 +658,7 @@ export const registerSocketHandlers = (io) => {
           }
         }
 
-        const remainingSockets = io.sockets.adapter.rooms.get(`user:${user.id}`)?.size || 0;
-        if (remainingSockets === 0) {
-          const buddyIds = await getAcceptedBuddyIds(user.id);
-          for (const buddyId of buddyIds) {
-            io.to(`user:${buddyId}`).emit('buddy:presence_updated', {
-              userId: user.id,
-              isOnline: false,
-            });
-          }
-        }
+        await unregisterUserSocket(io, user.id, socket.id);
       } catch (error) {
         console.error('[Socket] disconnect cleanup error:', error);
       }

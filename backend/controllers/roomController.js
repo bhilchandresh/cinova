@@ -13,6 +13,12 @@ import {
 import { areBuddies, expireRoomInvites } from '../services/buddyService.js';
 import { setRoomPlatformStream } from '../services/platformService.js';
 import { parseAndValidatePlatformUrl } from '../utils/platformValidator.js';
+import { safeDeleteFile } from '../utils/helpers.js';
+import {
+  createNotification,
+  createNotificationsForUsers,
+} from '../services/notificationService.js';
+import { destroyRoomCall } from '../socket/callSignaling.js';
 
 const createUniqueRoomIdentifiers = async (conn) => {
   for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -125,6 +131,13 @@ export const listMyRooms = async (req, res) => {
          rm.role AS my_role,
          rm.status AS my_membership_status,
          (
+           SELECT rr.status
+           FROM room_member_rejoin_requests rr
+           WHERE rr.room_id = r.id AND rr.user_id = ?
+           ORDER BY rr.created_at DESC, rr.id DESC
+           LIMIT 1
+         ) AS my_rejoin_status,
+         (
            SELECT COUNT(*)
            FROM room_members rm2
            WHERE rm2.room_id = r.id AND rm2.status = 'active'
@@ -137,10 +150,10 @@ export const listMyRooms = async (req, res) => {
        FROM rooms r
        JOIN room_members rm ON rm.room_id = r.id AND rm.user_id = ?
        JOIN users u ON u.id = r.creator_id
-       WHERE rm.status IN ('active', 'left')
-       ORDER BY (r.status = 'active') DESC, r.updated_at DESC
-       LIMIT 30`,
-      [req.user.id]
+       WHERE rm.status IN ('active', 'left', 'removed')
+       ORDER BY (r.status = 'active') DESC, (rm.status = 'active') DESC, r.updated_at DESC
+       LIMIT 40`,
+      [req.user.id, req.user.id]
     );
 
     return res.json({ success: true, rooms: rows });
@@ -481,7 +494,26 @@ export const closeRoom = async (req, res) => {
 
     const io = req.app.get('io');
     await expireRoomInvites(roomId, io);
+
+    const [activeMembersForClose] = await db.query(
+      `SELECT user_id FROM room_members WHERE room_id = ? AND user_id != ? AND status = 'active'`,
+      [roomId, req.user.id]
+    );
+    await createNotificationsForUsers(
+      activeMembersForClose.map((m) => m.user_id),
+      {
+        type: 'room_closed',
+        title: 'Room Closed',
+        message: `${req.user.name} closed "${room.title}". Uploaded videos stay available in Watch History for ${env.retentionDays} days.`,
+        link: '/history',
+        roomId,
+        actorId: req.user.id,
+      },
+      { io }
+    );
+
     if (io) {
+      destroyRoomCall(io, roomId, 'room_closed');
       io.to(`room:${roomId}`).emit('chat:message', systemMsg);
       io.to(`room:${roomId}`).emit('room:closed', {
         roomId,
@@ -576,6 +608,20 @@ export const removeMember = async (req, res) => {
     const members = await getRoomMembersWithStatus(roomId);
     const io = req.app.get('io');
     await expireRoomInvites(roomId, io);
+
+    await createNotification(
+      {
+        userId: targetUserId,
+        type: 'room_removed',
+        title: 'Removed From Room',
+        message: `${req.user.name} removed you from "${room.title}". You can request approval to rejoin.`,
+        link: '/dashboard',
+        roomId,
+        actorId: req.user.id,
+      },
+      { io }
+    );
+
     if (io) {
       // Notify the removed user & force-leave their sockets from this room immediately
       io.to(`user:${targetUserId}`).emit('room:member_removed', {
@@ -632,14 +678,28 @@ export const requestRejoin = async (req, res) => {
       });
     }
 
-    await db.query(
+    const [insertRes] = await db.query(
       `INSERT INTO room_member_rejoin_requests (room_id, user_id, status)
        VALUES (?, ?, 'pending')`,
       [roomId, req.user.id]
     );
 
     const io = req.app.get('io');
-    await expireRoomInvites(roomId, io);
+    await createNotification(
+      {
+        userId: room.creator_id,
+        type: 'rejoin_request',
+        title: 'Rejoin Request',
+        message: `${req.user.name} wants to rejoin "${room.title}".`,
+        link: `/room/${roomId}?tab=members`,
+        roomId,
+        actorId: req.user.id,
+        entityId: insertRes.insertId,
+        metadata: { roomId, requestId: insertRes.insertId, requesterName: req.user.name },
+      },
+      { io }
+    );
+
     if (io) {
       const requests = await getPendingRejoinRequests(roomId);
       io.to(`user:${room.creator_id}`).emit('room:rejoin_requests_updated', {
@@ -650,6 +710,7 @@ export const requestRejoin = async (req, res) => {
 
     return res.status(201).json({
       success: true,
+      requestId: insertRes.insertId,
       message: 'Rejoin request sent to the room host.',
     });
   } catch (error) {
@@ -713,6 +774,24 @@ export const reviewRejoinRequest = async (req, res) => {
     const io = req.app.get('io');
     const requests = await getPendingRejoinRequests(roomId);
 
+    await createNotification(
+      {
+        userId: rejoinReq.user_id,
+        type: decision === 'approved' ? 'rejoin_approved' : 'rejoin_rejected',
+        title: decision === 'approved' ? 'Rejoin Request Approved' : 'Rejoin Request Rejected',
+        message:
+          decision === 'approved'
+            ? `${req.user.name} approved your request to rejoin "${room.title}". You can enter now!`
+            : `${req.user.name} rejected your request to rejoin "${room.title}".`,
+        link: decision === 'approved' ? `/join/${room.invite_token}` : '/dashboard',
+        roomId,
+        actorId: req.user.id,
+        entityId: requestId,
+        metadata: { roomId, roomCode: room.room_code, inviteToken: room.invite_token, decision },
+      },
+      { io }
+    );
+
     if (io) {
       io.to(`user:${room.creator_id}`).emit('room:rejoin_requests_updated', {
         roomId,
@@ -720,8 +799,10 @@ export const reviewRejoinRequest = async (req, res) => {
       });
       io.to(`user:${rejoinReq.user_id}`).emit('room:rejoin_reviewed', {
         roomId,
+        roomTitle: room.title,
         decision,
         roomCode: room.room_code,
+        inviteToken: room.invite_token,
       });
     }
 
@@ -861,6 +942,20 @@ export const inviteBuddyToRoom = async (req, res) => {
     };
 
     const io = req.app.get('io');
+    await createNotification(
+      {
+        userId: buddyId,
+        type: 'room_invite',
+        title: 'Room Invitation',
+        message: `${req.user.name} invited you to join "${room.title}".`,
+        link: `/join/${room.invite_token}`,
+        roomId: room.id,
+        actorId: req.user.id,
+        entityId: inviteId,
+        metadata: { inviteId, roomId: room.id, roomCode: room.room_code, roomTitle: room.title },
+      },
+      { io }
+    );
     if (io) {
       io.to(`user:${buddyId}`).emit('room:buddy_invite', invitePayload);
       io.to(`user:${buddyId}`).emit('buddy:updated');
@@ -940,5 +1035,144 @@ export const setRoomPlatformLink = async (req, res) => {
       success: false,
       message: 'Failed to update room streaming platform link.',
     });
+  }
+};
+
+export const deleteRoom = async (req, res) => {
+  const conn = await db.getConnection();
+  try {
+    const roomId = Number(req.params.roomId);
+    if (!roomId) {
+      return res.status(400).json({ success: false, message: 'Invalid room ID.' });
+    }
+
+    await conn.beginTransaction();
+
+    const [roomRows] = await conn.query('SELECT * FROM rooms WHERE id = ? LIMIT 1 FOR UPDATE', [
+      roomId,
+    ]);
+    const room = roomRows[0];
+    if (!room) {
+      await conn.rollback();
+      return res.status(404).json({ success: false, message: 'Room not found.' });
+    }
+
+    if (Number(room.creator_id) !== Number(req.user.id)) {
+      await conn.rollback();
+      return res.status(403).json({
+        success: false,
+        message: 'Only the room creator/host can delete this room.',
+      });
+    }
+
+    // Gather participants & physical video paths before deleting records
+    const [memberRows] = await conn.query(
+      `SELECT DISTINCT user_id FROM room_members WHERE room_id = ?`,
+      [roomId]
+    );
+    const [videoRows] = await conn.query(
+      `SELECT id, file_path FROM videos WHERE room_id = ?`,
+      [roomId]
+    );
+    const videoIds = videoRows.map((v) => Number(v.id));
+    const filePaths = videoRows.map((v) => v.file_path).filter(Boolean);
+    const participantIds = memberRows
+      .map((m) => Number(m.user_id))
+      .filter((uid) => uid > 0);
+    const otherParticipants = participantIds.filter((uid) => uid !== Number(req.user.id));
+
+    // Delete dependent rows safely in FK order
+    await conn.query(
+      `DELETE r FROM chat_message_reactions r
+       JOIN chat_messages cm ON cm.id = r.message_id
+       WHERE cm.room_id = ?`,
+      [roomId]
+    ).catch(() => {});
+
+    await conn.query(`DELETE FROM chat_message_reads WHERE room_id = ?`, [roomId]).catch(() => {});
+    await conn.query(`DELETE FROM chat_messages WHERE room_id = ?`, [roomId]);
+
+    await conn.query(
+      `DELETE pr FROM playback_readiness pr
+       JOIN room_members rm ON rm.id = pr.room_member_id
+       WHERE rm.room_id = ?`,
+      [roomId]
+    );
+    if (videoIds.length > 0) {
+      const ph = videoIds.map(() => '?').join(',');
+      await conn.query(`DELETE FROM playback_readiness WHERE video_id IN (${ph})`, videoIds);
+      await conn.query(`DELETE FROM watch_progress WHERE video_id IN (${ph})`, videoIds);
+      await conn.query(`DELETE FROM watch_history WHERE video_id IN (${ph})`, videoIds);
+    }
+
+    await conn.query(`DELETE FROM playback_states WHERE room_id = ?`, [roomId]);
+    await conn.query(`DELETE FROM watch_history WHERE last_room_id = ?`, [roomId]);
+    await conn.query(`DELETE FROM videos WHERE room_id = ?`, [roomId]);
+    await conn.query(`DELETE FROM room_invites WHERE room_id = ?`, [roomId]);
+    await conn.query(`DELETE FROM room_member_rejoin_requests WHERE room_id = ?`, [roomId]);
+    await conn.query(
+      `DELETE rmc FROM room_member_connections rmc
+       JOIN room_members rm ON rm.id = rmc.room_member_id
+       WHERE rm.room_id = ?`,
+      [roomId]
+    );
+    await conn.query(`DELETE FROM room_members WHERE room_id = ?`, [roomId]);
+    await conn.query(`DELETE FROM rooms WHERE id = ?`, [roomId]);
+
+    // Remove stale notifications pointing directly into this deleted room (except the new deleted alert)
+    await conn.query(`DELETE FROM notifications WHERE room_id = ?`, [roomId]).catch(() => {});
+
+    await conn.commit();
+
+    // Remove physical files from disk outside transaction
+    for (const fp of filePaths) {
+      await safeDeleteFile(fp).catch(() => {});
+    }
+
+    const io = req.app.get('io');
+    if (io) {
+      destroyRoomCall(io, roomId, 'room_deleted');
+      io.to(`room:${roomId}`).emit('room:deleted', {
+        roomId,
+        roomTitle: room.title,
+        deletedBy: req.user.name,
+        message: `"${room.title}" has been permanently deleted by the host.`,
+      });
+      for (const uid of participantIds) {
+        io.to(`user:${uid}`).emit('room:deleted', {
+          roomId,
+          roomTitle: room.title,
+          deletedBy: req.user.name,
+          message: `"${room.title}" has been permanently deleted by the host.`,
+        });
+      }
+      io.in(`room:${roomId}`).socketsLeave(`room:${roomId}`);
+    }
+
+    // Send persistent notification to other participants
+    await createNotificationsForUsers(
+      otherParticipants,
+      {
+        type: 'room_deleted',
+        title: 'Room Deleted',
+        message: `${req.user.name} permanently deleted "${room.title}".`,
+        link: '/dashboard',
+        actorId: req.user.id,
+        metadata: { roomTitle: room.title },
+      },
+      { io }
+    );
+
+    return res.json({
+      success: true,
+      roomId,
+      message: `"${room.title}" has been permanently deleted.`,
+    });
+  } catch (error) {
+    await conn.rollback().catch(() => {});
+    console.error('[Rooms] Delete room error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to delete room.' });
+  } finally {
+    conn.release();
   }
 };

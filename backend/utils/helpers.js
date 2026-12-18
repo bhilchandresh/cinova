@@ -53,7 +53,11 @@ export const fileExists = async (filePath) => {
 export const formatUserPublic = (user) => ({
   id: user.id,
   name: user.name,
+  username: user.username || null,
   email: user.email,
   avatar: user.avatar || null,
+  bio: user.bio || null,
+  is_active: user.is_active !== undefined ? Boolean(user.is_active) : true,
+  last_seen_at: user.last_seen_at || null,
   created_at: user.created_at,
 });

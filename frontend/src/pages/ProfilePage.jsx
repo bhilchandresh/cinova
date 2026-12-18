@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Camera,
   Check,
+  ChevronDown,
   Eye,
   EyeOff,
+  Loader2,
+  Lock,
   Save,
   Sparkles,
 } from 'lucide-react';
@@ -64,28 +68,38 @@ function PasswordInput({
 export default function ProfilePage() {
   const { user, updateUser, logout } = useAuth();
 
+  // Independent Profile Information State
   const [name, setName] = useState(user?.name || '');
+  const [username, setUsername] = useState(user?.username || '');
+  const [bio, setBio] = useState(user?.bio || '');
   const [avatar, setAvatar] = useState(user?.avatar || '');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [profileStatus, setProfileStatus] = useState('');
+  const [profileError, setProfileError] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  // Completely Separate Change Password State
+  const [passwordSectionOpen, setPasswordSectionOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [passwordStatus, setPasswordStatus] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
 
-  const [statusMsg, setStatusMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
-  const [saving, setSaving] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
-
-  const savingRef = useRef(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     setName(user?.name || '');
+    setUsername(user?.username || '');
+    setBio(user?.bio || '');
     setAvatar(user?.avatar || '');
-  }, [user?.name, user?.avatar]);
+  }, [user?.name, user?.username, user?.bio, user?.avatar]);
 
   const closeLogoutModal = useCallback(() => {
     setLogoutModalOpen(false);
@@ -100,75 +114,139 @@ export default function ProfilePage() {
     }
   };
 
-  // Client-side validation aligned cleanly with backend requirements
   const trimmedName = name.trim();
+  const trimmedUsername = username.trim().toLowerCase().replace(/^@+/, '');
+  const trimmedBio = bio.trim();
   const isNameEmpty = trimmedName.length === 0;
-  const isChangingPassword = Boolean(currentPassword || newPassword || confirmPassword);
-  const newPasswordTooShort = newPassword.length > 0 && newPassword.length < 6;
-  const passwordsMismatch =
-    confirmPassword.length > 0 && newPassword !== confirmPassword;
+  const usernameInvalid =
+    trimmedUsername.length > 0 && !/^[a-zA-Z0-9_.-]{3,32}$/.test(trimmedUsername);
 
-  const hasChanges = useMemo(() => {
-    const nameChanged = trimmedName !== String(user?.name || '').trim();
-    const avatarChanged = (avatar || '') !== (user?.avatar || '');
-    return nameChanged || avatarChanged || isChangingPassword;
-  }, [trimmedName, user?.name, user?.avatar, avatar, isChangingPassword]);
+  const hasProfileChanges = useMemo(() => {
+    return (
+      trimmedName !== String(user?.name || '').trim() ||
+      trimmedUsername !== String(user?.username || '').trim().toLowerCase() ||
+      trimmedBio !== String(user?.bio || '').trim() ||
+      (avatar || '') !== (user?.avatar || '')
+    );
+  }, [trimmedName, trimmedUsername, trimmedBio, avatar, user]);
 
-  const handleSave = async (e) => {
+  // Save ONLY profile information — NEVER requires or modifies password!
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
-    if (savingRef.current || !hasChanges) return;
+    if (savingProfile || !hasProfileChanges) return;
 
-    setStatusMsg('');
-    setErrorMsg('');
+    setProfileStatus('');
+    setProfileError('');
 
     if (isNameEmpty) {
-      setErrorMsg('Display name cannot be empty.');
+      setProfileError('Display name cannot be empty.');
+      return;
+    }
+    if (usernameInvalid) {
+      setProfileError(
+        'Username must be 3-32 characters and use only letters, numbers, underscores, dots, or hyphens.'
+      );
       return;
     }
 
-    if (newPassword || confirmPassword || currentPassword) {
-      if (!newPassword) {
-        setErrorMsg('Enter a new password (minimum 6 characters) or clear password fields.');
-        return;
-      }
-      if (!currentPassword) {
-        setErrorMsg('Current password is required to set a new password.');
-        return;
-      }
-      if (newPassword.length < 6) {
-        setErrorMsg('New password must be at least 6 characters.');
-        return;
-      }
-      if (newPassword !== confirmPassword) {
-        setErrorMsg('New password and confirmation do not match.');
-        return;
-      }
+    setSavingProfile(true);
+    try {
+      const { data } = await api.put('/auth/profile', {
+        name: trimmedName,
+        username: trimmedUsername || null,
+        bio: trimmedBio || null,
+        avatar: avatar || null,
+      });
+      updateUser(data.user);
+      setProfileStatus('Profile updated successfully. Your password was not changed.');
+    } catch (err) {
+      setProfileError(err.response?.data?.message || 'Failed to update profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  // Upload real profile picture file
+  const handlePhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setProfileError('Please choose an image file (JPG, PNG, WebP, or GIF).');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileError('Profile picture must be 5 MB or smaller.');
+      return;
     }
 
-    savingRef.current = true;
-    setSaving(true);
-
+    setProfileError('');
+    setProfileStatus('');
+    setUploadingPhoto(true);
     try {
-      const payload = { name: trimmedName, avatar: avatar || null };
-      if (newPassword) {
-        payload.currentPassword = currentPassword;
-        payload.newPassword = newPassword;
-      }
-
-      const { data } = await api.put('/auth/profile', payload);
+      const formData = new FormData();
+      formData.append('avatar', file);
+      const { data } = await api.post('/auth/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
       updateUser(data.user);
+      setAvatar(data.avatarUrl || data.user?.avatar || '');
+      setProfileStatus('Profile picture uploaded successfully!');
+    } catch (err) {
+      setProfileError(err.response?.data?.message || 'Failed to upload profile picture.');
+    } finally {
+      setUploadingPhoto(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  // Independent Change Password Handler
+  const newPasswordTooShort = newPassword.length > 0 && newPassword.length < 6;
+  const passwordsMismatch = confirmPassword.length > 0 && newPassword !== confirmPassword;
+  const canSubmitPassword =
+    Boolean(currentPassword && newPassword && confirmPassword) &&
+    !newPasswordTooShort &&
+    !passwordsMismatch;
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (savingPassword) return;
+
+    setPasswordStatus('');
+    setPasswordError('');
+
+    if (!currentPassword) {
+      setPasswordError('Please enter your current password.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPasswordError('New password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      const { data } = await api.put('/auth/change-password', {
+        currentPassword,
+        newPassword,
+        confirmPassword,
+      });
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setShowCurrentPassword(false);
       setShowNewPassword(false);
       setShowConfirmPassword(false);
-      setStatusMsg('Profile settings saved successfully.');
+      setPasswordStatus(
+        data?.message || 'Password updated successfully! Your session remains active.'
+      );
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || 'Failed to update profile.');
+      setPasswordError(err.response?.data?.message || 'Failed to change password.');
     } finally {
-      savingRef.current = false;
-      setSaving(false);
+      setSavingPassword(false);
     }
   };
 
@@ -190,7 +268,7 @@ export default function ProfilePage() {
                 Identity &amp; <span className="text-[#A78BFA]">Security</span>
               </h1>
               <p className="mt-1 text-sm text-[#A1A1AA]">
-                Manage your public watch-party identity, avatar appearance, and account security.
+                Edit your name, username, bio, or picture anytime — no password required.
               </p>
             </div>
           </div>
@@ -199,37 +277,55 @@ export default function ProfilePage() {
         <div className="grid gap-6 md:grid-cols-12 md:items-start">
           {/* Profile Summary Card (Left Column) */}
           <aside className="rounded-2xl border border-[#383842] bg-[#0B0B10] p-6 text-center md:col-span-5 lg:col-span-4">
-            <div className="relative mx-auto flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-[#A78BFA] bg-[#111118] text-2xl font-bold text-[#FFFFFF]">
-              {previewAvatar ? (
-                <img
-                  src={previewAvatar}
-                  alt={name || user?.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                previewInitials
-              )}
+            <div className="relative mx-auto h-28 w-28">
+              <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-[#A78BFA] bg-[#111118] text-2xl font-bold text-[#FFFFFF]">
+                {previewAvatar ? (
+                  <img
+                    src={previewAvatar}
+                    alt={name || user?.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  previewInitials
+                )}
+              </div>
+
+              <button
+                type="button"
+                disabled={uploadingPhoto}
+                onClick={() => fileInputRef.current?.click()}
+                title="Upload profile picture"
+                aria-label="Upload profile picture"
+                className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0B0B10] bg-[#6d28d9] text-white transition-colors hover:bg-[#5b21b6] disabled:opacity-60"
+              >
+                {uploadingPhoto ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Camera className="h-4 w-4" />
+                )}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handlePhotoUpload}
+                className="hidden"
+              />
             </div>
 
             <h2 className="font-display mt-4 truncate text-xl font-bold text-[#FFFFFF]">
               {user?.name}
             </h2>
+            {user?.username && (
+              <p className="mt-0.5 text-xs font-semibold text-[#c4b5fd]">@{user.username}</p>
+            )}
             <p className="mt-0.5 break-all text-xs text-[#A1A1AA]">{user?.email}</p>
-
-            {user?.is_active !== undefined && (
-              <div className="mt-3 flex justify-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#383842] bg-[#111118] px-3 py-1 text-[11px] font-semibold text-[#FFFFFF]">
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      user.is_active ? 'bg-emerald-400' : 'bg-[#A1A1AA]'
-                    }`}
-                  />
-                  {user.is_active ? 'Active Account' : 'Inactive Account'}
-                </span>
-              </div>
+            {user?.bio && (
+              <p className="mt-2.5 rounded-xl border border-[#27272F] bg-[#050507] px-3 py-2 text-xs leading-relaxed text-[#D4D4D8]">
+                {user.bio}
+              </p>
             )}
 
-            {/* Prominent Copyable Buddy ID */}
             <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[#383842] bg-[#111118] px-4 py-3 text-left">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
@@ -260,7 +356,6 @@ export default function ProfilePage() {
               </button>
             </div>
 
-            {/* Member Since */}
             <div className="mt-3 rounded-xl border border-[#383842] bg-[#050507] px-4 py-3 text-left">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                 Member Since
@@ -270,7 +365,6 @@ export default function ProfilePage() {
               </p>
             </div>
 
-            {/* Existing Logout Confirmation Flow */}
             <button
               type="button"
               onClick={() => setLogoutModalOpen(true)}
@@ -281,153 +375,287 @@ export default function ProfilePage() {
             </button>
           </aside>
 
-          {/* Profile Details & Security Form (Right Column) */}
-          <form onSubmit={handleSave} className="space-y-6 md:col-span-7 lg:col-span-8">
-            {statusMsg && (
-              <div
-                role="status"
-                className="flex items-center gap-2.5 rounded-xl border border-[#383842] bg-[#111118] p-3.5 text-sm text-[#FFFFFF]"
-              >
-                <AssetSvgIcon name="done" className="h-4 w-4 text-[#A78BFA]" />
-                <span>{statusMsg}</span>
+          {/* Right Column: TWO INDEPENDENT FORMS */}
+          <div className="space-y-6 md:col-span-7 lg:col-span-8">
+            {/* FORM 1: Profile Information (NO password required!) */}
+            <form
+              onSubmit={handleSaveProfile}
+              className="space-y-5 rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#383842] pb-3.5">
+                <div>
+                  <h3 className="font-display flex items-center gap-2 text-base font-bold text-[#FFFFFF]">
+                    <AssetSvgIcon name="personsingle" className="h-4 w-4 text-[#A78BFA]" />
+                    Profile Information
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                    Update your display name, username, bio, or avatar without entering your password.
+                  </p>
+                </div>
+                <span className="rounded-full border border-emerald-500/35 bg-[#071f17] px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                  No password needed
+                </span>
               </div>
-            )}
 
-            {errorMsg && (
-              <div
-                role="alert"
-                className="flex items-center gap-2.5 rounded-xl border border-red-500/45 bg-[#1c090c] p-3.5 text-sm text-red-200"
-              >
-                <AssetSvgIcon name="info" className="h-4 w-4 text-red-400" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
+              {profileStatus && (
+                <div
+                  role="status"
+                  className="flex items-center gap-2.5 rounded-xl border border-emerald-500/40 bg-[#071f17] p-3.5 text-xs text-emerald-200 sm:text-sm"
+                >
+                  <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <span>{profileStatus}</span>
+                </div>
+              )}
 
-            {/* Section 1: Profile Details */}
-            <section className="space-y-5 rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6">
-              <div className="border-b border-[#383842] pb-3.5">
-                <h3 className="font-display flex items-center gap-2 text-base font-bold text-[#FFFFFF]">
-                  <AssetSvgIcon name="personsingle" className="h-4 w-4 text-[#A78BFA]" />
-                  Profile Details
-                </h3>
-                <p className="mt-0.5 text-xs text-[#A1A1AA]">
-                  Customize how friends see you inside Watch Rooms and Squad invites.
-                </p>
+              {profileError && (
+                <div
+                  role="alert"
+                  className="flex items-center gap-2.5 rounded-xl border border-red-500/45 bg-[#1c090c] p-3.5 text-xs text-red-200 sm:text-sm"
+                >
+                  <AssetSvgIcon name="info" className="h-4 w-4 shrink-0 text-red-400" />
+                  <span>{profileError}</span>
+                </div>
+              )}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="profile-display-name"
+                      className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
+                    >
+                      Display Name
+                    </label>
+                    <span className="font-mono text-[10px] text-[#71717A]">{name.length}/100</span>
+                  </div>
+                  <input
+                    id="profile-display-name"
+                    type="text"
+                    required
+                    maxLength={100}
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (profileError) setProfileError('');
+                    }}
+                    placeholder="Your full or display name"
+                    className={`w-full rounded-xl border bg-[#050507] px-4 py-2.5 text-sm text-[#FFFFFF] placeholder:text-white/35 focus:outline-none ${
+                      isNameEmpty
+                        ? 'border-red-500/60 focus:border-red-400'
+                        : 'border-[#383842] focus:border-[#A78BFA]'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="profile-username"
+                    className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
+                  >
+                    Username (Optional)
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#71717A]">
+                      @
+                    </span>
+                    <input
+                      id="profile-username"
+                      type="text"
+                      maxLength={32}
+                      value={username}
+                      onChange={(e) => {
+                        setUsername(e.target.value.replace(/\s+/g, ''));
+                        if (profileError) setProfileError('');
+                      }}
+                      placeholder="your_username"
+                      className={`w-full rounded-xl border bg-[#050507] py-2.5 pl-8 pr-4 text-sm text-[#FFFFFF] placeholder:text-white/35 focus:outline-none ${
+                        usernameInvalid
+                          ? 'border-red-500/60 focus:border-red-400'
+                          : 'border-[#383842] focus:border-[#A78BFA]'
+                      }`}
+                    />
+                  </div>
+                  {usernameInvalid && (
+                    <p className="mt-1 text-[11px] text-red-300">
+                      3–32 chars: letters, numbers, _, ., or -
+                    </p>
+                  )}
+                </div>
               </div>
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label
-                    htmlFor="profile-display-name"
+                    htmlFor="profile-bio"
                     className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
                   >
-                    Display Name
+                    Bio (Optional)
                   </label>
-                  <span className="font-mono text-[11px] text-[#A1A1AA]">
-                    {name.length} / 100
-                  </span>
+                  <span className="font-mono text-[10px] text-[#71717A]">{bio.length}/280</span>
                 </div>
-                <input
-                  id="profile-display-name"
-                  type="text"
-                  required
-                  maxLength={100}
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    if (errorMsg) setErrorMsg('');
-                  }}
-                  placeholder="Enter your display name"
-                  className={`w-full rounded-xl border bg-[#050507] px-4 py-2.5 text-sm text-[#FFFFFF] placeholder:text-white/35 transition-colors focus:outline-none ${
-                    isNameEmpty
-                      ? 'border-red-500/60 focus:border-red-400'
-                      : 'border-[#383842] focus:border-[#A78BFA]'
-                  }`}
+                <textarea
+                  id="profile-bio"
+                  rows={2}
+                  maxLength={280}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Tell your squad what genres or movies you love..."
+                  className="w-full resize-none rounded-xl border border-[#383842] bg-[#050507] px-4 py-2.5 text-sm text-[#FFFFFF] placeholder:text-white/35 focus:border-[#A78BFA] focus:outline-none"
                 />
-                {isNameEmpty && (
-                  <p className="mt-1.5 text-xs text-red-300">Display name is required.</p>
-                )}
               </div>
 
               <div>
-                <label className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" />
-                  Profile Avatar
-                </label>
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" />
+                    Profile Avatar
+                  </label>
+                  <button
+                    type="button"
+                    disabled={uploadingPhoto}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    {uploadingPhoto ? 'Uploading...' : 'Upload Photo'}
+                  </button>
+                </div>
                 <AvatarPicker value={avatar} onChange={setAvatar} />
               </div>
-            </section>
 
-            {/* Section 2: Security (Visually Separated) */}
-            <section className="space-y-4 rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6">
-              <div className="border-b border-[#383842] pb-3.5">
-                <h3 className="font-display flex items-center gap-2 text-base font-bold text-[#FFFFFF]">
-                  <AssetSvgIcon name="key" className="h-4 w-4 text-[#A78BFA]" />
-                  Security &amp; Password
-                </h3>
-                <p className="mt-0.5 text-xs text-[#A1A1AA]">
-                  Optional — fill in these fields only if you want to change your password.
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#27272F] pt-4">
+                <p className="text-xs text-[#A1A1AA]">
+                  {hasProfileChanges
+                    ? 'You have unsaved profile changes.'
+                    : 'Your profile is up to date.'}
                 </p>
+                <button
+                  type="submit"
+                  disabled={!hasProfileChanges || savingProfile || isNameEmpty || usernameInvalid}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#4B0082] px-6 py-2.5 text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                >
+                  <Save className="h-4 w-4" />
+                  {savingProfile ? 'Saving...' : 'Save Profile'}
+                </button>
               </div>
+            </form>
 
-              <PasswordInput
-                id="profile-current-password"
-                label="Current Password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                visible={showCurrentPassword}
-                onToggleVisible={() => setShowCurrentPassword((v) => !v)}
-                placeholder="Enter your current password"
-                autoComplete="current-password"
-              />
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <PasswordInput
-                  id="profile-new-password"
-                  label="New Password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  visible={showNewPassword}
-                  onToggleVisible={() => setShowNewPassword((v) => !v)}
-                  placeholder="Minimum 6 characters"
-                  autoComplete="new-password"
-                  errorText={
-                    newPasswordTooShort ? 'Password must be at least 6 characters.' : ''
-                  }
-                />
-
-                <PasswordInput
-                  id="profile-confirm-password"
-                  label="Confirm New Password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  visible={showConfirmPassword}
-                  onToggleVisible={() => setShowConfirmPassword((v) => !v)}
-                  placeholder="Re-enter new password"
-                  autoComplete="new-password"
-                  errorText={passwordsMismatch ? 'Passwords do not match.' : ''}
-                />
-              </div>
-            </section>
-
-            {/* Save Actions Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#383842] bg-[#0B0B10] px-5 py-4">
-              <p className="text-xs text-[#A1A1AA]">
-                {hasChanges
-                  ? 'You have unsaved profile or security changes.'
-                  : 'All profile settings are up to date.'}
-              </p>
-
+            {/* FORM 2: Completely Separate Change Password Section */}
+            <section className="overflow-hidden rounded-2xl border border-[#383842] bg-[#0B0B10]">
               <button
-                type="submit"
-                disabled={!hasChanges || saving || isNameEmpty}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#4B0082] px-6 py-3 text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                type="button"
+                onClick={() => setPasswordSectionOpen((v) => !v)}
+                aria-expanded={passwordSectionOpen}
+                className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-[#111118] sm:px-6"
               >
-                <Save className="h-4 w-4" />
-                {saving ? 'Saving...' : 'Save Changes'}
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+                    <Lock className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-base font-bold text-white">
+                      Change Password
+                    </h3>
+                    <p className="text-xs text-[#A1A1AA]">
+                      Separate security section — only open this if you want to update your password.
+                    </p>
+                  </div>
+                </div>
+                <ChevronDown
+                  className={`h-5 w-5 shrink-0 text-[#A1A1AA] transition-transform duration-200 ${
+                    passwordSectionOpen ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
-            </div>
-          </form>
+
+              {passwordSectionOpen && (
+                <form
+                  onSubmit={handleChangePassword}
+                  autoComplete="off"
+                  className="space-y-4 border-t border-[#27272F] px-5 py-5 sm:px-6"
+                >
+                  {passwordStatus && (
+                    <div
+                      role="status"
+                      className="flex items-center gap-2.5 rounded-xl border border-emerald-500/40 bg-[#071f17] p-3.5 text-xs text-emerald-200 sm:text-sm"
+                    >
+                      <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+                      <span>{passwordStatus}</span>
+                    </div>
+                  )}
+
+                  {passwordError && (
+                    <div
+                      role="alert"
+                      className="flex items-center gap-2.5 rounded-xl border border-red-500/45 bg-[#1c090c] p-3.5 text-xs text-red-200 sm:text-sm"
+                    >
+                      <AssetSvgIcon name="info" className="h-4 w-4 shrink-0 text-red-400" />
+                      <span>{passwordError}</span>
+                    </div>
+                  )}
+
+                  <PasswordInput
+                    id="security-current-password"
+                    label="Current Password"
+                    value={currentPassword}
+                    onChange={(e) => {
+                      setCurrentPassword(e.target.value);
+                      if (passwordError) setPasswordError('');
+                    }}
+                    visible={showCurrentPassword}
+                    onToggleVisible={() => setShowCurrentPassword((v) => !v)}
+                    placeholder="Enter your current password"
+                    autoComplete="current-password"
+                  />
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <PasswordInput
+                      id="security-new-password"
+                      label="New Password"
+                      value={newPassword}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        if (passwordError) setPasswordError('');
+                      }}
+                      visible={showNewPassword}
+                      onToggleVisible={() => setShowNewPassword((v) => !v)}
+                      placeholder="Minimum 6 characters"
+                      autoComplete="new-password"
+                      errorText={
+                        newPasswordTooShort ? 'Password must be at least 6 characters.' : ''
+                      }
+                    />
+
+                    <PasswordInput
+                      id="security-confirm-password"
+                      label="Confirm New Password"
+                      value={confirmPassword}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        if (passwordError) setPasswordError('');
+                      }}
+                      visible={showConfirmPassword}
+                      onToggleVisible={() => setShowConfirmPassword((v) => !v)}
+                      placeholder="Re-enter new password"
+                      autoComplete="new-password"
+                      errorText={passwordsMismatch ? 'Passwords do not match.' : ''}
+                    />
+                  </div>
+
+                  <div className="flex justify-end border-t border-[#27272F] pt-4">
+                    <button
+                      type="submit"
+                      disabled={!canSubmitPassword || savingPassword}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#7c3aed] bg-[#6d28d9] px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#5b21b6] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                    >
+                      <Lock className="h-4 w-4" />
+                      {savingPassword ? 'Updating...' : 'Update Password'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </section>
+          </div>
         </div>
       </div>
 

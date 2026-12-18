@@ -51,3 +51,41 @@ export const videoUpload = multer({
     fileSize: env.maxVideoSizeBytes,
   },
 });
+
+const AVATAR_DIR = path.resolve(path.dirname(env.uploadDir), 'avatars');
+if (!fs.existsSync(AVATAR_DIR)) {
+  fs.mkdirSync(AVATAR_DIR, { recursive: true });
+}
+
+const ALLOWED_IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+
+const avatarStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    fs.mkdirSync(AVATAR_DIR, { recursive: true });
+    cb(null, AVATAR_DIR);
+  },
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const safeExt = ALLOWED_IMAGE_EXTENSIONS.has(ext) ? ext : '.png';
+    const uniqueName = `avatar-${Date.now()}-${crypto.randomBytes(6).toString('hex')}${safeExt}`;
+    cb(null, uniqueName);
+  },
+});
+
+const avatarFilter = (_req, file, cb) => {
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  const mime = (file.mimetype || '').toLowerCase();
+  if (!ALLOWED_IMAGE_EXTENSIONS.has(ext) && !ALLOWED_IMAGE_MIMES.has(mime)) {
+    return cb(new Error('Unsupported image format. Please upload JPG, PNG, WebP, or GIF.'));
+  }
+  return cb(null, true);
+};
+
+export const avatarUpload = multer({
+  storage: avatarStorage,
+  fileFilter: avatarFilter,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5 MB max avatar
+  },
+});

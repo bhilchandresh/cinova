@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { BuddyProvider } from './context/BuddyContext';
+import { NotificationProvider } from './context/NotificationContext';
 import { CallProvider } from './context/CallContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -123,11 +124,13 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <BuddyProvider>
-          <CallProvider>
-            <AppShell />
-          </CallProvider>
-        </BuddyProvider>
+        <NotificationProvider>
+          <BuddyProvider>
+            <CallProvider>
+              <AppShell />
+            </CallProvider>
+          </BuddyProvider>
+        </NotificationProvider>
       </BrowserRouter>
     </AuthProvider>
   );

@@ -2,6 +2,7 @@ import express from 'express';
 import {
   closeRoom,
   createRoom,
+  deleteRoom,
   getRoomByInvite,
   getRoomDetails,
   inviteBuddyToRoom,
@@ -27,6 +28,7 @@ router.post('/join', joinRoom);
 router.get('/:roomId', getRoomDetails);
 router.post('/:roomId/leave', leaveRoom);
 router.post('/:roomId/close', closeRoom);
+router.delete('/:roomId', deleteRoom);
 router.delete('/:roomId/members/:userId', removeMember);
 router.post('/:roomId/rejoin-request', requestRejoin);
 router.post('/:roomId/rejoin-requests/:requestId/review', reviewRejoinRequest);

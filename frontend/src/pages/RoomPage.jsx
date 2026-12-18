@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
+  ArrowDown,
   ArrowLeft,
   Check,
+  CheckCheck,
+  CornerUpLeft,
   Loader2,
   Maximize,
   Minimize,
   Pause,
   Power,
+  Share2,
+  SmilePlus,
+  Trash2,
   UserCheck,
   Volume2,
   VolumeX,
@@ -24,6 +30,7 @@ import { ACTIVE_CALL_STATES, useCall } from '../context/CallContext';
 import {
   formatDuration,
   formatFileSize,
+  formatLastSeen,
   formatTimeOnly,
   getInitials,
 } from '../utils/format';
@@ -35,9 +42,12 @@ import PlayerSyncBadge, { resolvePlaybackSyncStatus } from '../components/Player
 import StreamingPlatformHub from '../components/StreamingPlatformHub';
 import PlatformLogo from '../components/PlatformLogo';
 import VideoUploadForm from '../components/VideoUploadForm';
+import ShareRoomModal from '../components/ShareRoomModal';
 import { PLATFORM_BY_ID } from '../utils/streamingPlatforms';
 import { useFullscreenPlayer } from '../hooks/useFullscreenPlayer';
 import { copyToClipboard } from '../utils/clipboard';
+
+const REACTION_EMOJIS = ['❤️', '😂', '👍', '😮', '😢', '🔥'];
 
 function RoomActionConfirmModal({
   open,
@@ -149,12 +159,14 @@ function RoomActionConfirmModal({
 
 export default function RoomPage({ getFallbackBackRoute }) {
   const { roomId } = useParams();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const {
     buddies,
     inviteBuddyToRoom,
     sendBuddyRequest,
     respondBuddyRequest,
+    cancelBuddyRequest,
     getRelationshipWith,
   } = useBuddies();
   const navigate = useNavigate();
@@ -163,7 +175,11 @@ export default function RoomPage({ getFallbackBackRoute }) {
   const playerContainerRef = useRef(null);
   const mediaSectionRef = useRef(null);
   const commsSectionRef = useRef(null);
+  const chatScrollContainerRef = useRef(null);
   const chatEndRef = useRef(null);
+  const isNearChatBottomRef = useRef(true);
+  const prevChatCountRef = useRef(0);
+  const chatInputRef = useRef(null);
   const playbackStateRef = useRef(null);
   const lastProgressSaveRef = useRef(0);
   const lastWatchTickRef = useRef(Date.now());
@@ -177,14 +193,24 @@ export default function RoomPage({ getFallbackBackRoute }) {
   const [playbackState, setPlaybackState] = useState(null);
   const [readiness, setReadiness] = useState([]);
   const [chatMessages, setChatMessages] = useState([]);
+  const [chatReadWatermarks, setChatReadWatermarks] = useState({});
   const [rejoinRequests, setRejoinRequests] = useState([]);
   const [isCreator, setIsCreator] = useState(false);
 
   const [socketConnected, setSocketConnected] = useState(false);
-  const [activeTab, setActiveTab] = useState('chat');
-  const activeTabRef = useRef('chat');
+  const initialTabParam = searchParams.get('tab') === 'members' ? 'members' : 'chat';
+  const [activeTab, setActiveTab] = useState(initialTabParam);
+  const activeTabRef = useRef(initialTabParam);
   const [activeMediaTab, setActiveMediaTab] = useState('queue');
   const [unreadChat, setUnreadChat] = useState(0);
+  const [newMessagesBelow, setNewMessagesBelow] = useState(0);
+  const [replyingTo, setReplyingTo] = useState(null);
+  const [reactionPickerMsgId, setReactionPickerMsgId] = useState(null);
+  const [highlightedMsgId, setHighlightedMsgId] = useState(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deletingRoom, setDeletingRoom] = useState(false);
+  const [failedMessage, setFailedMessage] = useState(null);
   const [fullscreenChatOpen, setFullscreenChatOpen] = useState(false);
   const fullscreenChatOpenRef = useRef(false);
   const isFullscreenRef = useRef(false);
@@ -273,6 +299,13 @@ export default function RoomPage({ getFallbackBackRoute }) {
   activeCallRoomIdRef.current = activeCallRoomId;
   const callStateRef = useRef(callState);
   callStateRef.current = callState;
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab === 'members' || tab === 'chat') {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     activeTabRef.current = activeTab;
@@ -430,6 +463,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
         setVideos(data.videos || []);
         setReadiness(data.readiness || []);
         setChatMessages(data.chatMessages || []);
+        setChatReadWatermarks(data.chatReadWatermarks || {});
         setRejoinRequests(data.rejoinRequests || []);
         setIsCreator(Boolean(data.isCreator));
         playbackStateRef.current = data.playbackState;
@@ -476,6 +510,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
           if (ack.members) setMembers(ack.members);
           if (ack.readiness) setReadiness(ack.readiness);
           if (ack.playbackState) applySyncedState(ack.playbackState);
+          if (ack.chatReadWatermarks) setChatReadWatermarks(ack.chatReadWatermarks);
           if (ack.activeCall !== undefined) setRoomActiveCall(roomId, ack.activeCall);
         } else {
           setSocketConnected(false);
@@ -524,7 +559,54 @@ export default function RoomPage({ getFallbackBackRoute }) {
           !(isFullscreenRef.current && fullscreenChatOpenRef.current)
         ) {
           setUnreadChat((c) => c + 1);
+        } else if (Number(msg.sender_id) !== Number(user?.id) && msg.id) {
+          // Mark latest message read when actively viewing chat
+          socket.emit('chat:mark_read', {
+            roomId: Number(roomId),
+            lastReadMessageId: Number(msg.id),
+          });
         }
+      }
+    };
+
+    const handleReactionUpdated = ({ roomId: rId, messageId, reactions }) => {
+      if (Number(rId) !== Number(roomId)) return;
+      setChatMessages((prev) =>
+        prev.map((m) =>
+          Number(m.id) === Number(messageId) ? { ...m, reactions: reactions || [] } : m
+        )
+      );
+    };
+
+    const handleReadReceipt = ({ roomId: rId, userId: readerId, lastReadMessageId }) => {
+      if (Number(rId) !== Number(roomId)) return;
+      setChatReadWatermarks((prev) => ({
+        ...prev,
+        [Number(readerId)]: Math.max(Number(prev[Number(readerId)] || 0), Number(lastReadMessageId || 0)),
+      }));
+    };
+
+    const handleReadWatermarks = ({ roomId: rId, watermarks }) => {
+      if (Number(rId) !== Number(roomId) || !watermarks) return;
+      setChatReadWatermarks(watermarks);
+    };
+
+    const handleRoomDeleted = (payload) => {
+      if (Number(payload.roomId) === Number(roomId)) {
+        savePersonalProgress(true);
+        if (
+          Number(activeCallRoomIdRef.current) === Number(roomId) &&
+          ACTIVE_CALL_STATES.includes(callStateRef.current)
+        ) {
+          endCallRef.current();
+        }
+        setTerminationModal({
+          title: 'Room Deleted',
+          message:
+            payload.message || 'This room has been permanently deleted by the host.',
+          actionLabel: 'Back to Dashboard',
+          actionTo: '/dashboard',
+        });
       }
     };
 
@@ -579,8 +661,12 @@ export default function RoomPage({ getFallbackBackRoute }) {
     socket.on('playback:sync', handlePlaybackSync);
     socket.on('readiness:updated', handleReadinessUpdated);
     socket.on('chat:message', handleChatMessage);
+    socket.on('chat:reaction_updated', handleReactionUpdated);
+    socket.on('chat:read_receipt', handleReadReceipt);
+    socket.on('chat:read_watermarks', handleReadWatermarks);
     socket.on('room:member_removed', handleMemberRemoved);
     socket.on('room:closed', handleRoomClosed);
+    socket.on('room:deleted', handleRoomDeleted);
     socket.on('room:rejoin_requests_updated', handleRejoinRequestsUpdated);
 
     if (socket.connected) {
@@ -602,16 +688,97 @@ export default function RoomPage({ getFallbackBackRoute }) {
       socket.off('playback:sync', handlePlaybackSync);
       socket.off('readiness:updated', handleReadinessUpdated);
       socket.off('chat:message', handleChatMessage);
+      socket.off('chat:reaction_updated', handleReactionUpdated);
+      socket.off('chat:read_receipt', handleReadReceipt);
+      socket.off('chat:read_watermarks', handleReadWatermarks);
       socket.off('room:member_removed', handleMemberRemoved);
       socket.off('room:closed', handleRoomClosed);
+      socket.off('room:deleted', handleRoomDeleted);
       socket.off('room:rejoin_requests_updated', handleRejoinRequestsUpdated);
     };
-  }, [room?.id, pageError, roomId, applySyncedState, savePersonalProgress, setRoomActiveCall]);
+  }, [room?.id, pageError, roomId, user?.id, applySyncedState, savePersonalProgress, setRoomActiveCall]);
 
-  // Auto-scroll chat
+  const handleChatScroll = useCallback(() => {
+    const el = chatScrollContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceFromBottom < 85;
+    isNearChatBottomRef.current = nearBottom;
+    if (nearBottom) {
+      setNewMessagesBelow(0);
+    }
+  }, []);
+
+  const scrollChatToBottom = useCallback((smooth = true) => {
+    const el = chatScrollContainerRef.current;
+    if (!el) return;
+    if (smooth && typeof el.scrollTo === 'function') {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
+    isNearChatBottomRef.current = true;
+    setNewMessagesBelow(0);
+  }, []);
+
+  const jumpToMessage = useCallback((messageId) => {
+    const container = chatScrollContainerRef.current;
+    const target = document.getElementById(`chat-msg-${messageId}`);
+    if (!container || !target) return;
+    // Scroll ONLY inside chat container so the video player NEVER shifts!
+    const offsetTop = target.offsetTop - container.clientHeight / 2 + target.clientHeight / 2;
+    container.scrollTo({ top: Math.max(0, offsetTop), behavior: 'smooth' });
+    setHighlightedMsgId(Number(messageId));
+    setTimeout(() => {
+      setHighlightedMsgId((prev) => (prev === Number(messageId) ? null : prev));
+    }, 2000);
+  }, []);
+
+  // Mark latest message read when viewing chat tab
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatMessages, activeTab]);
+    if (activeTab !== 'chat' || chatMessages.length === 0 || !socketConnected) return;
+    const lastMsg = chatMessages[chatMessages.length - 1];
+    if (lastMsg?.id) {
+      getSocket()?.emit('chat:mark_read', {
+        roomId: Number(roomId),
+        lastReadMessageId: Number(lastMsg.id),
+      });
+    }
+  }, [activeTab, chatMessages.length, roomId, socketConnected]);
+
+  // Smart independent chat auto-scroll:
+  // ONLY scrolls the chat container (NEVER the window/video player),
+  // and ONLY when user is near the bottom (or sent the message themselves).
+  useEffect(() => {
+    const el = chatScrollContainerRef.current;
+    if (!el) {
+      prevChatCountRef.current = chatMessages.length;
+      return;
+    }
+
+    const added = chatMessages.length - prevChatCountRef.current;
+    const isInitialLoad = prevChatCountRef.current === 0 && chatMessages.length > 0;
+    prevChatCountRef.current = chatMessages.length;
+
+    if (isInitialLoad) {
+      // Jump chat container directly to latest on initial load without scrolling the page
+      el.scrollTop = el.scrollHeight;
+      isNearChatBottomRef.current = true;
+      setNewMessagesBelow(0);
+      return;
+    }
+
+    if (added <= 0) return;
+
+    const latestMsg = chatMessages[chatMessages.length - 1];
+    const sentByMe = Number(latestMsg?.sender_id) === Number(user?.id);
+
+    if (isNearChatBottomRef.current || sentByMe) {
+      scrollChatToBottom(true);
+    } else if (activeTab === 'chat') {
+      setNewMessagesBelow((count) => count + added);
+    }
+  }, [chatMessages, activeTab, user?.id, scrollChatToBottom]);
 
   // Periodic drift correction heartbeat every 4s while playing
   useEffect(() => {
@@ -887,18 +1054,28 @@ export default function RoomPage({ getFallbackBackRoute }) {
     }
   };
 
-  const sendChatText = (rawText, { clearInput = false } = {}) => {
+  const sendChatText = (rawText, { clearInput = false, replyToId = null } = {}) => {
     if (sendingChatRef.current) return;
     const trimmed = String(rawText || '').trim();
     if (!trimmed) return;
 
     const socket = getSocket();
-    if (!socket) return;
+    if (!socket || !socket.connected) {
+      setChatError('Connection lost. Please wait to reconnect and try again.');
+      setFailedMessage({ text: trimmed, replyToId });
+      return;
+    }
+
+    const activeReplyId = replyToId !== null ? replyToId : replyingTo?.id || null;
 
     sendingChatRef.current = true;
     setSendingChat(true);
     setChatError('');
-    if (clearInput) setChatInput('');
+    setFailedMessage(null);
+    if (clearInput) {
+      setChatInput('');
+      setReplyingTo(null);
+    }
 
     const clientMessageId = `${user?.id || 'u'}-${Date.now()}-${Math.random()
       .toString(36)
@@ -907,11 +1084,16 @@ export default function RoomPage({ getFallbackBackRoute }) {
     const safetyTimer = setTimeout(() => {
       sendingChatRef.current = false;
       setSendingChat(false);
-    }, 4000);
+    }, 5000);
 
     socket.emit(
       'chat:send',
-      { roomId: Number(roomId), message: trimmed, clientMessageId },
+      {
+        roomId: Number(roomId),
+        message: trimmed,
+        clientMessageId,
+        replyToMessageId: activeReplyId,
+      },
       (ack) => {
         clearTimeout(safetyTimer);
         sendingChatRef.current = false;
@@ -919,6 +1101,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
 
         if (!ack?.success) {
           setChatError(ack?.message || 'Unable to send message. Please try again.');
+          setFailedMessage({ text: trimmed, replyToId: activeReplyId });
           if (clearInput) {
             setChatInput((prev) => (prev ? prev : trimmed));
           }
@@ -936,10 +1119,24 @@ export default function RoomPage({ getFallbackBackRoute }) {
     );
   };
 
+  const handleToggleReaction = (messageId, emoji) => {
+    const socket = getSocket();
+    if (!socket || !socket.connected) {
+      setChatError('Reconnect to react to messages.');
+      return;
+    }
+    setReactionPickerMsgId(null);
+    socket.emit('chat:react', {
+      roomId: Number(roomId),
+      messageId: Number(messageId),
+      emoji,
+    });
+  };
+
   const handleSendChat = (e) => {
     e.preventDefault();
     if (e.nativeEvent?.isComposing) return;
-    sendChatText(chatInput, { clearInput: true });
+    sendChatText(chatInput, { clearInput: true, replyToId: replyingTo?.id || null });
   };
 
   useEffect(() => {
@@ -1039,6 +1236,27 @@ export default function RoomPage({ getFallbackBackRoute }) {
     }
   };
 
+  const handleConfirmDeleteRoom = async () => {
+    if (deletingRoom) return;
+    setDeletingRoom(true);
+    setActionError('');
+    if (
+      Number(activeCallRoomId) === Number(roomId) &&
+      ACTIVE_CALL_STATES.includes(callState)
+    ) {
+      endCall();
+    }
+    try {
+      await api.delete(`/rooms/${roomId}`);
+      navigate('/dashboard', { replace: true });
+    } catch (err) {
+      setActionError(err.response?.data?.message || 'Failed to delete room.');
+      setDeleteConfirmOpen(false);
+    } finally {
+      setDeletingRoom(false);
+    }
+  };
+
   const jumpToMediaTab = (tab) => {
     setActiveMediaTab(tab);
     mediaSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1104,6 +1322,8 @@ export default function RoomPage({ getFallbackBackRoute }) {
         await sendBuddyRequest(memberUserId);
       } else if (rel.status === 'pending_incoming' && rel.friendshipId) {
         await respondBuddyRequest(rel.friendshipId, 'accept');
+      } else if (rel.status === 'pending_outgoing' && rel.friendshipId) {
+        await cancelBuddyRequest(rel.friendshipId);
       }
     } catch (err) {
       setActionError(err.response?.data?.message || 'Buddy action failed.');
@@ -1238,6 +1458,30 @@ export default function RoomPage({ getFallbackBackRoute }) {
             if (!closingRoom) setCloseConfirmOpen(false);
           }}
           onConfirm={handleConfirmCloseRoom}
+        />
+
+        {/* Delete Room Confirmation Modal (Host Only) */}
+        <RoomActionConfirmModal
+          open={deleteConfirmOpen}
+          title="Delete Watch Room Permanently?"
+          description="This will permanently delete this room, its chat history, and uploaded videos for all participants. This action cannot be undone."
+          cancelLabel="Cancel"
+          confirmLabel="Delete Room"
+          submittingLabel="Deleting..."
+          submitting={deletingRoom}
+          danger
+          icon={Trash2}
+          onCancel={() => {
+            if (!deletingRoom) setDeleteConfirmOpen(false);
+          }}
+          onConfirm={handleConfirmDeleteRoom}
+        />
+
+        {/* Share Room Modal */}
+        <ShareRoomModal
+          open={shareModalOpen}
+          room={room}
+          onClose={() => setShareModalOpen(false)}
         />
 
         {/* Remove Member Confirmation Modal */}
@@ -1509,6 +1753,15 @@ export default function RoomPage({ getFallbackBackRoute }) {
 
               <button
                 type="button"
+                onClick={() => setShareModalOpen(true)}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#7c3aed] bg-[#6d28d9] px-3.5 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5b21b6]"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                Share Room
+              </button>
+
+              <button
+                type="button"
                 onClick={handleCopyInvite}
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
               >
@@ -1517,7 +1770,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                 ) : (
                   <AssetSvgIcon name="copy" className="h-3.5 w-3.5 text-[#A1A1AA]" />
                 )}
-                {copiedInvite ? 'Link Copied!' : 'Copy Invite Link'}
+                {copiedInvite ? 'Link Copied!' : 'Copy Link'}
               </button>
 
               <button
@@ -1526,18 +1779,30 @@ export default function RoomPage({ getFallbackBackRoute }) {
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#383842] bg-transparent px-3.5 py-2 text-xs font-semibold text-[#A1A1AA] transition-colors hover:bg-[#111118] hover:text-[#FFFFFF]"
               >
                 <AssetSvgIcon name="logout" className="h-3.5 w-3.5" />
-                Leave Room
+                Leave
               </button>
 
               {isCreator && (
-                <button
-                  type="button"
-                  onClick={() => setCloseConfirmOpen(true)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-red-500/45 bg-[#1c090c] px-3.5 py-2 text-xs font-bold text-red-200 transition-colors hover:bg-[#2a0d12]"
-                >
-                  <Power className="h-3.5 w-3.5" />
-                  Close Room
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setCloseConfirmOpen(true)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-500/40 bg-[#291b06] px-3.5 py-2 text-xs font-bold text-amber-200 transition-colors hover:bg-[#3a2608]"
+                    title="Close room (keeps videos 7 days in Watch History)"
+                  >
+                    <Power className="h-3.5 w-3.5" />
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirmOpen(true)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-red-500/45 bg-[#1c090c] px-3.5 py-2 text-xs font-bold text-red-200 transition-colors hover:bg-[#2a0d12]"
+                    title="Permanently delete room"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -2691,111 +2956,346 @@ export default function RoomPage({ getFallbackBackRoute }) {
 
                 {activeTab === 'chat' ? (
                   <>
-                    {/* Chat Messages */}
-                    <div className="flex-1 space-y-3.5 overflow-y-auto bg-[#0B0B10] p-4">
-                      {chatMessages.length === 0 ? (
-                        <div className="flex h-full flex-col items-center justify-center px-4 py-10 text-center">
-                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
-                            <AssetSvgIcon name="chat" className="h-5 w-5 text-[#A78BFA]" />
+                    {/* Chat Messages (independent scrolling — never moves the video player!) */}
+                    <div className="relative flex flex-1 flex-col overflow-hidden bg-[#0B0B10]">
+                      <div
+                        ref={chatScrollContainerRef}
+                        onScroll={handleChatScroll}
+                        onClick={() => {
+                          if (reactionPickerMsgId !== null) setReactionPickerMsgId(null);
+                        }}
+                        className="flex-1 space-y-3.5 overflow-y-auto overscroll-contain p-4"
+                      >
+                        {chatMessages.length === 0 ? (
+                          <div className="flex h-full flex-col items-center justify-center px-4 py-10 text-center">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+                              <AssetSvgIcon name="chat" className="h-5 w-5 text-[#A78BFA]" />
+                            </div>
+                            <p className="font-display mt-3 text-xs font-bold text-[#FFFFFF]">
+                              No messages yet
+                            </p>
+                            <p className="mt-1 max-w-[220px] text-[11px] leading-relaxed text-[#A1A1AA]">
+                              Say hello to the squad, reply to messages, or react with emojis.
+                            </p>
                           </div>
-                          <p className="font-display mt-3 text-xs font-bold text-[#FFFFFF]">
-                            No messages yet
-                          </p>
-                          <p className="mt-1 max-w-[220px] text-[11px] leading-relaxed text-[#A1A1AA]">
-                            Say hello to the squad or tap a quick emoji reaction below.
-                          </p>
-                        </div>
-                      ) : (
-                        chatMessages.map((msg) => {
-                          if (msg.message_type === 'system') {
-                            return (
-                              <div key={msg.id} className="flex justify-center">
-                                <span className="rounded-full border border-[#383842] bg-[#050507] px-3 py-1 text-center text-[11px] text-[#A1A1AA]">
-                                  {msg.message}
-                                </span>
-                              </div>
+                        ) : (
+                          chatMessages.map((msg) => {
+                            if (msg.message_type === 'system') {
+                              return (
+                                <div key={msg.id} className="flex justify-center">
+                                  <span className="rounded-full border border-[#383842] bg-[#050507] px-3 py-1 text-center text-[11px] text-[#A1A1AA]">
+                                    {msg.message}
+                                  </span>
+                                </div>
+                              );
+                            }
+
+                            const isMe = Number(msg.sender_id) === Number(user?.id);
+                            const senderAvatar = isMe ? user?.avatar : msg.sender_avatar;
+                            const senderName = isMe ? 'You' : msg.sender_name || 'Member';
+                            const isSenderHost = members.some(
+                              (m) => m.role === 'host' && Number(m.user_id) === Number(msg.sender_id)
                             );
-                          }
+                            const isHighlighted = Number(highlightedMsgId) === Number(msg.id);
+                            const reactions = Array.isArray(msg.reactions) ? msg.reactions : [];
+                            const isPickerOpen = Number(reactionPickerMsgId) === Number(msg.id);
 
-                          const isMe = Number(msg.sender_id) === Number(user?.id);
-                          const senderAvatar = isMe ? user?.avatar : msg.sender_avatar;
-                          const senderName = isMe ? 'You' : msg.sender_name || 'Member';
-                          const isSenderHost = members.some(
-                            (m) => m.role === 'host' && Number(m.user_id) === Number(msg.sender_id)
-                          );
+                            // Calculate delivery/read status for own messages
+                            let deliveryState = 'sent';
+                            if (isMe && msg.id) {
+                              const otherReaders = Object.entries(chatReadWatermarks).filter(
+                                ([uid]) => Number(uid) !== Number(user?.id)
+                              );
+                              const readByAnyone = otherReaders.some(
+                                ([, lastId]) => Number(lastId) >= Number(msg.id)
+                              );
+                              const anyPeerOnline = members.some(
+                                (m) => Number(m.user_id) !== Number(user?.id) && m.is_connected
+                              );
+                              if (readByAnyone) deliveryState = 'read';
+                              else if (anyPeerOnline) deliveryState = 'delivered';
+                            }
 
-                          return (
-                            <div
-                              key={msg.id}
-                              className={`flex items-end gap-2.5 ${
-                                isMe ? 'flex-row-reverse' : 'flex-row'
-                              }`}
-                            >
-                              <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#383842] bg-[#111118] text-[10px] font-bold text-[#FFFFFF]">
-                                {senderAvatar ? (
-                                  <img
-                                    src={senderAvatar}
-                                    alt={isMe ? user?.name || 'You' : msg.sender_name || 'Member'}
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  getInitials(isMe ? user?.name : msg.sender_name || 'M')
-                                )}
-                              </div>
-
+                            return (
                               <div
-                                className={`flex max-w-[82%] flex-col ${
-                                  isMe ? 'items-end' : 'items-start'
-                                }`}
+                                key={msg.id}
+                                id={`chat-msg-${msg.id}`}
+                                className={`group relative flex items-end gap-2.5 rounded-xl px-1 py-0.5 transition-colors duration-300 ${
+                                  isMe ? 'flex-row-reverse' : 'flex-row'
+                                } ${isHighlighted ? 'bg-[#4B0082]/35 ring-1 ring-[#A78BFA]/60' : ''}`}
                               >
-                                <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-                                  <span className="font-semibold text-[#FFFFFF]">
-                                    {senderName}
-                                  </span>
-                                  {isSenderHost && (
-                                    <span className="inline-flex items-center gap-0.5 rounded border border-[#5A189A] bg-[#140a24] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#A78BFA]">
-                                      Host
-                                    </span>
+                                <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#383842] bg-[#111118] text-[10px] font-bold text-[#FFFFFF]">
+                                  {senderAvatar ? (
+                                    <img
+                                      src={senderAvatar}
+                                      alt={isMe ? user?.name || 'You' : msg.sender_name || 'Member'}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    getInitials(isMe ? user?.name : msg.sender_name || 'M')
                                   )}
-                                  <span className="font-mono text-[10px] text-[#71717A]">
-                                    {formatTimeOnly(msg.created_at)}
-                                  </span>
                                 </div>
 
                                 <div
-                                  className={`w-full break-words rounded-2xl border px-3.5 py-2.5 text-xs leading-relaxed text-[#FFFFFF] ${
-                                    isMe
-                                      ? 'rounded-tr-sm border-[#5A189A] bg-[#4B0082]'
-                                      : 'rounded-tl-sm border-[#383842] bg-[#111118]'
+                                  className={`flex max-w-[82%] flex-col ${
+                                    isMe ? 'items-end' : 'items-start'
                                   }`}
                                 >
-                                  {msg.message}
+                                  <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                                    <span className="font-semibold text-[#FFFFFF]">
+                                      {senderName}
+                                    </span>
+                                    {isSenderHost && (
+                                      <span className="inline-flex items-center gap-0.5 rounded border border-[#5A189A] bg-[#140a24] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#A78BFA]">
+                                        Host
+                                      </span>
+                                    )}
+                                    <span className="font-mono text-[10px] text-[#71717A]">
+                                      {formatTimeOnly(msg.created_at)}
+                                    </span>
+                                  </div>
+
+                                  <div
+                                    className={`relative flex items-center gap-1.5 ${
+                                      isMe ? 'flex-row-reverse' : 'flex-row'
+                                    }`}
+                                  >
+                                    <div
+                                      className={`max-w-full break-words rounded-2xl border px-3.5 py-2 text-xs leading-relaxed text-[#FFFFFF] ${
+                                        isMe
+                                          ? 'rounded-tr-sm border-[#5A189A] bg-[#4B0082]'
+                                          : 'rounded-tl-sm border-[#383842] bg-[#111118]'
+                                      }`}
+                                    >
+                                      {/* Quoted Reply Preview (click jumps & highlights original message) */}
+                                      {msg.reply_to && (
+                                        <button
+                                          type="button"
+                                          onClick={() => jumpToMessage(msg.reply_to.id)}
+                                          className={`mb-2 block w-full rounded-lg border-l-2 px-2.5 py-1.5 text-left text-[11px] transition-colors ${
+                                            isMe
+                                              ? 'border-[#c4b5fd] bg-black/30 hover:bg-black/45'
+                                              : 'border-[#7c3aed] bg-[#050507] hover:bg-[#1a1a24]'
+                                          }`}
+                                          title="Jump to original message"
+                                        >
+                                          <p className="font-semibold text-[#c4b5fd]">
+                                            {Number(msg.reply_to.sender_id) === Number(user?.id)
+                                              ? 'You'
+                                              : msg.reply_to.sender_name || 'Member'}
+                                          </p>
+                                          <p className="line-clamp-2 text-[10px] text-white/75">
+                                            {msg.reply_to.message}
+                                          </p>
+                                        </button>
+                                      )}
+
+                                      <p className="whitespace-pre-wrap break-words">{msg.message}</p>
+
+                                      {/* Timestamp + Delivery / Read Receipt */}
+                                      {isMe && (
+                                        <div className="mt-1 flex items-center justify-end gap-1 text-[9px] text-white/70">
+                                          {deliveryState === 'read' ? (
+                                            <span
+                                              className="inline-flex items-center gap-0.5 text-sky-300"
+                                              title="Read"
+                                            >
+                                              <CheckCheck className="h-3 w-3" />
+                                            </span>
+                                          ) : deliveryState === 'delivered' ? (
+                                            <span title="Delivered">
+                                              <CheckCheck className="h-3 w-3 text-white/70" />
+                                            </span>
+                                          ) : (
+                                            <span title="Sent">
+                                              <Check className="h-3 w-3 text-white/60" />
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+
+                                    {/* Quick Reply & React Actions */}
+                                    <div
+                                      className={`flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 ${
+                                        isPickerOpen ? 'sm:opacity-100' : ''
+                                      }`}
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setReactionPickerMsgId(isPickerOpen ? null : msg.id);
+                                        }}
+                                        aria-label="React to message"
+                                        title="React"
+                                        className="rounded-lg p-1 text-[#A1A1AA] transition-colors hover:bg-[#1a1a24] hover:text-white"
+                                      >
+                                        <SmilePlus className="h-3.5 w-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setReplyingTo(msg);
+                                          chatInputRef.current?.focus();
+                                        }}
+                                        aria-label="Reply to message"
+                                        title="Reply"
+                                        className="rounded-lg p-1 text-[#A1A1AA] transition-colors hover:bg-[#1a1a24] hover:text-white"
+                                      >
+                                        <CornerUpLeft className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+
+                                    {/* Floating Emoji Reaction Picker */}
+                                    {isPickerOpen && (
+                                      <div
+                                        onClick={(e) => e.stopPropagation()}
+                                        className={`animate-scale-pop absolute bottom-full z-20 mb-1.5 flex items-center gap-1 rounded-full border border-[#5A189A] bg-[#0B0B10] px-2 py-1 shadow-xl ${
+                                          isMe ? 'right-0' : 'left-0'
+                                        }`}
+                                      >
+                                        {REACTION_EMOJIS.map((emoji) => {
+                                          const myReacted = reactions.some(
+                                            (r) =>
+                                              r.emoji === emoji &&
+                                              r.users?.some((u) => Number(u.id) === Number(user?.id))
+                                          );
+                                          return (
+                                            <button
+                                              key={emoji}
+                                              type="button"
+                                              onClick={() => handleToggleReaction(msg.id, emoji)}
+                                              className={`flex h-7 w-7 items-center justify-center rounded-full text-sm transition-transform hover:scale-125 ${
+                                                myReacted ? 'bg-[#4B0082]' : 'hover:bg-[#1a1a24]'
+                                              }`}
+                                              title={`React with ${emoji}`}
+                                            >
+                                              {emoji}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {/* Displayed Reactions Below Message */}
+                                  {reactions.length > 0 && (
+                                    <div
+                                      className={`mt-1 flex flex-wrap gap-1 ${
+                                        isMe ? 'justify-end' : 'justify-start'
+                                      }`}
+                                    >
+                                      {reactions.map((r) => {
+                                        const iReacted = r.users?.some(
+                                          (u) => Number(u.id) === Number(user?.id)
+                                        );
+                                        const tooltip = (r.users || [])
+                                          .map((u) =>
+                                            Number(u.id) === Number(user?.id) ? 'You' : u.name
+                                          )
+                                          .join(', ');
+                                        return (
+                                          <button
+                                            key={r.emoji}
+                                            type="button"
+                                            title={tooltip}
+                                            onClick={() => handleToggleReaction(msg.id, r.emoji)}
+                                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                                              iReacted
+                                                ? 'border-[#7c3aed] bg-[#2e1065] text-white'
+                                                : 'border-[#383842] bg-[#111118] text-[#A1A1AA] hover:border-[#5A189A] hover:text-white'
+                                            }`}
+                                          >
+                                            <span>{r.emoji}</span>
+                                            <span className="font-mono text-[10px]">{r.count}</span>
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
-                            </div>
-                          );
-                        })
+                            );
+                          })
+                        )}
+                        <div ref={chatEndRef} />
+                      </div>
+
+                      {/* Floating "New Messages" Indicator Pill */}
+                      {newMessagesBelow > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => scrollChatToBottom(true)}
+                          className="animate-scale-pop absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#7c3aed] bg-[#4B0082] px-3.5 py-1.5 text-xs font-bold text-white shadow-lg transition-colors hover:bg-[#5A189A]"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                          <span>
+                            {newMessagesBelow} New Message{newMessagesBelow > 1 ? 's' : ''}
+                          </span>
+                        </button>
                       )}
-                      <div ref={chatEndRef} />
                     </div>
 
-                    {/* Chat Error Banner */}
+                    {/* Chat Error Banner with Retry */}
                     {chatError && (
                       <div
                         role="alert"
                         className="flex items-center justify-between gap-2 border-t border-red-500/45 bg-[#1c090c] px-3 py-2 text-[11px] text-red-200"
                       >
-                        <span className="flex items-center gap-1.5">
-                          <AssetSvgIcon name="info" className="h-3.5 w-3.5 text-red-400" />
-                          <span>{chatError}</span>
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <AssetSvgIcon name="info" className="h-3.5 w-3.5 shrink-0 text-red-400" />
+                          <span className="truncate">{chatError}</span>
                         </span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {failedMessage && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                sendChatText(failedMessage.text, {
+                                  clearInput: true,
+                                  replyToId: failedMessage.replyToId,
+                                })
+                              }
+                              className="rounded-md border border-red-400/50 bg-red-900/50 px-2 py-0.5 font-semibold text-white hover:bg-red-800/70"
+                            >
+                              Retry
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setChatError('');
+                              setFailedMessage(null);
+                            }}
+                            aria-label="Dismiss chat error"
+                            className="rounded p-0.5 text-red-300 transition-colors hover:bg-white/10 hover:text-[#FFFFFF]"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Reply Preview Bar above Input */}
+                    {replyingTo && (
+                      <div className="flex items-center justify-between gap-2 border-t border-[#5A189A]/60 bg-[#140a24] px-3 py-2">
+                        <div className="min-w-0 border-l-2 border-[#A78BFA] pl-2.5">
+                          <p className="text-[10px] font-bold text-[#c4b5fd]">
+                            Replying to{' '}
+                            {Number(replyingTo.sender_id) === Number(user?.id)
+                              ? 'yourself'
+                              : replyingTo.sender_name || 'Member'}
+                          </p>
+                          <p className="truncate text-[11px] text-white/80">{replyingTo.message}</p>
+                        </div>
                         <button
                           type="button"
-                          onClick={() => setChatError('')}
-                          aria-label="Dismiss chat error"
-                          className="rounded p-0.5 text-red-300 transition-colors hover:bg-white/10 hover:text-[#FFFFFF]"
+                          onClick={() => setReplyingTo(null)}
+                          aria-label="Cancel reply"
+                          className="rounded-md p-1 text-[#A1A1AA] hover:bg-white/10 hover:text-white"
                         >
-                          <X className="h-3 w-3" />
+                          <X className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     )}
@@ -2803,15 +3303,15 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     {/* Quick Emoji Reactions */}
                     <div className="flex items-center justify-between gap-2 border-t border-[#383842] bg-[#050507] px-3 pt-2.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {['🔥', '😂', '😱', '❤️', '👏', '🍿'].map((emoji) => (
+                        {REACTION_EMOJIS.map((emoji) => (
                           <button
                             key={emoji}
                             type="button"
                             disabled={sendingChat || !socketConnected}
                             onClick={() => sendChatText(emoji)}
-                            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[#383842] bg-[#111118] px-2 py-1 text-sm transition-colors hover:border-[#5A189A] hover:bg-[#4B0082] disabled:cursor-not-allowed disabled:opacity-45"
-                            title={`Send ${emoji} reaction`}
-                            aria-label={`Send ${emoji} reaction`}
+                            className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-[#383842] bg-[#111118] px-2 py-1 text-sm transition-colors hover:border-[#5A189A] hover:bg-[#4B0082] disabled:cursor-not-allowed disabled:opacity-45"
+                            title={`Send ${emoji}`}
+                            aria-label={`Send ${emoji}`}
                           >
                             {emoji}
                           </button>
@@ -2830,12 +3330,17 @@ export default function RoomPage({ getFallbackBackRoute }) {
                       className="flex items-center gap-2 bg-[#050507] p-3 pt-2"
                     >
                       <input
+                        ref={chatInputRef}
                         type="text"
                         value={chatInput}
                         disabled={!socketConnected}
                         onChange={(e) => setChatInput(e.target.value)}
                         placeholder={
-                          socketConnected ? 'Message the squad...' : 'Reconnecting to chat...'
+                          socketConnected
+                            ? replyingTo
+                              ? 'Type your reply...'
+                              : 'Message the squad...'
+                            : 'Reconnecting to chat...'
                         }
                         maxLength={2000}
                         aria-label="Chat message"
@@ -2920,11 +3425,11 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                   )}
                                   {rel?.status === 'accepted' && (
                                     <span
-                                      title="Squad Buddy"
+                                      title="Friends"
                                       className="inline-flex items-center gap-0.5 rounded-md border border-emerald-500/40 bg-[#071f17] px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300"
                                     >
                                       <UserCheck className="h-2.5 w-2.5" />
-                                      Squad
+                                      Friends
                                     </span>
                                   )}
                                 </div>
@@ -2933,7 +3438,9 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                     isMemberOnline ? 'text-emerald-300' : 'text-[#71717A]'
                                   }`}
                                 >
-                                  {isMemberOnline ? 'Online in room' : 'Offline'}
+                                  {isMemberOnline
+                                    ? 'Online in room'
+                                    : formatLastSeen(m.last_seen_at, false)}
                                 </p>
                               </div>
                             </div>
@@ -2986,13 +3493,19 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                   className="inline-flex items-center gap-1 rounded-lg border border-[#383842] bg-[#111118] px-2 py-1.5 text-[11px] font-medium text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:opacity-50"
                                 >
                                   <AssetSvgIcon name="addfriend" className="h-3.5 w-3.5 text-[#A78BFA]" />
-                                  <span className="hidden sm:inline">Add</span>
+                                  <span className="hidden sm:inline">Add Buddy</span>
                                 </button>
                               )}
                               {!isMe && rel?.status === 'pending_outgoing' && (
-                                <span className="rounded-lg border border-[#383842] bg-[#111118] px-2 py-1 text-[10px] text-[#A1A1AA]">
-                                  Requested
-                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleMemberBuddyAction(m.user_id, rel)}
+                                  disabled={buddyBusy}
+                                  title="Click to cancel sent request"
+                                  className="rounded-lg border border-[#383842] bg-[#111118] px-2 py-1 text-[10px] text-[#A1A1AA] transition-colors hover:border-red-500/40 hover:text-red-200 disabled:opacity-50"
+                                >
+                                  Request Sent
+                                </button>
                               )}
                               {!isMe && rel?.status === 'pending_incoming' && (
                                 <button
@@ -3001,7 +3514,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                   disabled={buddyBusy}
                                   className="rounded-lg bg-[#4B0082] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:opacity-50"
                                 >
-                                  Accept Buddy
+                                  Accept Request
                                 </button>
                               )}
 
