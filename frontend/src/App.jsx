@@ -1,9 +1,12 @@
+import { useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { BuddyProvider } from './context/BuddyContext';
+import { CallProvider } from './context/CallContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import BuddyToastOverlay from './components/BuddyToastOverlay';
+import CallOverlay from './components/CallOverlay';
 import ProtectedRoute from './components/ProtectedRoute';
 import LandingPage from './pages/LandingPage';
 import RegisterPage from './pages/RegisterPage';
@@ -19,22 +22,37 @@ import ProfilePage from './pages/ProfilePage';
 function AppShell() {
   const location = useLocation();
   const isTheaterRoom = location.pathname.startsWith('/room/');
+  const currentPathRef = useRef(location.pathname + location.search);
+  const lastNonRoomPathRef = useRef(
+    location.pathname.startsWith('/room/') ||
+      location.pathname === '/login' ||
+      location.pathname === '/register' ||
+      location.pathname.startsWith('/join/')
+      ? null
+      : location.pathname + location.search
+  );
+
+  useEffect(() => {
+    const nextPath = location.pathname + location.search;
+    const prevPath = currentPathRef.current;
+    if (prevPath !== nextPath) {
+      if (
+        !prevPath.startsWith('/room/') &&
+        prevPath !== '/login' &&
+        prevPath !== '/register' &&
+        !prevPath.startsWith('/join/')
+      ) {
+        lastNonRoomPathRef.current = prevPath;
+      }
+      currentPathRef.current = nextPath;
+    }
+  }, [location.pathname, location.search]);
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-[#02040a] text-slate-100">
-      {/* Global Electric-Blue Atmospheric Energy Canvas */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-      >
-        <div className="absolute -left-40 top-0 h-[540px] w-[540px] rounded-full bg-blue-600/14 blur-[140px]" />
-        <div className="absolute -right-40 top-1/4 h-[520px] w-[520px] rounded-full bg-cyan-500/12 blur-[140px]" />
-        <div className="absolute bottom-0 left-1/3 h-[440px] w-[440px] rounded-full bg-indigo-600/12 blur-[140px]" />
-        <div className="cyber-grid absolute inset-0 opacity-40" />
-      </div>
-
+    <div className="relative flex min-h-screen flex-col bg-black text-white">
       <Navbar />
       <BuddyToastOverlay />
+      <CallOverlay />
 
       <main className="flex-1">
         <Routes>
@@ -63,7 +81,7 @@ function AppShell() {
             path="/room/:roomId"
             element={
               <ProtectedRoute>
-                <RoomPage />
+                <RoomPage getFallbackBackRoute={() => lastNonRoomPathRef.current} />
               </ProtectedRoute>
             }
           />
@@ -106,7 +124,9 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <BuddyProvider>
-          <AppShell />
+          <CallProvider>
+            <AppShell />
+          </CallProvider>
         </BuddyProvider>
       </BrowserRouter>
     </AuthProvider>

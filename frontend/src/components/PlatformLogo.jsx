@@ -36,7 +36,7 @@ export default function PlatformLogo({ platformId, compact = false }) {
             />
           </svg>
           <span className={`font-display font-bold tracking-tight text-white ${compact ? 'text-xs' : 'text-sm'}`}>
-            Jio<span className="bg-gradient-to-r from-sky-300 via-fuchsia-300 to-pink-400 bg-clip-text text-transparent">Hotstar</span>
+            Jio<span className="text-violet-300">Hotstar</span>
           </span>
         </div>
       );
@@ -73,7 +73,7 @@ export default function PlatformLogo({ platformId, compact = false }) {
             <path d="M22 10v8M18 14h8" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
           </svg>
           <span className={`font-display font-bold tracking-tight text-white ${compact ? 'text-xs' : 'text-sm'}`}>
-            Disney<span className="text-cyan-300">+</span>
+            Disney<span className="text-violet-300">+</span>
           </span>
         </div>
       );
@@ -93,7 +93,7 @@ export default function PlatformLogo({ platformId, compact = false }) {
             <polygon points="12,9 24,16 12,23" fill="#FFFFFF" />
           </svg>
           <span className={`font-display font-bold tracking-tight text-white ${compact ? 'text-xs' : 'text-sm'}`}>
-            Sony<span className="text-orange-400">LIV</span>
+            Sony<span className="text-white/75">LIV</span>
           </span>
         </div>
       );
@@ -104,11 +104,11 @@ export default function PlatformLogo({ platformId, compact = false }) {
           <svg viewBox="0 0 32 32" className={compact ? 'h-6 w-6' : 'h-8 w-8'} aria-hidden="true">
             <defs>
               <linearGradient id={`zee5-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#8230C6" />
-                <stop offset="100%" stopColor="#06B6D4" />
+                <stop offset="0%" stopColor="#6d28d9" />
+                <stop offset="100%" stopColor="#a78bfa" />
               </linearGradient>
             </defs>
-            <circle cx="16" cy="16" r="14" fill="#0B0618" stroke={`url(#zee5-${uid})`} strokeWidth="2.5" />
+            <circle cx="16" cy="16" r="14" fill="#000000" stroke={`url(#zee5-${uid})`} strokeWidth="2.5" />
             <text
               x="16"
               y="21"
@@ -122,7 +122,7 @@ export default function PlatformLogo({ platformId, compact = false }) {
             </text>
           </svg>
           <span className={`font-display font-extrabold tracking-wide text-white ${compact ? 'text-xs' : 'text-sm'}`}>
-            ZEE<span className="text-purple-400">5</span>
+            ZEE<span className="text-violet-400">5</span>
           </span>
         </div>
       );

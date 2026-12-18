@@ -1,243 +1,937 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  History,
-  Play,
-  Trash2,
   CheckCircle2,
-  Clock,
-  AlertTriangle,
-  Film,
+  MoreHorizontal,
+  RotateCcw,
+  Trash2,
+  X,
 } from 'lucide-react';
+import AssetSvgIcon from '../components/AssetSvgIcon';
 import api from '../services/api';
-import {
-  formatDateTime,
-  formatDuration,
-  getRetentionLabel,
-} from '../utils/format';
-import { CINEMA_IMAGES } from '../assets/images';
+import { formatDateTime, formatDuration, getRetentionLabel } from '../utils/format';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HEX_HASH_REGEX = /^[0-9a-f]{24,}$/i;
+const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|mkv|m4v|ogv)$/i;
+
+function stripVideoExtension(name) {
+  return String(name || '').trim().replace(VIDEO_EXT_REGEX, '');
+}
+
+function getReadableVideoTitle(item) {
+  const rawTitle = String(item?.video_title || '').trim();
+  const rawFilename = String(item?.original_filename || '').trim();
+
+  const titleStem = stripVideoExtension(rawTitle);
+  const fileStem = stripVideoExtension(rawFilename);
+
+  const isMachineId = (val) => !val || UUID_REGEX.test(val) || HEX_HASH_REGEX.test(val);
+
+  if (titleStem && !isMachineId(titleStem)) {
+    return titleStem.includes('_') && !titleStem.includes(' ')
+      ? titleStem.replace(/_+/g, ' ').trim()
+      : titleStem;
+  }
+
+  if (fileStem && !isMachineId(fileStem)) {
+    return fileStem.includes('_') && !fileStem.includes(' ')
+      ? fileStem.replace(/_+/g, ' ').trim()
+      : fileStem;
+  }
+
+  const fallbackRoom = String(item?.room_title || '').trim();
+  return fallbackRoom ? `${fallbackRoom} — Watch Recording` : 'Recorded Watch Video';
+}
+
+function getFileAvailabilityMeta(item) {
+  if (item?.is_available && item?.can_watch_again) {
+    const detail =
+      item.room_status === 'active'
+        ? 'Room Active'
+        : getRetentionLabel(item.retention_expires_at);
+    const expiringSoon =
+      item.room_status !== 'active' &&
+      item.retention_expires_at &&
+      new Date(item.retention_expires_at).getTime() - Date.now() <= 24 * 60 * 60 * 1000;
+
+    return {
+      key: 'available',
+      label: 'Available',
+      detail,
+      expiringSoon,
+    };
+  }
+
+  if (item?.video_status === 'deleted' || item?.deleted_at) {
+    return {
+      key: 'deleted',
+      label: 'Deleted',
+      detail: 'File removed after retention window',
+      expiringSoon: false,
+    };
+  }
+
+  if (
+    item?.room_status !== 'active' &&
+    item?.retention_expires_at &&
+    new Date(item.retention_expires_at).getTime() <= Date.now()
+  ) {
+    return {
+      key: 'expired',
+      label: 'Expired',
+      detail: '7-day retention expired',
+      expiringSoon: false,
+    };
+  }
+
+  return {
+    key: 'unavailable',
+    label: 'Unavailable',
+    detail: 'Original file unavailable',
+    expiringSoon: false,
+  };
+}
+
+function HistoryConfirmModal({
+  open,
+  title,
+  description,
+  itemSubtitle = '',
+  confirmLabel,
+  submittingLabel,
+  submitting,
+  onCancel,
+  onConfirm,
+}) {
+  const cancelBtnRef = useRef(null);
+  const confirmBtnRef = useRef(null);
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const frameId = requestAnimationFrame(() => cancelBtnRef.current?.focus());
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !submitting) {
+        e.preventDefault();
+        onCancelRef.current();
+      } else if (e.key === 'Tab') {
+        const focusable = [cancelBtnRef.current, confirmBtnRef.current].filter(
+          (el) => el && !el.disabled
+        );
+        if (!focusable.length) return;
+        const idx = focusable.indexOf(document.activeElement);
+        e.preventDefault();
+        if (e.shiftKey) {
+          focusable[idx <= 0 ? focusable.length - 1 : idx - 1]?.focus();
+        } else {
+          focusable[idx >= focusable.length - 1 ? 0 : idx + 1]?.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      cancelAnimationFrame(frameId);
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open, submitting]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) onCancel();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="history-confirm-title"
+        aria-describedby="history-confirm-desc"
+        className="w-full max-w-sm rounded-2xl border border-[#383842] bg-[#0B0B10] p-6 text-center"
+      >
+        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#383842] bg-[#111118] text-[#EF4444]">
+          <Trash2 className="h-4 w-4" />
+        </div>
+        <h2 id="history-confirm-title" className="font-display text-lg font-bold text-[#FFFFFF]">
+          {title}
+        </h2>
+        <p id="history-confirm-desc" className="mt-2 text-sm text-[#A1A1AA]">
+          {description}
+        </p>
+        {itemSubtitle && (
+          <p className="mt-2 truncate rounded-lg border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-medium text-[#FFFFFF]">
+            {itemSubtitle}
+          </p>
+        )}
+
+        <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-center">
+          <button
+            ref={cancelBtnRef}
+            type="button"
+            disabled={submitting}
+            onClick={onCancel}
+            className="w-full rounded-xl border border-[#383842] bg-transparent px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#111118] disabled:opacity-50 sm:w-auto sm:min-w-[110px]"
+          >
+            Cancel
+          </button>
+          <button
+            ref={confirmBtnRef}
+            type="button"
+            disabled={submitting}
+            onClick={onConfirm}
+            className="w-full rounded-xl border border-[#EF4444]/60 bg-[#991b1b] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#b91c1c] disabled:opacity-50 sm:w-auto sm:min-w-[126px]"
+          >
+            {submitting ? submittingLabel : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function HistoryPage() {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [feedback, setFeedback] = useState({ type: '', text: '' });
+
+  // Search, Filter & Sort state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState('all'); // 'all' | 'in_progress' | 'completed' | 'replayable' | 'expired'
+  const [sortOrder, setSortOrder] = useState('newest'); // 'newest' | 'oldest'
+
+  // Action menu & confirmation dialogs state
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const [itemToDelete, setItemToDelete] = useState(null);
+  const [deletingItem, setDeletingItem] = useState(false);
+  const [clearDialogOpen, setClearDialogOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
 
-  const loadHistory = async () => {
+  const showFeedback = useCallback((type, text) => {
+    setFeedback({ type, text });
+    setTimeout(() => {
+      setFeedback((prev) => (prev.text === text ? { type: '', text: '' } : prev));
+    }, 4500);
+  }, []);
+
+  const loadHistory = useCallback(async () => {
+    setLoadError('');
     try {
       const { data } = await api.get('/history');
       setHistory(data.history || []);
     } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to load watch history.';
+      setLoadError(msg);
       console.error('Failed to load watch history:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadHistory();
-  }, []);
+  }, [loadHistory]);
 
-  const handleRemoveItem = async (historyId) => {
+  // Close open item action menu on outside click or Escape
+  useEffect(() => {
+    if (openMenuId === null) return undefined;
+    const handlePointerDown = (e) => {
+      if (!e.target.closest('[data-history-menu]')) {
+        setOpenMenuId(null);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setOpenMenuId(null);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openMenuId]);
+
+  const handleConfirmDeleteItem = async () => {
+    if (!itemToDelete || deletingItem) return;
+    setDeletingItem(true);
     try {
-      await api.delete(`/history/${historyId}`);
-      setHistory((prev) => prev.filter((item) => item.id !== historyId));
+      await api.delete(`/history/${itemToDelete.id}`);
+      setHistory((prev) => prev.filter((item) => item.id !== itemToDelete.id));
+      showFeedback('success', 'Removed item from your personal watch history.');
+      setItemToDelete(null);
     } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to delete history item.';
+      showFeedback('error', msg);
       console.error('Delete history item failed:', err);
+    } finally {
+      setDeletingItem(false);
     }
   };
 
-  const handleClearAll = async () => {
-    if (!window.confirm('Clear your entire personal Watch History? This cannot be undone.')) {
-      return;
-    }
+  const handleConfirmClearAll = async () => {
+    if (clearing) return;
     setClearing(true);
     try {
       await api.delete('/history');
       setHistory([]);
+      setClearDialogOpen(false);
+      showFeedback('success', 'Your personal watch history has been cleared.');
     } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to clear watch history.';
+      showFeedback('error', msg);
       console.error('Clear history failed:', err);
     } finally {
       setClearing(false);
     }
   };
 
-  const completedCount = history.filter((item) => item.is_completed).length;
-  const replayableCount = history.filter((item) => item.can_watch_again).length;
+  // Real backend-derived stats
+  const totalWatched = history.length;
+  const completedCount = useMemo(
+    () => history.filter((item) => Boolean(item.is_completed)).length,
+    [history]
+  );
+  const replayableCount = useMemo(
+    () => history.filter((item) => Boolean(item.can_watch_again)).length,
+    [history]
+  );
+
+  // Client-side search across real available metadata
+  const searchMatched = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return history;
+    return history.filter((item) => {
+      const readable = getReadableVideoTitle(item).toLowerCase();
+      const rawTitle = String(item.video_title || '').toLowerCase();
+      const rawFile = String(item.original_filename || '').toLowerCase();
+      const roomName = String(item.room_title || '').toLowerCase();
+      return (
+        readable.includes(q) ||
+        rawTitle.includes(q) ||
+        rawFile.includes(q) ||
+        roomName.includes(q)
+      );
+    });
+  }, [history, searchQuery]);
+
+  // Tab counts scoped to current search
+  const tabCounts = useMemo(
+    () => ({
+      all: searchMatched.length,
+      in_progress: searchMatched.filter((i) => !i.is_completed).length,
+      completed: searchMatched.filter((i) => Boolean(i.is_completed)).length,
+      replayable: searchMatched.filter((i) => Boolean(i.can_watch_again)).length,
+      expired: searchMatched.filter((i) => !i.is_available).length,
+    }),
+    [searchMatched]
+  );
+
+  const displayedHistory = useMemo(() => {
+    const filtered = searchMatched.filter((item) => {
+      if (activeTab === 'in_progress') return !item.is_completed;
+      if (activeTab === 'completed') return Boolean(item.is_completed);
+      if (activeTab === 'replayable') return Boolean(item.can_watch_again);
+      if (activeTab === 'expired') return !item.is_available;
+      return true;
+    });
+
+    return [...filtered].sort((a, b) => {
+      const tA = new Date(a.last_watched_at || 0).getTime();
+      const tB = new Date(b.last_watched_at || 0).getTime();
+      return sortOrder === 'oldest' ? tA - tB : tB - tA;
+    });
+  }, [searchMatched, activeTab, sortOrder]);
+
+  const filterTabs = [
+    { id: 'all', label: 'All', count: tabCounts.all },
+    { id: 'in_progress', label: 'In Progress', count: tabCounts.in_progress },
+    { id: 'completed', label: 'Completed', count: tabCounts.completed },
+    { id: 'replayable', label: 'Replayable', count: tabCounts.replayable },
+    { id: 'expired', label: 'Expired', count: tabCounts.expired },
+  ];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      {/* Header Banner */}
-      <div className="glass-panel animate-fade-up relative mb-8 overflow-hidden rounded-3xl p-6 sm:p-8">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center opacity-40"
-          style={{ backgroundImage: `url(${CINEMA_IMAGES.electricLightning})` }}
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#02050f]/94 via-[#030b20]/84 to-[#02050f]/70"
-        />
+    <div className="min-h-full overflow-x-clip bg-[#050507] text-[#FFFFFF]">
+      <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6">
+        {/* PHASE 3 — Replay Vault Header Redesign */}
+        <header className="mb-7 rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-7">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#111118] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#A78BFA]">
+                <AssetSvgIcon name="watchhistory" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                Personal Archive
+              </div>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-[#FFFFFF] sm:text-3xl">
+                The <span className="text-[#A78BFA]">Replay Vault</span>
+              </h1>
+              <p className="mt-1.5 max-w-2xl text-sm text-[#A1A1AA]">
+                Your personal watch history, all in one place. Continue where you left off or
+                revisit your completed sessions.
+              </p>
+              <p className="mt-1.5 text-xs text-[#71717A]">
+                Videos remain streamable for 7 days after a room closes. Your personal history logs
+                stay saved even after video files expire.
+              </p>
+            </div>
 
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="font-display flex items-center gap-2.5 text-2xl font-bold text-white sm:text-3xl">
-              <History className="h-7 w-7 text-cyan-400" />
-              The{' '}
-              <span className="bg-gradient-to-r from-sky-300 to-blue-400 bg-clip-text text-transparent">
-                Replay Vault
-              </span>
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
-              Videos stay streamable for 7 days after a room closes or expires. Your personal
-              history logs stay saved even after video files expire.
-            </p>
             {history.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs">
-                <span className="rounded-full border border-cyan-400/25 bg-[#030c22]/80 px-3 py-1 text-slate-200">
-                  {history.length} Watched
-                </span>
-                <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-emerald-300">
-                  {completedCount} Completed
-                </span>
-                <span className="rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 text-cyan-200">
-                  {replayableCount} Replayable
-                </span>
+              <button
+                type="button"
+                onClick={() => setClearDialogOpen(true)}
+                disabled={clearing}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-[#EF4444]/40 bg-[#111118] px-4 py-2.5 text-xs font-semibold text-red-200 transition-colors hover:border-[#EF4444]/70 hover:bg-[#1c090c] disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5 text-[#EF4444]" />
+                Clear All History
+              </button>
+            )}
+          </div>
+
+          {/* Three Compact Statistic Cards */}
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="flex items-center justify-between rounded-xl border border-[#383842] bg-[#111118] px-4 py-3.5">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                  Total Watched
+                </p>
+                <p className="font-display mt-1 text-2xl font-bold text-[#FFFFFF]">
+                  {loading ? '—' : totalWatched}
+                </p>
+              </div>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#383842] bg-[#050507] text-[#A1A1AA]">
+                <AssetSvgIcon name="movie" className="h-4 w-4 text-[#A1A1AA]" />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-[#383842] bg-[#111118] px-4 py-3.5">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                  Completed
+                </p>
+                <p className="font-display mt-1 text-2xl font-bold text-[#22C55E]">
+                  {loading ? '—' : completedCount}
+                </p>
+              </div>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#22C55E]/30 bg-[#071f17] text-[#22C55E]">
+                <CheckCircle2 className="h-4 w-4" />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-[#383842] bg-[#111118] px-4 py-3.5">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                  Replayable
+                </p>
+                <p className="font-display mt-1 text-2xl font-bold text-[#A78BFA]">
+                  {loading ? '—' : replayableCount}
+                </p>
+              </div>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#4B0082] bg-[#050507] text-[#A78BFA]">
+                <AssetSvgIcon name="play" className="h-4 w-4 text-[#A78BFA]" />
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Inline Feedback / Load Error */}
+        {feedback.text && (
+          <div
+            role="status"
+            className={`mb-6 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+              feedback.type === 'error'
+                ? 'border-[#EF4444]/45 bg-[#1c090c] text-red-200'
+                : 'border-[#383842] bg-[#111118] text-[#FFFFFF]'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              {feedback.type === 'error' ? (
+                <AssetSvgIcon name="info" className="h-4 w-4 text-[#EF4444]" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22C55E]" />
+              )}
+              <span>{feedback.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFeedback({ type: '', text: '' })}
+              aria-label="Dismiss notification"
+              className="rounded-lg p-1 text-[#A1A1AA] hover:bg-white/10 hover:text-[#FFFFFF]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        {loadError && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EF4444]/45 bg-[#1c090c] px-4 py-3 text-sm text-red-200">
+            <div className="flex items-center gap-2">
+              <AssetSvgIcon name="info" className="h-4 w-4 text-[#EF4444]" />
+              <span>{loadError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={loadHistory}
+              className="rounded-lg border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#4B0082]"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* PHASE 4 — Watch History Section Controls */}
+        <section>
+          <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <h2 className="font-display text-lg font-bold text-[#FFFFFF] sm:text-xl">
+                Your Viewing History
+              </h2>
+              <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                All your recently watched videos and watch-party sessions.
+              </p>
+            </div>
+
+            {history.length > 0 && (
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                <div className="relative w-full sm:w-64 md:w-72">
+                  <AssetSvgIcon
+                    name="search"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]"
+                  />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search videos or room names..."
+                    aria-label="Search videos or room names"
+                    className="w-full rounded-xl border border-[#383842] bg-[#0B0B10] py-2 pl-10 pr-8 text-xs text-[#FFFFFF] placeholder:text-[#71717A] transition-colors focus:border-[#A78BFA] focus:outline-none sm:text-sm"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-[#A1A1AA] hover:text-[#FFFFFF]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="relative flex items-center">
+                  <AssetSvgIcon
+                    name="filter"
+                    className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#A1A1AA]"
+                  />
+                  <select
+                    aria-label="Sort watch history"
+                    value={sortOrder}
+                    onChange={(e) => setSortOrder(e.target.value)}
+                    className="w-full rounded-xl border border-[#383842] bg-[#0B0B10] py-2 pl-8 pr-4 text-xs font-medium text-[#FFFFFF] focus:border-[#A78BFA] focus:outline-none sm:w-auto sm:text-sm"
+                  >
+                    <option value="newest">Recently Watched</option>
+                    <option value="oldest">Oldest First</option>
+                  </select>
+                </div>
               </div>
             )}
           </div>
 
+          {/* Horizontal Filter Tabs */}
           {history.length > 0 && (
-            <button
-              onClick={handleClearAll}
-              disabled={clearing}
-              className="inline-flex items-center gap-2 rounded-xl border border-red-500/35 bg-red-950/40 px-4 py-2.5 text-xs font-semibold text-red-200 transition hover:bg-red-900/50 disabled:opacity-60"
-            >
-              <Trash2 className="h-4 w-4" />
-              {clearing ? 'Clearing...' : 'Clear All History'}
-            </button>
+            <div className="mb-5 overflow-x-auto pb-1">
+              <div
+                role="tablist"
+                aria-label="Filter watch history"
+                className="inline-flex min-w-max items-center gap-2"
+              >
+                {filterTabs.map((tab) => {
+                  const selected = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                        selected
+                          ? 'border-[#4B0082] bg-[#4B0082] text-[#FFFFFF]'
+                          : 'border-[#383842] bg-[#0B0B10] text-[#A1A1AA] hover:border-[#5A189A] hover:text-[#FFFFFF]'
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none ${
+                          selected ? 'bg-black/35 text-[#FFFFFF]' : 'bg-[#111118] text-[#A1A1AA]'
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
-        </div>
+
+          {/* PHASE 9 & PHASE 5 — Loading, Empty, No Search Results & History Cards */}
+          {loading ? (
+            <div className="space-y-4">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="flex flex-col gap-4 rounded-2xl border border-[#383842] bg-[#0B0B10] p-4 sm:flex-row sm:items-center sm:p-5"
+                >
+                  <div className="aspect-video w-full animate-pulse rounded-xl bg-[#111118] sm:w-44 sm:shrink-0" />
+                  <div className="flex-1 space-y-2.5">
+                    <div className="h-5 w-2/3 animate-pulse rounded-lg bg-[#111118]" />
+                    <div className="h-3.5 w-1/2 animate-pulse rounded-lg bg-[#111118]" />
+                    <div className="h-2 w-full max-w-md animate-pulse rounded-full bg-[#111118]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : history.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#383842] bg-[#0B0B10] px-6 py-14 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+                <AssetSvgIcon name="movie" className="h-6 w-6 text-[#A78BFA]" />
+              </div>
+              <h3 className="font-display mt-4 text-lg font-bold text-[#FFFFFF]">
+                Your watch history is empty
+              </h3>
+              <p className="mx-auto mt-1.5 max-w-sm text-sm text-[#A1A1AA]">
+                Start a watch party with your friends. Your viewing sessions will appear here.
+              </p>
+              <Link
+                to="/dashboard"
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#4B0082] px-5 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+              >
+                Go to Dashboard
+              </Link>
+            </div>
+          ) : displayedHistory.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#383842] bg-[#0B0B10] px-6 py-12 text-center">
+              <AssetSvgIcon name="search" className="mx-auto block h-9 w-9 text-[#71717A]" />
+              <h3 className="font-display mt-3 text-base font-bold text-[#FFFFFF]">
+                No matching videos found
+              </h3>
+              <p className="mt-1 text-xs text-[#A1A1AA]">
+                Try searching with a different video title or room name.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="rounded-xl bg-[#4B0082] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                  >
+                    Clear Search
+                  </button>
+                )}
+                {activeTab !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('all')}
+                    className="rounded-xl border border-[#383842] bg-[#111118] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A]"
+                  >
+                    Show All History
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {displayedHistory.map((item) => {
+                const dur = Number(item.duration_seconds || 0);
+                const pos = Number(item.last_position_seconds || 0);
+                const pct = item.is_completed
+                  ? 100
+                  : dur > 0
+                  ? Math.min(100, Math.round((pos / dur) * 100))
+                  : 0;
+
+                const displayTitle = getReadableVideoTitle(item);
+                const rawTooltipTitle = String(
+                  item.video_title || item.original_filename || displayTitle
+                );
+                const availability = getFileAvailabilityMeta(item);
+                const canPlay = Boolean(item.can_watch_again);
+                const isResume = !item.is_completed;
+                const watchHref = `/watch/${item.video_id}${isResume && pos > 0 ? '?resume=1' : ''}`;
+                const canViewRoom = Boolean(
+                  item.last_room_id &&
+                    item.room_status === 'active' &&
+                    item.membership_status !== 'removed'
+                );
+                const isMenuOpen = openMenuId === item.id;
+
+                return (
+                  <article
+                    key={item.id}
+                    className="flex flex-col gap-4 rounded-2xl border border-[#383842] bg-[#0B0B10] p-4 transition-colors hover:border-[#5A189A] sm:p-5 lg:flex-row lg:items-center lg:justify-between"
+                  >
+                    {/* LEFT: 16:9 Fallback Video Thumbnail */}
+                    <div className="relative flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#383842] bg-[#111118] sm:w-48 lg:w-44">
+                      <div className="flex flex-col items-center gap-1.5 text-center">
+                        {canPlay ? (
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#383842] bg-[#050507] text-[#A78BFA]">
+                            <AssetSvgIcon name="play" className="ml-0.5 h-4 w-4 text-[#A78BFA]" />
+                          </div>
+                        ) : (
+                          <AssetSvgIcon name="movie" className="h-6 w-6 text-[#71717A]" />
+                        )}
+                      </div>
+
+                      {dur > 0 && (
+                        <span className="font-mono absolute bottom-2 right-2 rounded-md border border-[#383842] bg-[#050507] px-1.5 py-0.5 text-[10px] font-semibold text-[#FFFFFF]">
+                          {formatDuration(dur)}
+                        </span>
+                      )}
+
+                      {/* Bottom Progress Strip Inside Thumbnail */}
+                      <div className="absolute inset-x-0 bottom-0 h-1 bg-white/10">
+                        <div
+                          className={`h-full ${item.is_completed ? 'bg-[#22C55E]' : 'bg-[#4B0082]'}`}
+                          style={{ width: `${item.is_completed ? 100 : pct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* CENTER: Title, Separate Statuses & Playback Progress */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <h3
+                          title={rawTooltipTitle}
+                          className="font-display line-clamp-2 text-sm font-bold leading-snug text-[#FFFFFF] sm:text-base"
+                        >
+                          {displayTitle}
+                        </h3>
+                      </div>
+
+                      {/* Two Independent Status Badges: Playback Status + File Availability */}
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {item.is_completed ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#22C55E]/40 bg-[#071f17] px-2.5 py-0.5 text-[11px] font-semibold text-[#22C55E]">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Completed
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#4B0082] bg-[#111118] px-2.5 py-0.5 text-[11px] font-semibold text-[#A78BFA]">
+                            <AssetSvgIcon name="time" className="h-3 w-3 text-[#A78BFA]" />
+                            In Progress
+                          </span>
+                        )}
+
+                        {availability.key === 'available' ? (
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                              availability.expiringSoon
+                                ? 'border-[#F59E0B]/40 bg-[#291b06] text-[#F59E0B]'
+                                : 'border-[#383842] bg-[#111118] text-[#FFFFFF]'
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                availability.expiringSoon ? 'bg-[#F59E0B]' : 'bg-[#22C55E]'
+                              }`}
+                            />
+                            {availability.label} · {availability.detail}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#383842] bg-[#111118] px-2.5 py-0.5 text-[11px] font-medium text-[#71717A]">
+                            {availability.label}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Metadata Row */}
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#A1A1AA]">
+                        <span>
+                          Room:{' '}
+                          <span className="font-medium text-[#FFFFFF]">
+                            {item.room_title || 'Private Room'}
+                          </span>
+                        </span>
+                        <span className="text-[#383842]">•</span>
+                        <span>Last watched: {formatDateTime(item.last_watched_at)}</span>
+                      </div>
+
+                      {/* Playback Progress Details + Bar */}
+                      <div className="mt-3 max-w-lg">
+                        <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                          <span className="font-mono text-[#A1A1AA]">
+                            <span className="text-[#FFFFFF]">{formatDuration(pos)}</span>
+                            {dur > 0 ? ` / ${formatDuration(dur)}` : ''}
+                          </span>
+                          <span
+                            className={`font-mono font-semibold ${
+                              item.is_completed ? 'text-[#22C55E]' : 'text-[#A78BFA]'
+                            }`}
+                          >
+                            {item.is_completed ? '100%' : `${pct}%`}
+                          </span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-[#111118]">
+                          <div
+                            className={`h-full rounded-full ${
+                              item.is_completed ? 'bg-[#22C55E]' : 'bg-[#4B0082]'
+                            }`}
+                            style={{ width: `${item.is_completed ? 100 : pct || 3}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {!canPlay && (
+                        <p className="mt-2 text-[11px] text-[#71717A]">
+                          {availability.detail} — your viewing record stays saved.
+                        </p>
+                      )}
+                    </div>
+
+                    {/* RIGHT: Availability-Aware Actions & Compact Action Menu */}
+                    <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-[#383842] pt-3 lg:justify-end lg:border-t-0 lg:pt-0">
+                      {canPlay ? (
+                        <Link
+                          to={watchHref}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#4B0082] px-4 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] lg:flex-initial"
+                        >
+                          {isResume ? (
+                            <>
+                              <AssetSvgIcon name="play" className="h-3.5 w-3.5 text-[#FFFFFF]" />
+                              Resume
+                            </>
+                          ) : (
+                            <>
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              Replay
+                            </>
+                          )}
+                        </Link>
+                      ) : (
+                        <span className="inline-flex flex-1 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] px-3.5 py-2 text-xs font-medium text-[#71717A] lg:flex-initial">
+                          {availability.label}
+                        </span>
+                      )}
+
+                      <div className="relative" data-history-menu>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenMenuId((prev) => (prev === item.id ? null : item.id))
+                          }
+                          aria-haspopup="menu"
+                          aria-expanded={isMenuOpen}
+                          aria-label={`Actions for ${displayTitle}`}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] text-[#A1A1AA] transition-colors hover:text-[#FFFFFF]"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </button>
+
+                        {isMenuOpen && (
+                          <div
+                            role="menu"
+                            aria-label={`Options for ${displayTitle}`}
+                            className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-xl border border-[#383842] bg-[#111118] py-1"
+                          >
+                            {canPlay && (
+                              <Link
+                                to={watchHref}
+                                role="menuitem"
+                                onClick={() => setOpenMenuId(null)}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#4B0082]"
+                              >
+                                {isResume ? (
+                                  <>
+                                    <AssetSvgIcon name="play" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                                    <span>Resume Watching</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <RotateCcw className="h-3.5 w-3.5 text-[#A78BFA]" />
+                                    <span>Replay</span>
+                                  </>
+                                )}
+                              </Link>
+                            )}
+
+                            {canViewRoom && (
+                              <Link
+                                to={`/room/${item.last_room_id}`}
+                                role="menuitem"
+                                onClick={() => setOpenMenuId(null)}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#4B0082]"
+                              >
+                                <AssetSvgIcon name="sitenavigate" className="h-3.5 w-3.5 text-[#A1A1AA]" />
+                                <span>View Room Details</span>
+                              </Link>
+                            )}
+
+                            {(canPlay || canViewRoom) && (
+                              <div className="my-1 border-t border-[#383842]" />
+                            )}
+
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setItemToDelete({ id: item.id, displayTitle });
+                              }}
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-red-300 transition-colors hover:bg-[#1c090c]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5 text-[#EF4444]" />
+                              <span>Delete History</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
 
-      {loading ? (
-        <div className="space-y-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="glass-card h-28 animate-pulse rounded-2xl" />
-          ))}
-        </div>
-      ) : history.length === 0 ? (
-        <div className="glass-card rounded-3xl border-dashed border-cyan-400/25 p-12 text-center">
-          <Film className="mx-auto h-11 w-11 text-cyan-400/70" />
-          <h2 className="font-display mt-3 text-lg font-bold text-slate-100">
-            No Watch History Yet
-          </h2>
-          <p className="mt-1 text-sm text-slate-400">
-            Videos you watch inside CINOVA rooms will automatically lock in here.
-          </p>
-          <Link
-            to="/dashboard"
-            className="btn-electric-primary mt-6 inline-block rounded-xl px-6 py-2.5 text-sm font-bold text-white"
-          >
-            Explore Rooms
-          </Link>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {history.map((item) => {
-            const dur = Number(item.duration_seconds || 0);
-            const pos = Number(item.last_position_seconds || 0);
-            const pct = dur > 0 ? Math.min(100, Math.round((pos / dur) * 100)) : 0;
+      {/* Individual History Item Delete Confirmation */}
+      <HistoryConfirmModal
+        open={Boolean(itemToDelete)}
+        title="Delete Watch History?"
+        description="Are you sure you want to remove this item from your personal watch history?"
+        itemSubtitle={itemToDelete?.displayTitle || ''}
+        confirmLabel="Delete"
+        submittingLabel="Deleting..."
+        submitting={deletingItem}
+        onCancel={() => {
+          if (!deletingItem) setItemToDelete(null);
+        }}
+        onConfirm={handleConfirmDeleteItem}
+      />
 
-            return (
-              <div
-                key={item.id}
-                className="glass-card glass-card-hover flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-display truncate text-base font-bold text-white">
-                      {item.video_title}
-                    </h3>
-                    {item.is_completed ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Completed
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300 ring-1 ring-sky-400/35">
-                        <Clock className="h-3 w-3" />
-                        In Progress ({pct}%)
-                      </span>
-                    )}
-
-                    {item.is_available ? (
-                      <span className="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200 ring-1 ring-cyan-400/30">
-                        {item.room_status === 'active'
-                          ? 'Available (Room Active)'
-                          : getRetentionLabel(item.retention_expires_at)}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-400">
-                        <AlertTriangle className="h-3 w-3" />
-                        Unavailable (Expired)
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
-                    <span>
-                      Room: <span className="text-slate-200">{item.room_title || 'Private Room'}</span>
-                    </span>
-                    <span>Last watched: {formatDateTime(item.last_watched_at)}</span>
-                    <span className="font-mono text-cyan-200/80">
-                      Position: {formatDuration(pos)}
-                      {dur > 0 ? ` / ${formatDuration(dur)}` : ''}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 h-2 max-w-md overflow-hidden rounded-full bg-blue-950/70">
-                    <div
-                      className={`h-full rounded-full ${
-                        item.is_completed
-                          ? 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.7)]'
-                          : 'bg-gradient-to-r from-blue-500 to-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.75)]'
-                      }`}
-                      style={{ width: `${item.is_completed ? 100 : pct || 4}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                  {item.can_watch_again ? (
-                    <Link
-                      to={`/watch/${item.video_id}${!item.is_completed && pos > 0 ? '?resume=1' : ''}`}
-                      className="btn-electric-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white"
-                    >
-                      <Play className="h-3.5 w-3.5 fill-current" />
-                      {!item.is_completed && pos > 0 ? 'Resume' : 'Watch Again'}
-                    </Link>
-                  ) : (
-                    <span
-                      title="Video file was deleted after the 7-day retention period"
-                      className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-medium text-slate-500"
-                    >
-                      File Deleted
-                    </span>
-                  )}
-
-                  <button
-                    onClick={() => handleRemoveItem(item.id)}
-                    title="Remove from Watch History"
-                    className="rounded-xl border border-cyan-400/20 bg-white/[0.03] p-2.5 text-slate-400 transition hover:border-red-400/45 hover:bg-red-950/40 hover:text-red-200"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {/* Clear All Watch History Confirmation */}
+      <HistoryConfirmModal
+        open={clearDialogOpen}
+        title="Clear All Watch History?"
+        description="This action will remove all your saved watch history records. This cannot be undone."
+        confirmLabel="Clear History"
+        submittingLabel="Clearing..."
+        submitting={clearing}
+        onCancel={() => {
+          if (!clearing) setClearDialogOpen(false);
+        }}
+        onConfirm={handleConfirmClearAll}
+      />
     </div>
   );
 }

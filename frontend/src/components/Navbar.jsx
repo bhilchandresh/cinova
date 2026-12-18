@@ -1,42 +1,60 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { History, Home, LogOut, User, Users, Menu, X, Zap } from 'lucide-react';
-import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Menu, X, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useBuddies } from '../context/BuddyContext';
 import { getInitials } from '../utils/format';
+import AssetSvgIcon from './AssetSvgIcon';
 import BrandLogo from './BrandLogo';
 
 export default function Navbar() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { totalNotifications } = useBuddies();
   const location = useLocation();
-  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
-  };
 
   const navItems = user
     ? [
-        { to: '/dashboard', label: 'Dashboard', icon: Home },
-        { to: '/buddies', label: 'Friends', icon: Users, badge: totalNotifications },
-        { to: '/history', label: 'Watch History', icon: History },
-        { to: '/profile', label: 'Profile', icon: User },
+        { to: '/dashboard', label: 'Dashboard', iconName: 'dashboard' },
+        { to: '/buddies', label: 'Friends', iconName: 'twopeople', badge: totalNotifications },
+        { to: '/history', label: 'Watch History', iconName: 'watchhistory' },
       ]
     : [];
 
   const isActive = (path) => location.pathname === path;
 
-  return (
-    <header className="sticky top-0 z-40 border-b border-cyan-400/15 bg-[#02050e]/82 backdrop-blur-2xl">
-      {/* Electric-blue neon hairline */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-cyan-400/70 to-transparent shadow-[0_0_12px_rgba(34,211,238,0.8)]"
-      />
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
 
+  const publicAnchors = [
+    { href: '#features', label: 'Features' },
+    { href: '#how-it-works', label: 'How It Works' },
+    { href: '#about', label: 'About' },
+  ];
+
+  const isLanding = location.pathname === '/';
+
+  const handleAnchorClick = (e, hash) => {
+    setMobileOpen(false);
+    if (isLanding) {
+      e.preventDefault();
+      const target = document.querySelector(hash);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  };
+
+  const renderUserAvatar = (sizeClass) =>
+    user.avatar ? (
+      <img src={user.avatar} alt={user.name} className={`rounded-full object-cover ${sizeClass}`} />
+    ) : (
+      getInitials(user.name)
+    );
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-[#383842] bg-[#050507]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link to={user ? '/dashboard' : '/'} className="flex items-center">
           <BrandLogo size="sm" showTagline />
@@ -44,26 +62,27 @@ export default function Navbar() {
 
         {/* Desktop Nav */}
         <nav className="hidden items-center gap-1.5 md:flex">
-          {navItems.map(({ to, label, icon: Icon, badge }) => {
+          {navItems.map(({ to, label, iconName, badge }) => {
             const active = isActive(to);
             return (
               <Link
                 key={to}
                 to={to}
-                className={`group relative flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 ${
+                className={`group relative flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors duration-150 ${
                   active
-                    ? 'bg-gradient-to-r from-blue-600/25 via-cyan-500/15 to-blue-500/15 text-white ring-1 ring-cyan-400/50 shadow-[0_0_24px_-6px_rgba(34,211,238,0.65)]'
-                    : 'text-slate-300 hover:bg-blue-500/10 hover:text-white'
+                    ? 'border-[#4B0082] bg-[#4B0082] text-[#FFFFFF]'
+                    : 'border-transparent text-[#A1A1AA] hover:bg-[#111118] hover:text-[#FFFFFF]'
                 }`}
               >
-                <Icon
-                  className={`h-4 w-4 transition-transform duration-200 group-hover:scale-110 ${
-                    active ? 'text-cyan-300' : 'text-slate-400 group-hover:text-cyan-300'
+                <AssetSvgIcon
+                  name={iconName}
+                  className={`h-4 w-4 ${
+                    active ? 'text-[#FFFFFF]' : 'text-[#A1A1AA] group-hover:text-[#FFFFFF]'
                   }`}
                 />
                 <span>{label}</span>
                 {badge > 0 && (
-                  <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-slate-950 shadow-[0_0_12px_rgba(34,211,238,0.8)]">
+                  <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold leading-none text-black">
                     {badge}
                   </span>
                 )}
@@ -72,47 +91,41 @@ export default function Navbar() {
           })}
 
           {user ? (
-            <div className="ml-3 flex items-center gap-2.5 border-l border-cyan-400/15 pl-4">
+            <div className="ml-3 border-l border-[#383842] pl-4">
               <Link
                 to="/profile"
-                className="group flex items-center gap-2.5 rounded-full border border-cyan-400/20 bg-blue-950/35 py-1 pl-1 pr-3.5 text-sm text-slate-100 transition hover:border-cyan-400/55 hover:bg-blue-900/40 hover:shadow-[0_0_20px_-6px_rgba(34,211,238,0.5)]"
+                className={`group flex items-center gap-2.5 rounded-full border py-1 pl-1 pr-3.5 text-sm text-[#FFFFFF] transition-colors duration-150 ${
+                  isActive('/profile')
+                    ? 'border-[#4B0082] bg-[#4B0082]'
+                    : 'border-[#383842] bg-[#050507] hover:border-[#5A189A] hover:bg-[#0B0B10]'
+                }`}
               >
-                <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-blue-500/40 to-cyan-400/35 text-xs font-bold text-cyan-100 ring-1 ring-cyan-400/40">
-                  {user.avatar ? (
-                    <img
-                      src={user.avatar}
-                      alt={user.name}
-                      className="h-full w-full rounded-full object-cover"
-                    />
-                  ) : (
-                    getInitials(user.name)
-                  )}
-                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-cyan-400 ring-2 ring-[#02050e] shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
+                <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#383842] bg-[#0B0B10] text-xs font-bold text-[#FFFFFF]">
+                  {renderUserAvatar('h-full w-full')}
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#050507] bg-[#4B0082]" />
                 </span>
-                <span className="max-w-[120px] truncate font-medium">{user.name}</span>
+                <span className="max-w-[120px] truncate font-medium text-[#FFFFFF]">
+                  {user.name}
+                </span>
               </Link>
-              <button
-                onClick={handleLogout}
-                title="Log out"
-                className="flex items-center gap-1.5 rounded-xl border border-cyan-400/20 bg-white/[0.03] px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/55 hover:bg-blue-500/15 hover:text-cyan-200"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>Logout</span>
-              </button>
             </div>
           ) : (
-            <div className="flex items-center gap-3">
-              <Link
-                to="/login"
-                className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-blue-500/10 hover:text-cyan-200"
-              >
-                Sign In
-              </Link>
+            <div className="flex items-center gap-1.5">
+              {publicAnchors.map(({ href, label }) => (
+                <a
+                  key={href}
+                  href={isLanding ? href : `/${href}`}
+                  onClick={(e) => handleAnchorClick(e, href)}
+                  className="rounded-xl border border-transparent px-3.5 py-2 text-sm font-medium text-[#A1A1AA] transition-colors hover:bg-[#111118] hover:text-[#FFFFFF]"
+                >
+                  {label}
+                </a>
+              ))}
               <Link
                 to="/register"
-                className="btn-electric-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold text-white"
+                className="ml-2 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#4B0082] px-4 py-2 text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
               >
-                <Zap className="h-3.5 w-3.5 fill-current text-cyan-200" />
+                <Zap className="h-3.5 w-3.5 fill-current text-[#FFFFFF]" />
                 Enter CINOVA
               </Link>
             </div>
@@ -122,83 +135,82 @@ export default function Navbar() {
         {/* Mobile menu toggle */}
         <button
           onClick={() => setMobileOpen((prev) => !prev)}
-          className="rounded-xl border border-cyan-400/25 bg-blue-950/40 p-2 text-cyan-200 transition hover:bg-blue-900/50 md:hidden"
+          className="rounded-xl border border-[#383842] bg-[#0B0B10] p-2 text-[#FFFFFF] transition-colors hover:border-[#4B0082] md:hidden"
           aria-label="Toggle menu"
+          aria-expanded={mobileOpen}
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
-      {/* Mobile Dropdown */}
+      {/* Mobile Menu */}
       {mobileOpen && (
-        <div className="animate-fade-up border-t border-cyan-400/15 bg-[#030712]/95 px-4 py-4 backdrop-blur-2xl md:hidden">
+        <div className="border-t border-[#383842] bg-[#050507] px-4 py-4 md:hidden">
           {user ? (
             <div className="flex flex-col gap-1.5">
-              <div className="mb-2 flex items-center gap-3 rounded-xl border border-cyan-400/20 bg-blue-950/35 p-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-blue-500/40 to-cyan-400/35 text-xs font-bold text-cyan-100 ring-1 ring-cyan-400/40">
-                  {user.avatar ? (
-                    <img
-                      src={user.avatar}
-                      alt={user.name}
-                      className="h-full w-full rounded-full object-cover"
-                    />
-                  ) : (
-                    getInitials(user.name)
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-white">{user.name}</p>
-                  <p className="truncate text-xs text-slate-400">{user.email}</p>
-                </div>
-              </div>
-
-              {navItems.map(({ to, label, icon: Icon, badge }) => (
+              {navItems.map(({ to, label, iconName, badge }) => (
                 <Link
                   key={to}
                   to={to}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                  className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors ${
                     isActive(to)
-                      ? 'bg-gradient-to-r from-blue-600/25 to-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/40'
-                      : 'text-slate-300 hover:bg-blue-500/10'
+                      ? 'border-[#4B0082] bg-[#4B0082] text-[#FFFFFF]'
+                      : 'border-transparent text-[#A1A1AA] hover:bg-[#111118] hover:text-[#FFFFFF]'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4 text-cyan-300" />
+                    <AssetSvgIcon name={iconName} className="h-4 w-4" />
                     {label}
                   </span>
                   {badge > 0 && (
-                    <span className="rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 px-2 py-0.5 text-[10px] font-bold text-slate-950">
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-black">
                       {badge}
                     </span>
                   )}
                 </Link>
               ))}
-              <button
-                onClick={() => {
-                  setMobileOpen(false);
-                  handleLogout();
-                }}
-                className="mt-2 flex items-center gap-2.5 rounded-xl border border-cyan-400/25 bg-blue-500/10 px-3.5 py-2.5 text-left text-sm font-medium text-cyan-200 hover:bg-blue-500/20"
+
+              <Link
+                to="/profile"
+                onClick={() => setMobileOpen(false)}
+                className={`mt-2 flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors ${
+                  isActive('/profile')
+                    ? 'border-[#7c3aed] bg-[#6d28d9]'
+                    : 'border-[#383842] bg-[#0B0B10] hover:border-[#4B0082]'
+                }`}
               >
-                <LogOut className="h-4 w-4" />
-                Logout ({user.name})
-              </button>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#383842] bg-[#050507] text-xs font-bold text-[#FFFFFF]">
+                  {renderUserAvatar('h-full w-full')}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-[#FFFFFF]">
+                    {user.name}
+                  </span>
+                  {user.email && (
+                    <span className="block truncate text-xs text-[#A1A1AA]">{user.email}</span>
+                  )}
+                </span>
+              </Link>
             </div>
           ) : (
-            <div className="flex flex-col gap-2.5">
-              <Link
-                to="/login"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-xl border border-cyan-400/20 bg-white/[0.04] px-3 py-2.5 text-center text-sm font-medium text-slate-200 hover:bg-blue-500/10"
-              >
-                Sign In
-              </Link>
+            <div className="flex flex-col gap-2">
+              {publicAnchors.map(({ href, label }) => (
+                <a
+                  key={href}
+                  href={isLanding ? href : `/${href}`}
+                  onClick={(e) => handleAnchorClick(e, href)}
+                  className="rounded-xl border border-transparent px-3.5 py-2.5 text-sm font-medium text-[#A1A1AA] transition-colors hover:bg-[#111118] hover:text-[#FFFFFF]"
+                >
+                  {label}
+                </a>
+              ))}
               <Link
                 to="/register"
                 onClick={() => setMobileOpen(false)}
-                className="btn-electric-primary rounded-xl px-3 py-2.5 text-center text-sm font-bold text-white"
+                className="mt-1 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#4B0082] px-4 py-2.5 text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
               >
+                <Zap className="h-3.5 w-3.5 fill-current text-[#FFFFFF]" />
                 Enter CINOVA
               </Link>
             </div>

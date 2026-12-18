@@ -1,70 +1,64 @@
 import { Link } from 'react-router-dom';
-import { Clapperboard, Film, History, ShieldCheck, Users } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
+import AssetSvgIcon from './AssetSvgIcon';
 import BrandLogo from './BrandLogo';
 import { useAuth } from '../context/AuthContext';
-import { CINEMA_IMAGES } from '../assets/images';
 
 export default function Footer() {
   const { user } = useAuth();
 
-  return (
-    <footer className="relative mt-20 overflow-hidden border-t border-cyan-400/20 bg-[#02040a]">
-      {/* Electric lightning atmospheric backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-20"
-        style={{ backgroundImage: `url(${CINEMA_IMAGES.electricLightning})` }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#02040a] via-[#02040a]/90 to-[#02040a]/85"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/75 to-transparent shadow-[0_0_16px_rgba(34,211,238,0.85)]"
-      />
+  const linkClass =
+    'inline-block rounded-md transition-colors duration-150 hover:text-[#A78BFA] focus-visible:text-[#A78BFA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B0082]';
 
-      <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <div className="grid gap-10 md:grid-cols-12">
+  return (
+    <footer className="mt-14 border-t border-[#383842] bg-[#050507] text-[#FFFFFF]">
+      <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-10">
+        <div className="grid gap-8 md:grid-cols-12 md:gap-6 lg:gap-10">
+          {/* Brand Section */}
           <div className="md:col-span-5">
-            <Link to={user ? '/dashboard' : '/'} className="inline-flex">
+            <Link
+              to={user ? '/dashboard' : '/'}
+              className="inline-flex rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4B0082]"
+            >
               <BrandLogo size="md" showTagline />
             </Link>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-400">
-              Different Screens. Same Madness. Invite-only 5-seat sync rooms engineered for
-              friends, couples, and squads who refuse to let distance ruin movie night.
+
+            <p className="mt-3.5 max-w-sm text-sm leading-relaxed text-[#A1A1AA]">
+              Different screens. One shared experience. Watch together, wherever you are.
             </p>
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-blue-950/40 px-3.5 py-1.5 text-xs text-cyan-200">
-              <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" />
+
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#0B0B10] px-3.5 py-1.5 text-xs text-[#FFFFFF]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#A78BFA]" />
               <span>Private 5-seat rooms · Real-time Socket.IO sync</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 md:col-span-7 md:grid-cols-3">
+          {/* Three Navigation Columns */}
+          <div className="grid grid-cols-1 gap-7 sm:grid-cols-3 md:col-span-7 md:gap-6">
             <div>
-              <h4 className="font-display text-xs font-bold uppercase tracking-widest text-cyan-300">
+              <h4 className="font-display text-[11px] font-bold uppercase tracking-widest text-[#A78BFA]">
                 Universe
               </h4>
-              <ul className="mt-4 space-y-2.5 text-sm text-slate-400">
+              <ul className="mt-3.5 space-y-2 text-sm text-[#A1A1AA]">
                 <li>
-                  <Link to="/" className="transition hover:text-cyan-200">
+                  <Link to="/" className={linkClass}>
                     Home Showcase
                   </Link>
                 </li>
                 {user ? (
                   <>
                     <li>
-                      <Link to="/dashboard" className="transition hover:text-cyan-200">
+                      <Link to="/dashboard" className={linkClass}>
                         Command Lounge
                       </Link>
                     </li>
                     <li>
-                      <Link to="/buddies" className="transition hover:text-cyan-200">
+                      <Link to="/buddies" className={linkClass}>
                         Squad &amp; Invites
                       </Link>
                     </li>
                     <li>
-                      <Link to="/history" className="transition hover:text-cyan-200">
+                      <Link to="/history" className={linkClass}>
                         Replay Vault
                       </Link>
                     </li>
@@ -72,12 +66,12 @@ export default function Footer() {
                 ) : (
                   <>
                     <li>
-                      <Link to="/login" className="transition hover:text-cyan-200">
-                        Sign In
+                      <Link to="/login" className={linkClass}>
+                        Command Lounge
                       </Link>
                     </li>
                     <li>
-                      <Link to="/register" className="transition hover:text-cyan-200">
+                      <Link to="/register" className={linkClass}>
                         Join CINOVA
                       </Link>
                     </li>
@@ -87,58 +81,70 @@ export default function Footer() {
             </div>
 
             <div>
-              <h4 className="font-display text-xs font-bold uppercase tracking-widest text-cyan-300">
-                Core Tech
+              <h4 className="font-display text-[11px] font-bold uppercase tracking-widest text-[#A78BFA]">
+                Core Features
               </h4>
-              <ul className="mt-4 space-y-2.5 text-sm text-slate-400">
+              <ul className="mt-3.5 space-y-2 text-sm text-[#A1A1AA]">
                 <li className="flex items-center gap-2">
-                  <Clapperboard className="h-3.5 w-3.5 text-cyan-400" />
+                  <AssetSvgIcon name="video" className="h-3.5 w-3.5 text-[#A78BFA]" />
                   <span>Frame-Locked Sync</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Users className="h-3.5 w-3.5 text-blue-400" />
+                  <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5 text-[#A78BFA]" />
                   <span>One-Tap Squad Invites</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Film className="h-3.5 w-3.5 text-sky-400" />
+                  <AssetSvgIcon name="movie" className="h-3.5 w-3.5 text-[#A78BFA]" />
                   <span>Any-Member Uploads</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <History className="h-3.5 w-3.5 text-indigo-400" />
+                  <AssetSvgIcon name="time" className="h-3.5 w-3.5 text-[#A78BFA]" />
                   <span>7-Day Replay Vault</span>
                 </li>
               </ul>
             </div>
 
-            <div className="col-span-2 md:col-span-1">
-              <h4 className="font-display text-xs font-bold uppercase tracking-widest text-cyan-300">
-                Access
+            <div>
+              <h4 className="font-display text-[11px] font-bold uppercase tracking-widest text-[#A78BFA]">
+                Account
               </h4>
-              <ul className="mt-4 space-y-2.5 text-sm text-slate-400">
+              <ul className="mt-3.5 space-y-2 text-sm text-[#A1A1AA]">
                 {user ? (
-                  <li>
-                    <Link to="/profile" className="transition hover:text-cyan-200">
-                      Identity &amp; Security
-                    </Link>
-                  </li>
+                  <>
+                    <li>
+                      <Link to="/profile" className={linkClass}>
+                        Identity &amp; Security
+                      </Link>
+                    </li>
+                    <li>
+                      <Link to="/profile#profile-display-name" className={linkClass}>
+                        Profile Settings
+                      </Link>
+                    </li>
+                  </>
                 ) : (
-                  <li>
-                    <Link
-                      to="/register"
-                      className="inline-flex items-center gap-1.5 font-semibold text-cyan-300 transition hover:text-cyan-200"
-                    >
-                      Press Play Tonight →
-                    </Link>
-                  </li>
+                  <>
+                    <li>
+                      <Link to="/login" className={linkClass}>
+                        Sign In
+                      </Link>
+                    </li>
+                    <li>
+                      <Link to="/register" className={linkClass}>
+                        Create Account
+                      </Link>
+                    </li>
+                  </>
                 )}
               </ul>
             </div>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-cyan-400/15 pt-6 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} CINOVA SyncWorld. Powered by real-time sync.</p>
-          <p className="text-slate-500">Less scrolling. More watching together.</p>
+        {/* Bottom Copyright Bar */}
+        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-[#383842] pt-5 text-xs text-[#A1A1AA] sm:flex-row sm:items-center">
+          <p>© 2026 CINOVA SyncWorld. All rights reserved.</p>
+          <p>Less scrolling. More watching together.</p>
         </div>
       </div>
     </footer>

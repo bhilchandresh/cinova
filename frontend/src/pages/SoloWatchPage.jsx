@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import api, { getVideoStreamUrl } from '../services/api';
 import { formatDuration, getRetentionLabel } from '../utils/format';
-import { CINEMA_IMAGES } from '../assets/images';
 import CinemaLoader from '../components/CinemaLoader';
 import VideoOverlayControls from '../components/VideoOverlayControls';
 import { useFullscreenPlayer } from '../hooks/useFullscreenPlayer';
@@ -150,18 +149,20 @@ export default function SoloWatchPage() {
 
   if (error || !video) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16">
-        <div className="glass-panel rounded-3xl p-8 text-center">
-          <AlertTriangle className="mx-auto h-11 w-11 text-cyan-400" />
-          <h1 className="font-display mt-4 text-xl font-bold text-white">Video Unavailable</h1>
-          <p className="mt-2 text-sm text-slate-400">{error || 'This video cannot be played.'}</p>
-          <Link
-            to="/history"
-            className="btn-electric-cyan mt-6 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-cyan-100"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Replay Vault
-          </Link>
+      <div className="min-h-full bg-black text-white">
+        <div className="mx-auto max-w-lg px-4 py-16">
+          <div className="rounded-2xl border border-white/15 bg-[#0a0a0d] p-8 text-center">
+            <AlertTriangle className="mx-auto h-11 w-11 text-[#a78bfa]" />
+            <h1 className="font-display mt-4 text-xl font-bold text-white">Video Unavailable</h1>
+            <p className="mt-2 text-sm text-white/60">{error || 'This video cannot be played.'}</p>
+            <Link
+              to="/history"
+              className="btn-secondary mt-6 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to Replay Vault
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -170,36 +171,25 @@ export default function SoloWatchPage() {
   const isUnavailable = video.status !== 'available';
 
   return (
-    <div className="relative overflow-hidden">
-      {/* Electric-blue cinema backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-cover bg-center opacity-30 blur-sm"
-        style={{ backgroundImage: `url(${CINEMA_IMAGES.electricCinema})` }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-gradient-to-b from-[#02040a]/60 to-[#02040a]"
-      />
-
+    <div className="relative min-h-full overflow-hidden bg-black text-white">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <div className="glass-panel mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#0a0a0d] px-5 py-4">
           <div className="flex items-center gap-3.5">
             <Link
               to="/history"
-              className="rounded-xl border border-cyan-400/25 bg-blue-950/40 p-2.5 text-cyan-200 transition hover:border-cyan-400/60 hover:bg-blue-900/50 hover:text-white"
+              className="btn-secondary rounded-xl p-2.5"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <Film className="h-4 w-4 text-cyan-400" />
+                <Film className="h-4 w-4 text-[#a78bfa]" />
                 <h1 className="font-display text-lg font-bold text-white sm:text-xl">
                   {video.title}
                 </h1>
               </div>
-              <p className="mt-0.5 text-xs text-slate-400">
-                Replay Mode · From <span className="text-cyan-200">{video.room_title}</span> ·{' '}
+              <p className="mt-0.5 text-xs text-white/60">
+                Replay Mode · From <span className="text-white">{video.room_title}</span> ·{' '}
                 {video.room_status === 'active'
                   ? 'Room Active'
                   : getRetentionLabel(video.retention_expires_at)}
@@ -215,7 +205,7 @@ export default function SoloWatchPage() {
                   setCurrentTime(savedPosition);
                 }
               }}
-              className="btn-electric-cyan inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-cyan-100"
+              className="btn-secondary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Jump to saved ({formatDuration(savedPosition)})
@@ -224,12 +214,12 @@ export default function SoloWatchPage() {
         </div>
 
         {isUnavailable ? (
-          <div className="glass-panel rounded-3xl p-12 text-center">
-            <Clock className="mx-auto h-11 w-11 text-cyan-400/70" />
+          <div className="rounded-2xl border border-white/15 bg-[#0a0a0d] p-12 text-center">
+            <Clock className="mx-auto h-11 w-11 text-white/50" />
             <h2 className="font-display mt-3 text-lg font-bold text-white">
               7-Day Retention Period Expired
             </h2>
-            <p className="mx-auto mt-1 max-w-md text-sm text-slate-400">
+            <p className="mx-auto mt-1 max-w-md text-sm text-white/60">
               The video file was automatically deleted after retention ended. Your Watch History
               record remains preserved.
             </p>
@@ -242,7 +232,7 @@ export default function SoloWatchPage() {
             className={`cinema-player-container overflow-hidden bg-black ${
               isFullscreen
                 ? 'fixed inset-0 z-[100] m-0 flex h-[100dvh] w-screen items-center justify-center rounded-none border-0'
-                : 'glass-panel rounded-3xl border border-cyan-400/30 shadow-[0_25px_75px_-15px_rgba(37,99,235,0.45)]'
+                : 'rounded-2xl border border-white/15'
             }`}
           >
             <div
@@ -300,18 +290,18 @@ export default function SoloWatchPage() {
               {/* Fullscreen Top Overlay (Title + Exit Full Screen) */}
               {isFullscreen && (
                 <div
-                  className={`absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-4 py-3.5 transition-opacity duration-300 ${
+                  className={`absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 border-b border-white/10 bg-black/90 px-4 py-3.5 transition-opacity duration-300 ${
                     controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
                   }`}
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-white">{video.title}</p>
-                    <p className="text-[11px] text-cyan-200/80">{video.room_title}</p>
+                    <p className="text-[11px] text-white/65">{video.room_title}</p>
                   </div>
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-black/65 px-3 py-1.5 text-xs font-semibold text-cyan-100 backdrop-blur-md transition hover:border-cyan-400/70 hover:bg-blue-950/75"
+                    className="btn-secondary inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
                   >
                     <Minimize className="h-3.5 w-3.5" />
                     <span>Exit Full Screen</span>
@@ -319,7 +309,7 @@ export default function SoloWatchPage() {
                 </div>
               )}
 
-              {/* YouTube-Style Player Controls Bar (Auto-Hides When Playing) */}
+              {/* Player Controls Bar (Auto-Hides When Playing) */}
               <div
                 onMouseEnter={showControlsTemporarily}
                 onTouchStart={(e) => {
@@ -327,7 +317,7 @@ export default function SoloWatchPage() {
                   showControlsTemporarily();
                 }}
                 onClick={(e) => e.stopPropagation()}
-                className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/80 to-transparent px-3 pb-2.5 pt-6 transition-opacity duration-300 sm:px-5 sm:pb-4 sm:pt-10 ${
+                className={`absolute inset-x-0 bottom-0 z-20 border-t border-white/10 bg-black/90 px-3 pb-2.5 pt-3 transition-opacity duration-300 sm:px-5 sm:pb-4 sm:pt-4 ${
                   controlsVisible || !isPlaying
                     ? 'opacity-100'
                     : 'pointer-events-none opacity-0'
@@ -335,7 +325,7 @@ export default function SoloWatchPage() {
               >
                 {/* Progress Bar */}
                 <div className="mb-2 flex items-center gap-2.5 sm:mb-3 sm:gap-3">
-                  <span className="w-12 text-right font-mono text-xs text-cyan-200">
+                  <span className="w-12 text-right font-mono text-xs text-white">
                     {formatDuration(currentTime)}
                   </span>
                   <input
@@ -352,7 +342,7 @@ export default function SoloWatchPage() {
                     }}
                     className="cinema-slider flex-1 cursor-pointer"
                   />
-                  <span className="w-12 font-mono text-xs text-slate-400">
+                  <span className="w-12 font-mono text-xs text-white/60">
                     {formatDuration(duration)}
                   </span>
                 </div>
@@ -363,7 +353,7 @@ export default function SoloWatchPage() {
                     <button
                       type="button"
                       onClick={togglePlayPause}
-                      className="btn-electric-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white"
+                      className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
                     >
                       {isPlaying ? (
                         <>
@@ -384,7 +374,7 @@ export default function SoloWatchPage() {
                         showControlsTemporarily();
                         setIsMuted((m) => !m);
                       }}
-                      className="rounded-xl p-2 text-slate-300 transition hover:bg-blue-500/15 hover:text-cyan-200"
+                      className="rounded-xl p-2 text-white/75 transition-colors hover:bg-white/10 hover:text-white"
                       title={isMuted ? 'Unmute' : 'Mute'}
                     >
                       {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
@@ -411,7 +401,7 @@ export default function SoloWatchPage() {
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/25 bg-blue-950/40 p-2 text-cyan-200 transition hover:border-cyan-400/60 hover:bg-blue-900/50 hover:text-white"
+                    className="btn-secondary inline-flex items-center gap-1.5 rounded-xl p-2"
                     title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Full Screen'}
                     aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
                   >

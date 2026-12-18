@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LogIn, AlertCircle, Mail, Lock, Eye, EyeOff, Zap } from 'lucide-react';
+import { Eye, EyeOff, Zap } from 'lucide-react';
+import AssetSvgIcon from '../components/AssetSvgIcon';
 import { useAuth } from '../context/AuthContext';
 import { CINEMA_IMAGES } from '../assets/images';
 import BrandLogo from '../components/BrandLogo';
@@ -40,29 +41,18 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden px-4 py-12">
-      {/* Electric Lightning Background */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-20 bg-cover bg-center opacity-35"
-        style={{ backgroundImage: `url(${CINEMA_IMAGES.electricLightning})` }}
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-gradient-to-b from-[#02040a]/90 via-[#030816]/80 to-[#02040a]"
-      />
-
-      <div className="glass-panel animate-scale-pop grid w-full max-w-4xl overflow-hidden rounded-3xl lg:grid-cols-12">
-        {/* Left Electric Showcase */}
-        <div className="relative hidden flex-col justify-between overflow-hidden p-8 lg:col-span-5 lg:flex">
+    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden bg-black px-4 py-12 text-white">
+      <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-[#0a0a0d] lg:grid-cols-12">
+        {/* Left Showcase */}
+        <div className="relative hidden flex-col justify-between overflow-hidden border-r border-white/12 bg-black p-8 lg:col-span-5 lg:flex">
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-cover bg-center"
+            className="absolute inset-0 bg-cover bg-center grayscale opacity-20"
             style={{ backgroundImage: `url(${CINEMA_IMAGES.electricCinema})` }}
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#02040a] via-[#030a1e]/60 to-[#02040a]/85"
+            className="absolute inset-0 bg-black/75"
           />
 
           <div className="relative">
@@ -70,14 +60,14 @@ export default function LoginPage() {
           </div>
 
           <div className="relative space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-[#020818]/75 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-200 backdrop-blur-md">
-              <Zap className="h-3 w-3 fill-current text-cyan-300" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#121217] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+              <Zap className="h-3 w-3 fill-current text-[#a78bfa]" />
               SyncWorld Access
             </span>
             <h2 className="font-display text-2xl font-bold leading-snug text-white">
               Your Squad. Your Screen. Your Rules.
             </h2>
-            <p className="text-xs leading-relaxed text-slate-300">
+            <p className="text-xs leading-relaxed text-white/70">
               Jump back into live watch rooms, accept direct squad invites, and pick up right where
               you paused.
             </p>
@@ -87,60 +77,66 @@ export default function LoginPage() {
         {/* Right Form Panel */}
         <div className="p-7 sm:p-10 lg:col-span-7">
           <div className="mb-7">
-            <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600/35 to-cyan-500/20 text-cyan-300 ring-1 ring-cyan-400/40 shadow-[0_0_24px_-6px_rgba(34,211,238,0.6)]">
-              <LogIn className="h-6 w-6" />
+            <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-[#121217] text-[#a78bfa]">
+              <AssetSvgIcon name="logout" className="h-6 w-6 text-[#a78bfa]" />
             </div>
             <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
               Back for another round
             </h1>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-white/60">
               Sign in to enter your watch rooms and Replay Vault.
             </p>
           </div>
 
           {error && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-500/40 bg-red-950/45 p-3.5 text-sm text-red-200">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-500/45 bg-[#1c090c] p-3.5 text-sm text-red-200">
+              <AssetSvgIcon name="info" className="mt-0.5 h-4 w-4 text-red-400" />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-white/75">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <AssetSvgIcon
+                  name="mail"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40"
+                />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="alex@example.com"
-                  className="input-electric w-full rounded-xl py-3 pl-10 pr-4 text-sm placeholder-slate-500 outline-none"
+                  className="input-field w-full rounded-xl py-3 pl-10 pr-4 text-sm outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-200/80">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-white/75">
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <AssetSvgIcon
+                  name="lock"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40"
+                />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="input-electric w-full rounded-xl py-3 pl-10 pr-11 text-sm placeholder-slate-500 outline-none"
+                  className="input-field w-full rounded-xl py-3 pl-10 pr-11 text-sm outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:text-cyan-200"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-white/55 transition-colors hover:text-white"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -151,18 +147,18 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="btn-electric-primary mt-2 w-full rounded-xl py-3.5 text-sm font-bold text-white disabled:opacity-60"
+              className="btn-primary mt-2 w-full rounded-xl py-3.5 text-sm font-bold disabled:opacity-60"
             >
               {submitting ? 'Signing In...' : 'Sign In'}
             </button>
           </form>
 
-          <p className="mt-7 text-center text-sm text-slate-400">
+          <p className="mt-7 text-center text-sm text-white/60">
             New to CINOVA?{' '}
             <Link
               to="/register"
               state={{ from: redirectTo }}
-              className="font-semibold text-cyan-300 transition hover:text-cyan-200"
+              className="font-semibold text-[#c4b5fd] transition-colors hover:text-white"
             >
               Create an account
             </Link>

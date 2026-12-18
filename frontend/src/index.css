@@ -1,10 +1,56 @@
 @import "tailwindcss";
 
 @theme {
+  /* Typography Tokens */
   --font-display: "Space Grotesk", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-cyber: "Orbitron", "Space Grotesk", ui-sans-serif, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* CINOVA Deep Purple + Pure Black Surface Tokens */
+  --color-bg-black: #000000;
+  --color-bg-surface: #0a0a0d;
+  --color-bg-card: #0a0a0d;
+  --color-bg-elevated: #121217;
+  --color-bg-inset: #000000;
+
+  /* CINOVA Deep Purple Brand & Accent Tokens */
+  --color-purple-950: #1b1033;
+  --color-purple-900: #2e1065;
+  --color-purple-800: #4c1d95;
+  --color-purple-700: #5b21b6;
+  --color-purple-600: #6d28d9;
+  --color-purple-500: #7c3aed;
+  --color-purple-400: #a78bfa;
+  --color-purple-300: #c4b5fd;
+
+  /* Off-White Border Tokens */
+  --color-border-subtle: rgba(255, 255, 255, 0.12);
+  --color-border-default: rgba(255, 255, 255, 0.16);
+  --color-border-active: #7c3aed;
+
+  /* White Text Tokens */
+  --color-text-primary: #ffffff;
+  --color-text-secondary: rgba(255, 255, 255, 0.7);
+  --color-text-muted: rgba(255, 255, 255, 0.45);
+}
+
+:root {
+  --cinova-black: #000000;
+  --cinova-surface: #0a0a0d;
+  --cinova-card: #0a0a0d;
+  --cinova-elevated: #121217;
+  --cinova-inset: #000000;
+  --cinova-border-subtle: rgba(255, 255, 255, 0.12);
+  --cinova-border-default: rgba(255, 255, 255, 0.16);
+  --cinova-border-active: #7c3aed;
+  --cinova-purple: #6d28d9;
+  --cinova-purple-bright: #7c3aed;
+  --cinova-purple-deep: #4c1d95;
+  --cinova-purple-soft: #a78bfa;
+  --cinova-purple-muted: #1b1033;
+  --cinova-text: #ffffff;
+  --cinova-text-secondary: rgba(255, 255, 255, 0.72);
+  --cinova-text-muted: rgba(255, 255, 255, 0.45);
 }
 
 @layer base {
@@ -15,17 +61,13 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #02040a;
-    color: #f1f5f9;
+    background-color: var(--cinova-black);
+    color: var(--cinova-text);
     overflow-x: hidden;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
-  }
-
-  .font-cyber {
-    font-family: var(--font-cyber);
   }
 
   ::-webkit-scrollbar {
@@ -34,85 +76,24 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: rgba(3, 7, 18, 0.92);
+    background: #000000;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, rgba(59, 130, 246, 0.55), rgba(34, 211, 238, 0.45));
+    background: rgba(255, 255, 255, 0.18);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, rgba(59, 130, 246, 0.85), rgba(34, 211, 238, 0.8));
+    background: #6d28d9;
   }
 }
 
-/* Keyframes */
-@keyframes floatSlow {
-  0%, 100% {
-    transform: translateY(0px) translateX(0px);
-  }
-  50% {
-    transform: translateY(-10px) translateX(4px);
-  }
-}
-
-@keyframes pulseElectric {
-  0%, 100% {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.06);
-  }
-}
-
-@keyframes lightningFlicker {
-  0%, 100% {
-    opacity: 0.42;
-  }
-  45% {
-    opacity: 0.5;
-  }
-  48% {
-    opacity: 0.82;
-  }
-  52% {
-    opacity: 0.46;
-  }
-  78% {
-    opacity: 0.72;
-  }
-  82% {
-    opacity: 0.44;
-  }
-}
-
-@keyframes beamSweep {
-  0%, 100% {
-    opacity: 0.35;
-    transform: translateX(-6%) scale(1);
-  }
-  50% {
-    opacity: 0.75;
-    transform: translateX(6%) scale(1.07);
-  }
-}
-
-@keyframes shimmerSlide {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
+/* Functional Motion Keyframes */
 @keyframes fadeUpIn {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -123,7 +104,7 @@
 @keyframes scalePopIn {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(8px);
+    transform: scale(0.97) translateY(6px);
   }
   to {
     opacity: 1;
@@ -149,44 +130,12 @@
   }
 }
 
-@keyframes particleDrift {
-  0% {
-    transform: translateY(0px) translateX(0px);
-    opacity: 0.25;
-  }
-  50% {
-    transform: translateY(-22px) translateX(10px);
-    opacity: 0.85;
-  }
-  100% {
-    transform: translateY(0px) translateX(0px);
-    opacity: 0.25;
-  }
-}
-
-/* Animation Utility Classes */
-.animate-float-slow {
-  animation: floatSlow 6s ease-in-out infinite;
-}
-
-.animate-pulse-electric {
-  animation: pulseElectric 3.2s ease-in-out infinite;
-}
-
-.animate-lightning-flicker {
-  animation: lightningFlicker 7s ease-in-out infinite;
-}
-
-.animate-beam-sweep {
-  animation: beamSweep 8s ease-in-out infinite;
-}
-
 .animate-fade-up {
-  animation: fadeUpIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeUpIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-scale-pop {
-  animation: scalePopIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: scalePopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-reel-spin {
@@ -197,130 +146,98 @@
   animation: reelSpinReverse 3.4s linear infinite;
 }
 
-.animate-shimmer-text {
-  background-size: 200% auto;
-  animation: shimmerSlide 5s linear infinite;
+/* CINOVA Flat Matte Surfaces (Pure Black + Deep Purple) */
+.surface-panel {
+  background-color: var(--cinova-surface);
+  border: 1px solid var(--cinova-border-subtle);
 }
 
-.animate-particle-drift {
-  animation: particleDrift 5.5s ease-in-out infinite;
+.surface-card {
+  background-color: var(--cinova-card);
+  border: 1px solid var(--cinova-border-subtle);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-/* Electric-Blue Cyber Glass Surfaces */
-.glass-panel {
-  background: linear-gradient(155deg, rgba(9, 17, 36, 0.84) 0%, rgba(3, 7, 18, 0.92) 100%);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(56, 189, 248, 0.16);
-  box-shadow:
-    inset 0 1px 0 0 rgba(125, 211, 252, 0.12),
-    0 24px 60px -16px rgba(0, 0, 0, 0.85),
-    0 0 36px -18px rgba(37, 99, 235, 0.32);
+.surface-card-hover:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  background-color: #101015;
 }
 
-.glass-card {
-  background: linear-gradient(160deg, rgba(10, 19, 40, 0.78) 0%, rgba(4, 8, 20, 0.9) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(56, 189, 248, 0.14);
-  box-shadow:
-    inset 0 1px 0 0 rgba(125, 211, 252, 0.08),
-    0 14px 36px -14px rgba(0, 0, 0, 0.75);
-  transition:
-    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.28s ease,
-    box-shadow 0.3s ease;
+.surface-inset {
+  background-color: var(--cinova-inset);
+  border: 1px solid var(--cinova-border-subtle);
 }
 
-.glass-card-hover:hover {
-  transform: translateY(-4px) perspective(900px) rotateX(1deg);
-  border-color: rgba(34, 211, 238, 0.5);
-  box-shadow:
-    inset 0 1px 0 0 rgba(165, 243, 252, 0.2),
-    0 0 34px -8px rgba(37, 99, 235, 0.55),
-    0 20px 44px -14px rgba(0, 0, 0, 0.9);
+/* Shared Buttons */
+.btn-primary {
+  background-color: var(--cinova-purple);
+  border: 1px solid var(--cinova-purple-bright);
+  color: #ffffff;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
-.glass-inset {
-  background: rgba(3, 6, 16, 0.8);
-  border: 1px solid rgba(56, 189, 248, 0.12);
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
+.btn-primary:hover:not(:disabled) {
+  background-color: #5b21b6;
+  border-color: var(--cinova-purple-bright);
 }
 
-/* Electric Blue & Neon Cyan Signature Buttons */
-.btn-electric-primary {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #06b6d4 100%);
-  background-size: 170% 170%;
-  background-position: 0% 50%;
-  border: 1px solid rgba(103, 232, 249, 0.35);
-  box-shadow:
-    0 10px 30px -6px rgba(37, 99, 235, 0.65),
-    0 0 20px -6px rgba(6, 182, 212, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+.btn-primary:active:not(:disabled) {
+  background-color: var(--cinova-purple-deep);
 }
 
-.btn-electric-primary:hover:not(:disabled) {
-  background-position: 100% 50%;
-  transform: translateY(-2px) scale(1.01);
-  border-color: rgba(165, 243, 252, 0.65);
-  box-shadow:
-    0 16px 38px -6px rgba(37, 99, 235, 0.82),
-    0 0 28px -4px rgba(34, 211, 238, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+.btn-secondary {
+  background-color: var(--cinova-elevated);
+  border: 1px solid var(--cinova-border-default);
+  color: #ffffff;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
-.btn-electric-primary:active:not(:disabled) {
-  transform: translateY(0px) scale(0.98);
+.btn-secondary:hover:not(:disabled) {
+  background-color: #1a1a22;
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #ffffff;
 }
 
-.btn-electric-cyan {
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.2) 0%, rgba(37, 99, 235, 0.16) 100%);
-  border: 1px solid rgba(34, 211, 238, 0.42);
-  box-shadow: 0 8px 26px -10px rgba(6, 182, 212, 0.45);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+.btn-secondary:active:not(:disabled) {
+  background-color: #14141a;
 }
 
-.btn-electric-cyan:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.34) 0%, rgba(37, 99, 235, 0.28) 100%);
-  border-color: rgba(103, 232, 249, 0.75);
-  transform: translateY(-2px);
-  box-shadow: 0 12px 30px -8px rgba(34, 211, 238, 0.58);
+.btn-ghost {
+  background-color: transparent;
+  border: 1px solid var(--cinova-border-subtle);
+  color: var(--cinova-text-secondary);
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
-.btn-electric-cyan:active:not(:disabled) {
-  transform: translateY(0px) scale(0.98);
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--cinova-elevated);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
 }
 
-/* Electric Inputs */
-.input-electric {
-  background: rgba(3, 7, 18, 0.85);
-  border: 1px solid rgba(56, 189, 248, 0.18);
-  color: #f8fafc;
-  transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+/* Shared Inputs */
+.input-field {
+  background-color: var(--cinova-inset);
+  border: 1px solid var(--cinova-border-default);
+  color: #ffffff;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
-.input-electric:focus {
-  border-color: rgba(34, 211, 238, 0.8);
-  background: rgba(4, 10, 24, 0.96);
-  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.18), 0 0 18px -6px rgba(59, 130, 246, 0.55);
+.input-field::placeholder {
+  color: var(--cinova-text-muted);
 }
 
-/* Subtle Cyber Grid + Grain Overlay */
-.cyber-grid {
-  background-image:
-    linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
-  background-size: 48px 48px;
+.input-field:focus {
+  border-color: var(--cinova-purple-bright);
+  background-color: #000000;
+  outline: none;
 }
 
-/* Custom Range Slider for Electric Cinema Player */
+/* Custom Range Slider for CINOVA Player */
 input[type="range"].cinema-slider {
   -webkit-appearance: none;
   appearance: none;
-  background: rgba(56, 189, 248, 0.18);
+  background: #27272F;
   border-radius: 9999px;
   height: 6px;
   outline: none;
@@ -329,31 +246,30 @@ input[type="range"].cinema-slider {
 input[type="range"].cinema-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #38bdf8, #2563eb);
-  border: 2px solid #e0f2fe;
-  box-shadow: 0 0 14px rgba(34, 211, 238, 0.95);
+  background: #4B0082;
+  border: 2px solid #FFFFFF;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
 input[type="range"].cinema-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.22);
+  transform: scale(1.15);
+  background: #5A189A;
 }
 
 input[type="range"].cinema-slider::-moz-range-thumb {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #38bdf8, #2563eb);
-  border: 2px solid #e0f2fe;
-  box-shadow: 0 0 14px rgba(34, 211, 238, 0.95);
+  background: #4B0082;
+  border: 2px solid #FFFFFF;
   cursor: pointer;
 }
 
-/* YouTube-Style Full-Screen Player Rules */
+/* Full-Screen Player Rules */
 .cinema-player-container:fullscreen,
 .cinema-player-container:-webkit-full-screen {
   width: 100vw !important;
@@ -386,4 +302,3 @@ body.cinema-css-fullscreen header,
 body.cinema-css-fullscreen footer {
   display: none !important;
 }
-

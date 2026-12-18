@@ -1,63 +1,153 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  ArrowLeft,
   Check,
-  CheckCircle2,
-  Copy,
-  Crown,
-  ExternalLink,
-  FastForward,
-  Film,
-  Info,
-  LogOut,
+  Loader2,
   Maximize,
   Minimize,
-  MessageSquare,
   Pause,
-  Phone,
-  Play,
   Power,
-  RefreshCw,
-  Rewind,
-  Send,
-  Tv,
-  Upload,
-  UserMinus,
-  Users,
-  Video,
+  UserCheck,
   Volume2,
   VolumeX,
   Wifi,
   WifiOff,
-  AlertCircle,
-  ShieldAlert,
-  UserPlus,
-  UserCheck,
   X,
 } from 'lucide-react';
+import AssetSvgIcon from '../components/AssetSvgIcon';
 import api, { getVideoStreamUrl } from '../services/api';
 import { getSocket } from '../services/socket';
 import { useAuth } from '../context/AuthContext';
 import { useBuddies } from '../context/BuddyContext';
+import { ACTIVE_CALL_STATES, useCall } from '../context/CallContext';
 import {
   formatDuration,
   formatFileSize,
   formatTimeOnly,
   getInitials,
 } from '../utils/format';
-import { CINEMA_IMAGES } from '../assets/images';
 import CinemaLoader from '../components/CinemaLoader';
-import CallOverlay from '../components/CallOverlay';
+import FullscreenCompanionOverlay from '../components/FullscreenCompanionOverlay';
 import VideoOverlayControls from '../components/VideoOverlayControls';
 import YouTubeSyncPlayer from '../components/YouTubeSyncPlayer';
+import PlayerSyncBadge, { resolvePlaybackSyncStatus } from '../components/PlayerSyncBadge';
 import StreamingPlatformHub from '../components/StreamingPlatformHub';
 import PlatformLogo from '../components/PlatformLogo';
+import VideoUploadForm from '../components/VideoUploadForm';
 import { PLATFORM_BY_ID } from '../utils/streamingPlatforms';
 import { useFullscreenPlayer } from '../hooks/useFullscreenPlayer';
-import { useWebRTCCall } from '../hooks/useWebRTCCall';
 import { copyToClipboard } from '../utils/clipboard';
 
-export default function RoomPage() {
+function RoomActionConfirmModal({
+  open,
+  title,
+  description,
+  cancelLabel,
+  confirmLabel,
+  submittingLabel,
+  submitting,
+  danger = false,
+  icon: Icon,
+  svgName = '',
+  onCancel,
+  onConfirm,
+}) {
+  const cancelRef = useRef(null);
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const frameId = requestAnimationFrame(() => cancelRef.current?.focus());
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !submitting) {
+        e.preventDefault();
+        onCancelRef.current();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      cancelAnimationFrame(frameId);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, submitting]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) onCancel();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="room-confirm-modal-title"
+        aria-describedby="room-confirm-modal-desc"
+        className="w-full max-w-md rounded-2xl border border-[#383842] bg-[#0B0B10] p-6"
+      >
+        <div className="flex items-start gap-3">
+          <div
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+              danger
+                ? 'border-red-500/45 bg-[#1c090c] text-red-300'
+                : 'border-[#383842] bg-[#111118] text-[#A78BFA]'
+            }`}
+          >
+            {svgName ? (
+              <AssetSvgIcon name={svgName} className="h-5 w-5" />
+            ) : (
+              <Icon className="h-5 w-5" />
+            )}
+          </div>
+          <div>
+            <h2
+              id="room-confirm-modal-title"
+              className="font-display text-lg font-bold text-[#FFFFFF]"
+            >
+              {title}
+            </h2>
+            <p
+              id="room-confirm-modal-desc"
+              className="mt-1 text-xs leading-relaxed text-[#A1A1AA]"
+            >
+              {description}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
+          <button
+            ref={cancelRef}
+            type="button"
+            onClick={onCancel}
+            disabled={submitting}
+            className="min-h-[40px] w-full rounded-xl border border-[#383842] bg-transparent px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#111118] disabled:opacity-50 sm:w-auto"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={submitting}
+            className={`min-h-[40px] w-full rounded-xl px-4 py-2 text-xs font-bold text-[#FFFFFF] transition-colors disabled:opacity-60 sm:w-auto ${
+              danger
+                ? 'border border-red-500/50 bg-red-700 hover:bg-red-600'
+                : 'bg-[#4B0082] hover:bg-[#5A189A]'
+            }`}
+          >
+            {submitting ? submittingLabel : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function RoomPage({ getFallbackBackRoute }) {
   const { roomId } = useParams();
   const { user } = useAuth();
   const {
@@ -72,6 +162,7 @@ export default function RoomPage() {
   const videoRef = useRef(null);
   const playerContainerRef = useRef(null);
   const mediaSectionRef = useRef(null);
+  const commsSectionRef = useRef(null);
   const chatEndRef = useRef(null);
   const playbackStateRef = useRef(null);
   const lastProgressSaveRef = useRef(0);
@@ -94,21 +185,37 @@ export default function RoomPage() {
   const activeTabRef = useRef('chat');
   const [activeMediaTab, setActiveMediaTab] = useState('queue');
   const [unreadChat, setUnreadChat] = useState(0);
+  const [fullscreenChatOpen, setFullscreenChatOpen] = useState(false);
+  const fullscreenChatOpenRef = useRef(false);
+  const isFullscreenRef = useRef(false);
   const [chatInput, setChatInput] = useState('');
   const [sendingChat, setSendingChat] = useState(false);
   const sendingChatRef = useRef(false);
   const [chatError, setChatError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const [leavingRoom, setLeavingRoom] = useState(false);
   const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
   const [closingRoom, setClosingRoom] = useState(false);
+  const [removeMemberTarget, setRemoveMemberTarget] = useState(null);
+  const [removingMember, setRemovingMember] = useState(false);
 
   // Video player UI state
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [bufferedPercent, setBufferedPercent] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(1);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const [videoLoading, setVideoLoading] = useState(false);
+  const [videoBuffering, setVideoBuffering] = useState(false);
+  const [videoError, setVideoError] = useState('');
+  const [playbackDriftHigh, setPlaybackDriftHigh] = useState(false);
+  const [syncPending, setSyncPending] = useState(false);
+  const [videoReloadKey, setVideoReloadKey] = useState(0);
   const [syncNotice, setSyncNotice] = useState('');
+  const syncPendingRef = useRef(false);
+  const syncPendingTimerRef = useRef(null);
 
   // Upload state
   const [uploadFile, setUploadFile] = useState(null);
@@ -116,6 +223,7 @@ export default function RoomPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState('');
+  const [uploadSuccess, setUploadSuccess] = useState('');
 
   // Copy feedback
   const [copiedCode, setCopiedCode] = useState(false);
@@ -149,34 +257,41 @@ export default function RoomPage() {
 
   const {
     callState,
-    callType,
-    incomingCall,
-    roomActiveCall,
-    participants: callParticipants,
-    remoteStreams,
-    localStream,
-    isMuted: isCallMuted,
-    isVideoOff,
-    facingMode,
-    canSwitchCamera,
-    callDuration,
-    callError,
-    statusNote,
+    activeCallRoomId,
+    setIsRoomFullscreen,
     setRoomActiveCall,
+    getRoomActiveCall,
     startCall,
-    acceptIncomingCall,
     joinActiveCall,
-    rejectIncomingCall,
     endCall,
-    toggleMute: toggleCallMute,
-    toggleVideo: toggleCallVideo,
-    switchCamera,
-    dismissCallBanner,
-  } = useWebRTCCall({ roomId, user });
+  } = useCall();
+
+  const roomActiveCall = getRoomActiveCall(roomId);
+  const endCallRef = useRef(endCall);
+  endCallRef.current = endCall;
+  const activeCallRoomIdRef = useRef(activeCallRoomId);
+  activeCallRoomIdRef.current = activeCallRoomId;
+  const callStateRef = useRef(callState);
+  callStateRef.current = callState;
 
   useEffect(() => {
     activeTabRef.current = activeTab;
   }, [activeTab]);
+
+  useEffect(() => {
+    fullscreenChatOpenRef.current = fullscreenChatOpen;
+  }, [fullscreenChatOpen]);
+
+  useEffect(() => {
+    isFullscreenRef.current = isFullscreen;
+    setIsRoomFullscreen(isFullscreen);
+    if (!isFullscreen) {
+      setFullscreenChatOpen(false);
+    }
+    return () => {
+      setIsRoomFullscreen(false);
+    };
+  }, [isFullscreen, setIsRoomFullscreen]);
 
   const showNotice = useCallback((msg) => {
     setSyncNotice(msg);
@@ -224,6 +339,13 @@ export default function RoomPage() {
       playbackStateRef.current = incoming;
       setPlaybackState(incoming);
 
+      if (syncPendingRef.current) {
+        syncPendingRef.current = false;
+        setSyncPending(false);
+        if (syncPendingTimerRef.current) clearTimeout(syncPendingTimerRef.current);
+        showNotice('Synced with room');
+      }
+
       if (incoming.actorName && incoming.action && incoming.action !== 'sync') {
         const label =
           incoming.action === 'play'
@@ -245,6 +367,10 @@ export default function RoomPage() {
           savePersonalProgress(true);
         }
         setAutoplayBlocked(false);
+        setVideoLoading(false);
+        setVideoBuffering(false);
+        setVideoError('');
+        setPlaybackDriftHigh(false);
         return;
       }
 
@@ -253,6 +379,10 @@ export default function RoomPage() {
       if (prevVideoId !== incoming.video_id) {
         hasWatchedCurrentVideoRef.current = false;
         setAutoplayBlocked(false);
+        setVideoError('');
+        setVideoBuffering(false);
+        setVideoLoading(true);
+        setPlaybackDriftHigh(false);
         return;
       }
 
@@ -268,6 +398,7 @@ export default function RoomPage() {
         el.currentTime = Math.min(targetPos, el.duration || targetPos);
         setCurrentTime(el.currentTime);
       }
+      setPlaybackDriftHigh(false);
 
       if (incoming.is_playing) {
         hasWatchedCurrentVideoRef.current = true;
@@ -345,7 +476,7 @@ export default function RoomPage() {
           if (ack.members) setMembers(ack.members);
           if (ack.readiness) setReadiness(ack.readiness);
           if (ack.playbackState) applySyncedState(ack.playbackState);
-          if (ack.activeCall !== undefined) setRoomActiveCall(ack.activeCall);
+          if (ack.activeCall !== undefined) setRoomActiveCall(roomId, ack.activeCall);
         } else {
           setSocketConnected(false);
           retryTimer = setTimeout(() => {
@@ -388,7 +519,10 @@ export default function RoomPage() {
         setChatMessages((prev) =>
           prev.some((item) => Number(item.id) === Number(msg.id)) ? prev : [...prev, msg]
         );
-        if (activeTabRef.current !== 'chat') {
+        if (
+          activeTabRef.current !== 'chat' &&
+          !(isFullscreenRef.current && fullscreenChatOpenRef.current)
+        ) {
           setUnreadChat((c) => c + 1);
         }
       }
@@ -397,6 +531,12 @@ export default function RoomPage() {
     const handleMemberRemoved = (payload) => {
       if (Number(payload.roomId) === Number(roomId)) {
         savePersonalProgress(true);
+        if (
+          Number(activeCallRoomIdRef.current) === Number(roomId) &&
+          ACTIVE_CALL_STATES.includes(callStateRef.current)
+        ) {
+          endCallRef.current();
+        }
         setTerminationModal({
           title: 'Removed From Room',
           message: payload.message || 'You have been removed from this room by the host.',
@@ -409,6 +549,12 @@ export default function RoomPage() {
     const handleRoomClosed = (payload) => {
       if (Number(payload.roomId) === Number(roomId)) {
         savePersonalProgress(true);
+        if (
+          Number(activeCallRoomIdRef.current) === Number(roomId) &&
+          ACTIVE_CALL_STATES.includes(callStateRef.current)
+        ) {
+          endCallRef.current();
+        }
         setTerminationModal({
           title: 'Room Closed',
           message:
@@ -460,7 +606,7 @@ export default function RoomPage() {
       socket.off('room:closed', handleRoomClosed);
       socket.off('room:rejoin_requests_updated', handleRejoinRequestsUpdated);
     };
-  }, [room?.id, pageError, roomId, applySyncedState, savePersonalProgress]);
+  }, [room?.id, pageError, roomId, applySyncedState, savePersonalProgress, setRoomActiveCall]);
 
   // Auto-scroll chat
   useEffect(() => {
@@ -472,7 +618,10 @@ export default function RoomPage() {
     const timer = setInterval(() => {
       const el = videoRef.current;
       const st = playbackStateRef.current;
-      if (!el || !st || !st.is_playing || !st.video_id) return;
+      if (!el || !st || !st.is_playing || !st.video_id) {
+        setPlaybackDriftHigh(false);
+        return;
+      }
 
       const basePos =
         st.computed_position_seconds !== undefined
@@ -480,8 +629,11 @@ export default function RoomPage() {
           : Number(st.position_seconds || 0);
       const elapsed = Math.max(0, (Date.now() - Number(st.server_timestamp || Date.now())) / 1000);
       const expected = basePos + elapsed;
-      if (Math.abs(el.currentTime - expected) > 1.5 && Number.isFinite(el.duration)) {
+      const drift = Math.abs(el.currentTime - expected);
+      setPlaybackDriftHigh(drift > 1.5);
+      if (drift > 1.5 && Number.isFinite(el.duration)) {
         el.currentTime = Math.min(expected, el.duration);
+        setPlaybackDriftHigh(false);
       }
     }, 4000);
     return () => clearInterval(timer);
@@ -490,6 +642,67 @@ export default function RoomPage() {
   const currentVideo = videos.find((v) => v.id === playbackState?.video_id) || null;
   const myReadiness = readiness.find((r) => Number(r.user_id) === Number(user?.id));
   const readyCount = readiness.filter((r) => r.is_ready).length;
+
+  useEffect(() => {
+    setCurrentTime(0);
+    setDuration(0);
+    setBufferedPercent(0);
+    setVideoError('');
+    setVideoBuffering(false);
+    setPlaybackDriftHigh(false);
+    setVideoLoading(Boolean(currentVideo?.id));
+  }, [currentVideo?.id]);
+
+  useEffect(() => {
+    return () => {
+      if (syncPendingTimerRef.current) clearTimeout(syncPendingTimerRef.current);
+    };
+  }, []);
+
+  const handleManualSyncRequest = useCallback(() => {
+    const socket = getSocket();
+    if (!socket || !socket.connected) {
+      showNotice('Waiting for room connection...');
+      return;
+    }
+    syncPendingRef.current = true;
+    setSyncPending(true);
+    if (syncPendingTimerRef.current) clearTimeout(syncPendingTimerRef.current);
+    syncPendingTimerRef.current = setTimeout(() => {
+      syncPendingRef.current = false;
+      setSyncPending(false);
+    }, 4000);
+    socket.emit('playback:sync_request', { roomId: Number(roomId) });
+  }, [roomId, showNotice]);
+
+  const handleRetryVideoStream = () => {
+    setVideoError('');
+    setVideoBuffering(false);
+    setVideoLoading(true);
+    setVideoReloadKey((k) => k + 1);
+    const socket = getSocket();
+    if (socket?.connected) {
+      socket.emit('playback:sync_request', { roomId: Number(roomId) });
+    }
+  };
+
+  const videoSyncStatus = resolvePlaybackSyncStatus({
+    hasMedia: Boolean(currentVideo),
+    socketConnected,
+    hasError: Boolean(videoError),
+    isLoading: videoLoading,
+    autoplayBlocked,
+    isBuffering: videoBuffering,
+    isSyncing: syncPending || playbackDriftHigh,
+    isPlaying: Boolean(playbackState?.is_playing),
+  });
+
+  const videoSyncBadgeOverride =
+    videoSyncStatus === 'error'
+      ? 'Stream Error'
+      : videoSyncStatus === 'syncing' && playbackDriftHigh
+      ? 'Catching Up'
+      : '';
 
   const handleToggleReady = () => {
     if (!playbackState?.video_id) return;
@@ -634,6 +847,7 @@ export default function RoomPage() {
     }
 
     setUploadError('');
+    setUploadSuccess('');
     setUploading(true);
     setUploadProgress(0);
 
@@ -655,6 +869,9 @@ export default function RoomPage() {
       setUploadFile(null);
       setUploadTitle('');
       setUploadProgress(0);
+      setUploadSuccess(
+        `"${data.video?.title || uploadFile.name}" uploaded and ready in room queue (retained for 7 days).`
+      );
       if (data.video) {
         setVideos((prev) =>
           prev.some((v) => v.id === data.video.id) ? prev : [data.video, ...prev]
@@ -725,13 +942,35 @@ export default function RoomPage() {
     sendChatText(chatInput, { clearInput: true });
   };
 
-  const handleRemoveMember = async (targetUserId, targetName) => {
-    if (!window.confirm(`Remove ${targetName} from this room?`)) return;
+  useEffect(() => {
+    if (!inviteModalOpen) return undefined;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setInviteModalOpen(false);
+        setInviteBuddyFeedback({ type: '', text: '' });
+      }
+    };
+    document.addEventListener('keydown', handleEsc);
+    return () => document.removeEventListener('keydown', handleEsc);
+  }, [inviteModalOpen]);
+
+  const handleRemoveMember = (targetUserId, targetName) => {
+    setRemoveMemberTarget({ userId: targetUserId, name: targetName });
+  };
+
+  const handleConfirmRemoveMember = async () => {
+    if (!removeMemberTarget || removingMember) return;
+    setRemovingMember(true);
     setActionError('');
     try {
-      await api.delete(`/rooms/${roomId}/members/${targetUserId}`);
+      await api.delete(`/rooms/${roomId}/members/${removeMemberTarget.userId}`);
+      setRemoveMemberTarget(null);
     } catch (err) {
       setActionError(err.response?.data?.message || 'Failed to remove member.');
+      setRemoveMemberTarget(null);
+    } finally {
+      setRemovingMember(false);
     }
   };
 
@@ -747,20 +986,48 @@ export default function RoomPage() {
     }
   };
 
+  const handleBackNavigation = () => {
+    const prevRoute =
+      typeof getFallbackBackRoute === 'function' ? getFallbackBackRoute() : null;
+    const hasHistory =
+      typeof window !== 'undefined' && (window.history.state?.idx ?? 0) > 0;
+    if (hasHistory && prevRoute) {
+      navigate(-1);
+    } else {
+      navigate(prevRoute || '/dashboard');
+    }
+  };
+
   const handleLeaveRoom = async () => {
+    if (leavingRoom) return;
+    setLeavingRoom(true);
     await savePersonalProgress(true);
+    if (
+      Number(activeCallRoomId) === Number(roomId) &&
+      ACTIVE_CALL_STATES.includes(callState)
+    ) {
+      endCall();
+    }
     try {
       await api.post(`/rooms/${roomId}/leave`);
+      navigate('/dashboard');
     } catch {
-      // ignore
+      navigate('/dashboard');
+    } finally {
+      setLeavingRoom(false);
     }
-    navigate('/dashboard');
   };
 
   const handleConfirmCloseRoom = async () => {
     setClosingRoom(true);
     setActionError('');
     await savePersonalProgress(true);
+    if (
+      Number(activeCallRoomId) === Number(roomId) &&
+      ACTIVE_CALL_STATES.includes(callState)
+    ) {
+      endCall();
+    }
     try {
       await api.post(`/rooms/${roomId}/close`);
       navigate('/history');
@@ -831,6 +1098,7 @@ export default function RoomPage() {
 
   const handleMemberBuddyAction = async (memberUserId, rel) => {
     setBuddyActionBusyId(memberUserId);
+    setActionError('');
     try {
       if (rel.status === 'none') {
         await sendBuddyRequest(memberUserId);
@@ -838,7 +1106,7 @@ export default function RoomPage() {
         await respondBuddyRequest(rel.friendshipId, 'accept');
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Buddy action failed.');
+      setActionError(err.response?.data?.message || 'Buddy action failed.');
     } finally {
       setBuddyActionBusyId(null);
     }
@@ -847,7 +1115,11 @@ export default function RoomPage() {
   const handleLoadedMetadata = () => {
     const el = videoRef.current;
     if (!el) return;
+    setVideoError('');
     setDuration(el.duration || 0);
+    if (el.readyState >= 2) {
+      setVideoLoading(false);
+    }
 
     const st = playbackStateRef.current;
     if (st && st.video_id) {
@@ -883,74 +1155,50 @@ export default function RoomPage() {
 
   if (pageError || !room) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16">
-        <div className="glass-panel rounded-3xl p-8 text-center">
-          <ShieldAlert className="mx-auto h-11 w-11 text-cyan-400" />
-          <h1 className="font-display mt-4 text-xl font-bold text-white">Room Access Restricted</h1>
-          <p className="mt-2 text-sm text-slate-400">{pageError || 'Room could not be opened.'}</p>
-          <Link
-            to="/dashboard"
-            className="btn-electric-primary mt-6 inline-block rounded-xl px-6 py-2.5 text-sm font-bold text-white"
-          >
-            Back to Dashboard
-          </Link>
+      <div className="min-h-full bg-[#050507] text-[#FFFFFF]">
+        <div className="mx-auto max-w-lg px-4 py-16">
+          <div className="rounded-2xl border border-[#383842] bg-[#0B0B10] p-8 text-center">
+            <AssetSvgIcon name="shield" className="mx-auto block h-11 w-11 text-[#A78BFA]" />
+            <h1 className="font-display mt-4 text-xl font-bold text-[#FFFFFF]">Room Access Restricted</h1>
+            <p className="mt-2 text-sm text-[#A1A1AA]">{pageError || 'Room could not be opened.'}</p>
+            <Link
+              to="/dashboard"
+              className="mt-6 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#4B0082] px-6 py-2.5 text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+            >
+              Back to Dashboard
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
+  const connectedMemberCount = members.filter((m) =>
+    Number(m.user_id) === Number(user?.id) ? socketConnected : Boolean(m.is_connected)
+  ).length;
+
   return (
-    <div className="relative overflow-hidden">
-      {/* Real-Time Voice & Video Calling Overlay */}
-      <CallOverlay
-        user={user}
-        callState={callState}
-        callType={callType}
-        incomingCall={incomingCall}
-        participants={callParticipants}
-        remoteStreams={remoteStreams}
-        localStream={localStream}
-        isMuted={isCallMuted}
-        isVideoOff={isVideoOff}
-        facingMode={facingMode}
-        canSwitchCamera={canSwitchCamera}
-        callDuration={callDuration}
-        callError={callError}
-        statusNote={statusNote}
-        onAcceptIncoming={acceptIncomingCall}
-        onRejectIncoming={rejectIncomingCall}
-        onEndCall={endCall}
-        onToggleMute={toggleCallMute}
-        onToggleVideo={toggleCallVideo}
-        onSwitchCamera={switchCamera}
-        onDismissBanner={dismissCallBanner}
-      />
-
-      {/* Electric-blue cinema ambient glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-cover bg-center opacity-25 blur-xl"
-        style={{ backgroundImage: `url(${CINEMA_IMAGES.electricCinema})` }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-gradient-to-b from-[#02040a]/45 to-[#02040a]"
-      />
-
-      <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
+    <div className="relative min-h-full overflow-x-clip bg-black text-white">
+      <div className="mx-auto w-full max-w-[1440px] px-3 py-4 sm:px-5 sm:py-5 xl:px-6">
         {/* Termination Modal */}
         {terminationModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
-            <div className="glass-panel animate-scale-pop relative w-full max-w-md overflow-hidden rounded-3xl p-7 text-center">
-              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 to-cyan-300" />
-              <ShieldAlert className="mx-auto h-11 w-11 text-cyan-400" />
-              <h2 className="font-display mt-3 text-xl font-bold text-white">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4">
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="w-full max-w-md rounded-2xl border border-[#383842] bg-[#0B0B10] p-7 text-center"
+            >
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+                <AssetSvgIcon name="shield" className="h-6 w-6 text-[#A78BFA]" />
+              </div>
+              <h2 className="font-display mt-4 text-xl font-bold text-[#FFFFFF]">
                 {terminationModal.title}
               </h2>
-              <p className="mt-2 text-sm text-slate-300">{terminationModal.message}</p>
+              <p className="mt-2 text-sm text-[#A1A1AA]">{terminationModal.message}</p>
               <button
+                type="button"
                 onClick={() => navigate(terminationModal.actionTo, { replace: true })}
-                className="btn-electric-primary mt-6 w-full rounded-xl py-3 text-sm font-bold text-white"
+                className="mt-6 min-h-[42px] w-full rounded-xl bg-[#4B0082] py-3 text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
               >
                 {terminationModal.actionLabel}
               </button>
@@ -958,66 +1206,95 @@ export default function RoomPage() {
           </div>
         )}
 
+        {/* Leave Room Confirmation Modal */}
+        <RoomActionConfirmModal
+          open={leaveConfirmOpen}
+          title="Leave Watch Room?"
+          description="You will disconnect from the synced theater. You can rejoin with the room code or invite link while the room remains active."
+          cancelLabel="Stay in Room"
+          confirmLabel="Leave Room"
+          submittingLabel="Leaving..."
+          submitting={leavingRoom}
+          danger={false}
+          svgName="logout"
+          onCancel={() => {
+            if (!leavingRoom) setLeaveConfirmOpen(false);
+          }}
+          onConfirm={handleLeaveRoom}
+        />
+
         {/* Close Room Confirmation Modal */}
-        {closeConfirmOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
-            <div className="glass-panel animate-scale-pop relative w-full max-w-md overflow-hidden rounded-3xl p-6">
-              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-red-500 to-amber-400" />
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/20 text-red-300 ring-1 ring-red-400/40">
-                  <Power className="h-5 w-5" />
-                </div>
-                <div>
-                  <h2 className="font-display text-lg font-bold text-white">Close Watch Room?</h2>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                    This will end the live session for everyone in the room. Uploaded videos will
-                    remain available in Watch History for 7 days.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-6 flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setCloseConfirmOpen(false)}
-                  disabled={closingRoom}
-                  className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
-                >
-                  Keep Watching
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmCloseRoom}
-                  disabled={closingRoom}
-                  className="rounded-xl border border-red-400/50 bg-red-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-500 disabled:opacity-60"
-                >
-                  {closingRoom ? 'Closing...' : 'Yes, Close Room'}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <RoomActionConfirmModal
+          open={closeConfirmOpen}
+          title="Close Watch Room?"
+          description="This will end the live session for everyone in the room. Uploaded videos will remain available in Watch History for 7 days."
+          cancelLabel="Keep Watching"
+          confirmLabel="Yes, Close Room"
+          submittingLabel="Closing..."
+          submitting={closingRoom}
+          danger
+          icon={Power}
+          onCancel={() => {
+            if (!closingRoom) setCloseConfirmOpen(false);
+          }}
+          onConfirm={handleConfirmCloseRoom}
+        />
+
+        {/* Remove Member Confirmation Modal */}
+        <RoomActionConfirmModal
+          open={Boolean(removeMemberTarget)}
+          title="Remove Member from Room?"
+          description={
+            removeMemberTarget
+              ? `${removeMemberTarget.name} will be disconnected immediately and will need host approval to rejoin.`
+              : ''
+          }
+          cancelLabel="Cancel"
+          confirmLabel="Remove Member"
+          submittingLabel="Removing..."
+          submitting={removingMember}
+          danger
+          svgName="removefriend"
+          onCancel={() => {
+            if (!removingMember) setRemoveMemberTarget(null);
+          }}
+          onConfirm={handleConfirmRemoveMember}
+        />
 
         {/* Invite Buddy Modal */}
         {inviteModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
-            <div className="glass-panel animate-scale-pop relative w-full max-w-md overflow-hidden rounded-3xl p-6">
-              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 to-cyan-300" />
-              <div className="flex items-center justify-between border-b border-cyan-400/15 pb-3.5">
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setInviteModalOpen(false);
+                setInviteBuddyFeedback({ type: '', text: '' });
+              }
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="w-full max-w-md rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-[#27272F] pb-3.5">
                 <div>
-                  <h2 className="font-display flex items-center gap-2 text-base font-bold text-white">
-                    <UserPlus className="h-4 w-4 text-cyan-300" />
+                  <h2 className="font-display flex items-center gap-2 text-base font-bold text-[#FFFFFF]">
+                    <AssetSvgIcon name="addfriend" className="h-4 w-4 text-[#A78BFA]" />
                     Summon Squad Directly
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-400">
+                  <p className="mt-0.5 text-xs text-[#A1A1AA]">
                     They get an instant pop-in join prompt—zero codes needed.
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => {
                     setInviteModalOpen(false);
                     setInviteBuddyFeedback({ type: '', text: '' });
                   }}
-                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-blue-500/15 hover:text-white"
+                  aria-label="Close invite modal"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-[#A1A1AA] transition-colors hover:border-[#383842] hover:bg-[#111118] hover:text-[#FFFFFF]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1027,8 +1304,8 @@ export default function RoomPage() {
                 <div
                   className={`mt-3 rounded-xl border p-2.5 text-xs ${
                     inviteBuddyFeedback.type === 'error'
-                      ? 'border-red-500/40 bg-red-950/45 text-red-200'
-                      : 'border-cyan-400/40 bg-blue-950/50 text-cyan-100'
+                      ? 'border-red-500/45 bg-[#1c090c] text-red-200'
+                      : 'border-emerald-500/45 bg-[#071f17] text-emerald-200'
                   }`}
                 >
                   {inviteBuddyFeedback.text}
@@ -1037,17 +1314,17 @@ export default function RoomPage() {
 
               <div className="mt-4 max-h-80 space-y-2.5 overflow-y-auto pr-1">
                 {buddies.length === 0 ? (
-                  <div className="glass-inset rounded-2xl border-dashed border-cyan-400/25 p-6 text-center">
-                    <Users className="mx-auto h-7 w-7 text-cyan-400/70" />
-                    <p className="mt-2 text-xs font-semibold text-slate-200">
+                  <div className="rounded-xl border border-dashed border-[#383842] bg-[#050507] p-6 text-center">
+                    <AssetSvgIcon name="twopeople" className="mx-auto block h-7 w-7 text-[#A78BFA]" />
+                    <p className="mt-2 text-xs font-semibold text-[#FFFFFF]">
                       No squad members added yet
                     </p>
-                    <p className="mt-1 text-[11px] text-slate-400">
+                    <p className="mt-1 text-[11px] text-[#A1A1AA]">
                       Add friends on the Squad page first to invite them with one click.
                     </p>
                     <Link
                       to="/buddies"
-                      className="btn-electric-primary mt-3 inline-block rounded-lg px-4 py-1.5 text-xs font-bold text-white"
+                      className="mt-3 inline-flex min-h-[36px] items-center justify-center rounded-xl bg-[#4B0082] px-4 py-1.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
                     >
                       Go to Squad
                     </Link>
@@ -1063,10 +1340,10 @@ export default function RoomPage() {
                     return (
                       <div
                         key={buddy.user_id}
-                        className="glass-inset flex items-center justify-between gap-3 rounded-xl p-3"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[#383842] bg-[#050507] p-3"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-500/25 text-xs font-bold text-cyan-100">
+                          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#383842] bg-[#111118] text-xs font-bold text-[#FFFFFF]">
                             {buddy.avatar ? (
                               <img
                                 src={buddy.avatar}
@@ -1077,33 +1354,38 @@ export default function RoomPage() {
                               getInitials(buddy.name)
                             )}
                             <span
-                              className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#030610] ${
-                                buddy.is_online ? 'bg-cyan-400' : 'bg-slate-600'
+                              className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#050507] ${
+                                buddy.is_online ? 'bg-emerald-400' : 'bg-[#71717A]'
                               }`}
                             />
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold text-white">
+                            <p className="truncate text-xs font-semibold text-[#FFFFFF]">
                               {buddy.name}
                             </p>
-                            <p className="text-[11px] text-slate-400">
+                            <p
+                              className={`text-[11px] ${
+                                buddy.is_online ? 'text-emerald-300' : 'text-[#71717A]'
+                              }`}
+                            >
                               {buddy.is_online ? 'Online' : 'Offline'}
                             </p>
                           </div>
                         </div>
 
                         {alreadyInRoom ? (
-                          <span className="shrink-0 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+                          <span className="shrink-0 rounded-lg border border-emerald-500/40 bg-[#071f17] px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
                             In Room
                           </span>
                         ) : (
                           <button
+                            type="button"
                             onClick={() => handleInviteBuddy(buddy)}
                             disabled={isInviting || members.length >= room.max_members}
-                            className={`shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
+                            className={`min-h-[34px] shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-bold transition-colors ${
                               alreadyInvited
-                                ? 'border border-emerald-400/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
-                                : 'btn-electric-primary text-white'
+                                ? 'border border-emerald-500/40 bg-[#071f17] text-emerald-300 hover:bg-[#0b2e22]'
+                                : 'bg-[#4B0082] text-[#FFFFFF] hover:bg-[#5A189A]'
                             } disabled:opacity-50`}
                           >
                             {isInviting ? 'Sending...' : alreadyInvited ? 'Invited ✓' : 'Invite'}
@@ -1118,105 +1400,153 @@ export default function RoomPage() {
           </div>
         )}
 
-        {/* Room Top Control Bar */}
-        <div className="glass-panel mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-3.5">
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-display text-lg font-bold text-white sm:text-xl">
-                {room.title}
-              </h1>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  socketConnected
-                    ? 'bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/40'
-                    : 'bg-indigo-500/20 text-indigo-200 ring-1 ring-indigo-400/40'
-                }`}
-              >
-                {socketConnected ? (
-                  <Wifi className="h-3 w-3 animate-pulse text-cyan-300" />
-                ) : (
-                  <WifiOff className="h-3 w-3" />
-                )}
-                {socketConnected ? 'Synced' : 'Reconnecting'}
-              </span>
+        {/* Room Header Control Bar */}
+        <header className="mb-4 rounded-2xl border border-[#383842] bg-[#0B0B10] px-4 py-3.5 sm:mb-5 sm:px-6 sm:py-4">
+          <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+            {/* Left: Back Button, Title, Actual Sync Status, Host & Participant Metadata */}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleBackNavigation}
+                  aria-label="Back to previous page"
+                  title="Back"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#383842] bg-[#111118] text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                >
+                  <ArrowLeft className="h-4 w-4 text-[#A78BFA]" />
+                </button>
+                <h1
+                  title={room.title}
+                  className="font-display max-w-full truncate text-base font-bold tracking-tight text-[#FFFFFF] sm:text-xl"
+                >
+                  {room.title}
+                </h1>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                    socketConnected
+                      ? 'border-[#383842] bg-[#111118] text-[#FFFFFF]'
+                      : 'border-amber-500/45 bg-[#291b06] text-amber-200'
+                  }`}
+                >
+                  {socketConnected ? (
+                    <>
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      <Wifi className="h-3 w-3 text-emerald-400" />
+                      <span>Synced</span>
+                    </>
+                  ) : (
+                    <>
+                      <WifiOff className="h-3 w-3" />
+                      <span>Reconnecting</span>
+                    </>
+                  )}
+                </span>
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#383842] bg-[#050507] px-2.5 py-1 text-[#A1A1AA]">
+                  <AssetSvgIcon name="host" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  Host:{' '}
+                  <span className="font-semibold text-[#FFFFFF]">
+                    {room.creator_name}
+                    {isCreator ? ' (You)' : ''}
+                  </span>
+                </span>
+
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#383842] bg-[#050507] px-2.5 py-1 text-[#FFFFFF]">
+                  <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <span>
+                    {members.length}/{room.max_members} seats
+                  </span>
+                  <span className="text-[#383842]">•</span>
+                  <span className="text-[#A1A1AA]">
+                    {connectedMemberCount} online
+                  </span>
+                </span>
+              </div>
             </div>
-            <p className="mt-0.5 text-xs text-slate-400">
-              Hosted by <span className="font-medium text-cyan-200">{room.creator_name}</span> ·{' '}
-              {members.length}/{room.max_members} seats
-            </p>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {copyToast && (
-              <span className="animate-scale-pop inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 shadow-[0_0_20px_-6px_rgba(52,211,153,0.65)]">
-                <Check className="h-3.5 w-3.5 text-emerald-300" />
-                {copyToast}
-              </span>
-            )}
-
-            <button
-              type="button"
-              onClick={handleCopyCode}
-              className="glass-inset font-cyber inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-cyan-200 transition hover:border-cyan-400/50"
-              title="Copy Room Code"
-            >
-              {copiedCode ? (
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 text-cyan-400" />
+            {/* Right: Room Code, Invite, Link, Leave & Close Actions */}
+            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+              {copyToast && (
+                <span
+                  role="status"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/45 bg-[#071f17] px-3 py-2 text-xs font-semibold text-emerald-200"
+                >
+                  <Check className="h-3.5 w-3.5 text-emerald-300" />
+                  {copyToast}
+                </span>
               )}
-              {copiedCode ? 'Copied!' : room.room_code}
-            </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setInviteBuddyFeedback({ type: '', text: '' });
-                setInviteModalOpen(true);
-              }}
-              className="btn-electric-cyan inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-cyan-100"
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              Invite Friend
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCopyInvite}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-400/35 bg-blue-950/50 px-3.5 py-2 text-xs font-semibold text-sky-200 transition hover:border-cyan-400/60 hover:bg-blue-900/50"
-            >
-              {copiedInvite ? (
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
-              {copiedInvite ? 'Link Copied!' : 'Copy Invite Link'}
-            </button>
-
-            <button
-              onClick={handleLeaveRoom}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Leave
-            </button>
-
-            {isCreator && (
               <button
-                onClick={() => setCloseConfirmOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-950/50 px-3.5 py-2 text-xs font-bold text-red-200 transition hover:border-red-400/70 hover:bg-red-900/60"
+                type="button"
+                onClick={handleCopyCode}
+                title="Copy Room Code"
+                className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-[#383842] bg-[#050507] px-3 py-2 text-xs transition-colors hover:border-[#5A189A]"
               >
-                <Power className="h-3.5 w-3.5" />
-                Close Room
+                <span className="text-[#A1A1AA]">Code:</span>
+                <span className="font-mono font-bold text-[#FFFFFF]">
+                  {copiedCode ? 'Copied!' : room.room_code}
+                </span>
+                {copiedCode ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <AssetSvgIcon name="copy" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                )}
               </button>
-            )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setInviteBuddyFeedback({ type: '', text: '' });
+                  setInviteModalOpen(true);
+                }}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#4B0082] px-3.5 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+              >
+                <AssetSvgIcon name="addfriend" className="h-3.5 w-3.5 text-[#FFFFFF]" />
+                Invite Friend
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopyInvite}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+              >
+                {copiedInvite ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <AssetSvgIcon name="copy" className="h-3.5 w-3.5 text-[#A1A1AA]" />
+                )}
+                {copiedInvite ? 'Link Copied!' : 'Copy Invite Link'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setLeaveConfirmOpen(true)}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#383842] bg-transparent px-3.5 py-2 text-xs font-semibold text-[#A1A1AA] transition-colors hover:bg-[#111118] hover:text-[#FFFFFF]"
+              >
+                <AssetSvgIcon name="logout" className="h-3.5 w-3.5" />
+                Leave Room
+              </button>
+
+              {isCreator && (
+                <button
+                  type="button"
+                  onClick={() => setCloseConfirmOpen(true)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-red-500/45 bg-[#1c090c] px-3.5 py-2 text-xs font-bold text-red-200 transition-colors hover:bg-[#2a0d12]"
+                >
+                  <Power className="h-3.5 w-3.5" />
+                  Close Room
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        </header>
 
         {actionError && (
-          <div className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-red-500/40 bg-red-950/45 px-4 py-3 text-xs text-red-200">
+          <div className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-red-500/45 bg-[#1c090c] px-4 py-3 text-xs text-red-200">
             <span className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+              <AssetSvgIcon name="info" className="h-4 w-4 text-red-400" />
               {actionError}
             </span>
             <button
@@ -1230,18 +1560,18 @@ export default function RoomPage() {
         )}
 
         {/* Main Layout: Theater + Sidebar */}
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-5 lg:grid-cols-12 lg:items-start xl:gap-6">
           {/* Left/Center Theater & Video Library */}
-          <div className="space-y-5 lg:col-span-8">
+          <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-8">
             {/* Synchronized Player Card */}
             <div
               ref={playerContainerRef}
               onMouseMove={showControlsTemporarily}
               onTouchStart={showControlsTemporarily}
-              className={`cinema-player-container overflow-hidden bg-black ${
+              className={`cinema-player-container overflow-hidden ${
                 isFullscreen
-                  ? 'fixed inset-0 z-[100] m-0 flex h-[100dvh] w-screen items-center justify-center rounded-none border-0'
-                  : 'glass-panel rounded-3xl border border-cyan-400/30 shadow-[0_28px_80px_-18px_rgba(37,99,235,0.5)]'
+                  ? 'fixed inset-0 z-[100] m-0 flex h-[100dvh] w-screen items-center justify-center rounded-none border-0 bg-black'
+                  : 'rounded-2xl border border-[#383842] bg-[#0B0B10]'
               }`}
             >
               {playbackState?.source_type === 'external' &&
@@ -1254,45 +1584,36 @@ export default function RoomPage() {
                   title={playbackState.external_title}
                   playbackState={playbackState}
                   onPlaybackAction={handleExternalPlaybackAction}
-                  onSyncRequest={() => {
-                    const socket = getSocket();
-                    socket?.emit('playback:sync_request', { roomId: Number(roomId) });
-                    showNotice('Resynchronized with room');
-                  }}
+                  onSyncRequest={handleManualSyncRequest}
                   isFullscreen={isFullscreen}
                   onToggleFullscreen={toggleFullscreen}
                   syncNotice={syncNotice}
+                  socketConnected={socketConnected}
+                  fullscreenChatOpen={fullscreenChatOpen}
+                  onToggleFullscreenChat={() => setFullscreenChatOpen((v) => !v)}
+                  unreadChat={unreadChat}
                 />
               ) : playbackState?.source_type === 'external' && playbackState?.external_url ? (
                 (() => {
                   const extPlatform = PLATFORM_BY_ID[playbackState.platform_id];
                   return (
-                    <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden p-6 text-center sm:p-10">
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-cover bg-center opacity-35"
-                        style={{ backgroundImage: `url(${CINEMA_IMAGES.electricCinema})` }}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-[#02040a] via-[#03091a]/88 to-[#02040a]/92"
-                      />
+                    <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden bg-[#050507] p-6 text-center sm:p-10">
                       <div className="relative flex max-w-xl flex-col items-center">
-                        <div className="mb-3 rounded-2xl border border-cyan-400/35 bg-[#040a1d]/90 px-5 py-3 shadow-[0_0_32px_-8px_rgba(34,211,238,0.45)]">
+                        <div className="mb-3 rounded-2xl border border-[#383842] bg-[#0B0B10] px-5 py-3">
                           <PlatformLogo platformId={playbackState.platform_id} />
                         </div>
 
-                        <h2 className="font-display text-lg font-bold text-white sm:text-xl">
+                        <h2 className="font-display text-lg font-bold text-[#FFFFFF] sm:text-xl">
                           {playbackState.external_title ||
                             `${playbackState.platform_name || 'Streaming'} Watch Link Shared`}
                         </h2>
 
-                        <p className="mt-2 max-w-full truncate rounded-xl border border-cyan-400/20 bg-[#030816]/90 px-3.5 py-1.5 font-mono text-[11px] text-cyan-200">
+                        <p className="mt-2 max-w-full truncate rounded-xl border border-[#383842] bg-[#0B0B10] px-3.5 py-1.5 font-mono text-[11px] text-[#A1A1AA]">
                           {playbackState.external_url}
                         </p>
 
-                        <div className="mt-4 flex items-start gap-2 rounded-2xl border border-amber-400/35 bg-amber-950/30 px-4 py-3 text-left text-xs leading-relaxed text-amber-100">
-                          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                        <div className="mt-4 flex items-start gap-2 rounded-2xl border border-amber-500/45 bg-[#291b06] px-4 py-3 text-left text-xs leading-relaxed text-amber-100">
+                          <AssetSvgIcon name="info" className="mt-0.5 h-4 w-4 text-amber-300" />
                           <span>
                             {extPlatform?.limitationMessage ||
                               `Embedded synchronized playback is not supported by ${
@@ -1306,20 +1627,20 @@ export default function RoomPage() {
                             href={playbackState.external_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="btn-electric-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 text-xs font-bold text-white"
+                            className="inline-flex items-center gap-2 rounded-xl bg-[#4B0082] px-6 py-3 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
                           >
-                            <ExternalLink className="h-4 w-4" />
+                            <AssetSvgIcon name="sitenavigate" className="h-4 w-4 text-[#FFFFFF]" />
                             Open {playbackState.platform_name || 'Platform'}
                           </a>
                           <button
                             type="button"
                             onClick={() => handleCopyExternalUrl(playbackState.external_url)}
-                            className="btn-electric-cyan inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs font-bold text-cyan-100"
+                            className="inline-flex items-center gap-2 rounded-xl border border-[#383842] bg-[#111118] px-5 py-3 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
                           >
                             {copiedExternalUrl ? (
                               <Check className="h-4 w-4 text-emerald-400" />
                             ) : (
-                              <Copy className="h-4 w-4" />
+                              <AssetSvgIcon name="copy" className="h-4 w-4 text-[#A1A1AA]" />
                             )}
                             {copiedExternalUrl ? 'Copied Successfully!' : 'Copy Link'}
                           </button>
@@ -1329,326 +1650,595 @@ export default function RoomPage() {
                   );
                 })()
               ) : currentVideo ? (
-                <div
-                  className={
-                    isFullscreen
-                      ? 'relative flex h-full w-full items-center justify-center bg-black'
-                      : 'relative'
-                  }
-                >
-                  <video
-                    ref={videoRef}
-                    key={currentVideo.id}
-                    src={getVideoStreamUrl(currentVideo.id)}
-                    playsInline
-                    muted={isMuted}
-                    onLoadedMetadata={handleLoadedMetadata}
-                    onTimeUpdate={() => {
-                      if (videoRef.current) {
-                        setCurrentTime(videoRef.current.currentTime);
-                      }
-                      savePersonalProgress(false);
-                    }}
-                    onEnded={() => savePersonalProgress(true)}
-                    onClick={(e) =>
-                      handleVideoSurfaceTap(e, {
-                        onSeekDelta: handleRelativeSeek,
-                        onTogglePlay: () =>
-                          handlePlaybackAction(playbackState?.is_playing ? 'pause' : 'play'),
-                      })
-                    }
+                <div className={isFullscreen ? 'relative flex h-full w-full flex-col bg-black' : 'w-full'}>
+                  {/* Non-fullscreen Top Media & Sync Header */}
+                  {!isFullscreen && (
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#383842] bg-[#0B0B10] px-4 py-2.5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+                          <AssetSvgIcon name="movie" className="h-4 w-4 text-[#A78BFA]" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p
+                              title={currentVideo.title}
+                              className="truncate text-xs font-bold text-[#FFFFFF]"
+                            >
+                              {currentVideo.title}
+                            </p>
+                            <PlayerSyncBadge
+                              status={videoSyncStatus}
+                              labelOverride={videoSyncBadgeOverride}
+                            />
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-[#A1A1AA]">
+                            Uploaded by {currentVideo.uploader_name}
+                            {duration > 0 ? ` · ${formatDuration(duration)}` : ''}
+                            {currentVideo.file_size ? ` · ${formatFileSize(currentVideo.file_size)}` : ''}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="text-[11px] font-medium text-[#A1A1AA]">
+                        {readyCount}/{readiness.length} Ready
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 16:9 Video Viewport */}
+                  <div
                     className={
                       isFullscreen
-                        ? 'h-full w-full cursor-pointer bg-black object-contain select-none'
-                        : 'aspect-video w-full cursor-pointer bg-black object-contain select-none'
+                        ? 'relative flex h-full w-full items-center justify-center bg-black'
+                        : 'relative aspect-video w-full bg-black'
                     }
-                  />
-
-                  {/* YouTube-Style Center Play/Pause + Double-Tap ±10s Overlay */}
-                  <VideoOverlayControls
-                    isPlaying={Boolean(playbackState?.is_playing)}
-                    controlsVisible={controlsVisible}
-                    skipFeedback={skipFeedback}
-                    disabled={autoplayBlocked}
-                    onTogglePlay={() => {
-                      showControlsTemporarily();
-                      handlePlaybackAction(playbackState?.is_playing ? 'pause' : 'play');
-                    }}
-                  />
-
-                  {/* Fullscreen Top Bar (Title + Exit Full Screen) */}
-                  {isFullscreen && (
-                    <div
-                      className={`absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-4 py-3.5 transition-opacity duration-300 ${
-                        controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-white">{currentVideo.title}</p>
-                        <p className="text-[11px] text-cyan-200/80">{room.title}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={toggleFullscreen}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-black/65 px-3 py-1.5 text-xs font-semibold text-cyan-100 backdrop-blur-md transition hover:border-cyan-400/70 hover:bg-blue-950/75"
-                      >
-                        <Minimize className="h-3.5 w-3.5" />
-                        <span>Exit Full Screen</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Sync Notification Toast */}
-                  {syncNotice && (
-                    <div
-                      className={`pointer-events-none absolute left-4 z-20 rounded-full border border-cyan-400/40 bg-[#020818]/85 px-3.5 py-1.5 text-xs font-semibold text-cyan-100 shadow-lg backdrop-blur-md ${
-                        isFullscreen ? 'top-16' : 'top-4'
-                      }`}
-                    >
-                      {syncNotice}
-                    </div>
-                  )}
-
-                  {/* Browser Blocked Autoplay Fallback Overlay */}
-                  {autoplayBlocked && (
-                    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#02050f]/85 p-4 text-center backdrop-blur-md">
-                      <p className="mb-4 max-w-sm text-sm text-slate-200">
-                        Your browser paused automatic playback. Tap below to lock into the live
-                        stream.
-                      </p>
-                      <button
-                        onClick={handleManualPlay}
-                        className="btn-electric-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold text-white"
-                      >
-                        <Play className="h-4 w-4 fill-current" />
-                        Manual Play &amp; Sync
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Custom Synchronized Controls Bar (YouTube-style Auto-Hiding Overlay) */}
-                  <div
-                    onMouseEnter={showControlsTemporarily}
-                    onTouchStart={(e) => {
-                      e.stopPropagation();
-                      showControlsTemporarily();
-                    }}
-                    onClick={(e) => e.stopPropagation()}
-                    className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/80 to-transparent px-3 pb-2.5 pt-6 transition-opacity duration-300 sm:px-5 sm:pb-4 sm:pt-10 ${
-                      controlsVisible || !playbackState?.is_playing
-                        ? 'opacity-100'
-                        : 'pointer-events-none opacity-0'
-                    }`}
                   >
-                    {/* Seek Bar */}
-                    <div className="mb-2 flex items-center gap-2.5 sm:mb-3 sm:gap-3">
-                      <span className="w-12 text-right font-mono text-xs text-cyan-200">
-                        {formatDuration(currentTime)}
-                      </span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={duration || 100}
-                        step={0.5}
-                        value={Math.min(currentTime, duration || 100)}
-                        onChange={(e) => {
+                    <video
+                      ref={videoRef}
+                      key={`${currentVideo.id}-${videoReloadKey}`}
+                      src={getVideoStreamUrl(currentVideo.id)}
+                      playsInline
+                      muted={isMuted}
+                      onLoadStart={() => {
+                        setVideoLoading(true);
+                        setVideoError('');
+                      }}
+                      onLoadedMetadata={handleLoadedMetadata}
+                      onLoadedData={() => {
+                        setVideoLoading(false);
+                        setVideoBuffering(false);
+                      }}
+                      onCanPlay={() => {
+                        setVideoLoading(false);
+                        setVideoBuffering(false);
+                        setVideoError('');
+                      }}
+                      onWaiting={() => setVideoBuffering(true)}
+                      onStalled={() => {
+                        if (playbackStateRef.current?.is_playing) {
+                          setVideoBuffering(true);
+                        }
+                      }}
+                      onPlaying={() => {
+                        setVideoLoading(false);
+                        setVideoBuffering(false);
+                        setAutoplayBlocked(false);
+                        setPlaybackDriftHigh(false);
+                      }}
+                      onPause={() => setVideoBuffering(false)}
+                      onSeeking={() => setVideoBuffering(true)}
+                      onSeeked={() => setVideoBuffering(false)}
+                      onProgress={() => {
+                        const el = videoRef.current;
+                        if (!el || !el.duration || !el.buffered?.length) return;
+                        try {
+                          const end = el.buffered.end(el.buffered.length - 1);
+                          setBufferedPercent(
+                            Math.min(100, Math.max(0, (end / el.duration) * 100))
+                          );
+                        } catch {
+                          // Ignore out-of-range TimeRanges errors
+                        }
+                      }}
+                      onError={() => {
+                        const el = videoRef.current;
+                        const code = el?.error?.code;
+                        const msg =
+                          code === 1
+                            ? 'Playback loading was interrupted. Tap Retry Stream to reload.'
+                            : code === 2
+                            ? 'Network interruption while streaming this video. Check your connection and retry.'
+                            : code === 3
+                            ? 'This video encountered a playback decode error in your browser.'
+                            : code === 4
+                            ? 'This video stream is unavailable (it may have expired after 7 days or use an unsupported codec).'
+                            : 'Unable to load this video stream right now.';
+                        setVideoLoading(false);
+                        setVideoBuffering(false);
+                        setAutoplayBlocked(false);
+                        setVideoError(msg);
+                      }}
+                      onTimeUpdate={() => {
+                        const el = videoRef.current;
+                        if (el) {
+                          setCurrentTime(el.currentTime);
+                          const st = playbackStateRef.current;
+                          if (st?.is_playing && st.video_id && !el.paused) {
+                            const basePos =
+                              st.computed_position_seconds !== undefined
+                                ? Number(st.computed_position_seconds)
+                                : Number(st.position_seconds || 0);
+                            const elapsed = Math.max(
+                              0,
+                              (Date.now() - Number(st.server_timestamp || Date.now())) / 1000
+                            );
+                            const expected = basePos + elapsed;
+                            setPlaybackDriftHigh(Math.abs(el.currentTime - expected) > 1.5);
+                          } else {
+                            setPlaybackDriftHigh(false);
+                          }
+                        }
+                        savePersonalProgress(false);
+                      }}
+                      onEnded={() => {
+                        setVideoBuffering(false);
+                        savePersonalProgress(true);
+                      }}
+                      onClick={(e) => {
+                        if (videoError || videoLoading) return;
+                        handleVideoSurfaceTap(e, {
+                          onSeekDelta: handleRelativeSeek,
+                          onTogglePlay: () =>
+                            handlePlaybackAction(playbackState?.is_playing ? 'pause' : 'play'),
+                        });
+                      }}
+                      className="h-full w-full cursor-pointer bg-black object-contain select-none"
+                    />
+
+                    {/* YouTube-Style Center Play/Pause + Double-Tap ±10s Overlay */}
+                    <VideoOverlayControls
+                      isPlaying={Boolean(playbackState?.is_playing)}
+                      controlsVisible={controlsVisible}
+                      skipFeedback={skipFeedback}
+                      disabled={autoplayBlocked || videoLoading || Boolean(videoError)}
+                      onTogglePlay={() => {
+                        showControlsTemporarily();
+                        handlePlaybackAction(playbackState?.is_playing ? 'pause' : 'play');
+                      }}
+                    />
+
+                    {/* Fullscreen Top Bar (Title + Live Sync Status + Chat + Exit Full Screen) */}
+                    {isFullscreen && (
+                      <div
+                        className={`absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 border-b border-[#383842] bg-[#0B0B10]/95 px-4 py-3 transition-opacity duration-300 ${
+                          controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-[#FFFFFF]">
+                              {currentVideo.title}
+                            </p>
+                            <p className="truncate text-[11px] text-[#A1A1AA]">{room.title}</p>
+                          </div>
+                          <PlayerSyncBadge
+                            status={videoSyncStatus}
+                            labelOverride={videoSyncBadgeOverride}
+                          />
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setFullscreenChatOpen((v) => !v);
+                            }}
+                            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                              fullscreenChatOpen
+                                ? 'border-[#5A189A] bg-[#4B0082] text-[#FFFFFF]'
+                                : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                            }`}
+                          >
+                            <AssetSvgIcon name="chat" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                            <span>Chat</span>
+                            {unreadChat > 0 && !fullscreenChatOpen && (
+                              <span className="rounded-full bg-[#4B0082] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#FFFFFF]">
+                                {unreadChat}
+                              </span>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={toggleFullscreen}
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                          >
+                            <Minimize className="h-3.5 w-3.5" />
+                            <span>Exit Full Screen</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Initial Media Loading Overlay */}
+                    {videoLoading && !videoError && (
+                      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#050507] p-6 text-center">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+                          <Loader2 className="h-6 w-6 animate-spin" />
+                        </div>
+                        <p className="font-display mt-4 text-sm font-bold text-[#FFFFFF]">
+                          Loading Video Stream...
+                        </p>
+                        <p className="mt-1 max-w-sm truncate text-xs text-[#A1A1AA]">
+                          {currentVideo.title}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Non-blocking Buffering Pill */}
+                    {!videoLoading && !videoError && !autoplayBlocked && videoBuffering && (
+                      <div
+                        className={`pointer-events-none absolute right-4 z-20 inline-flex items-center gap-2 rounded-full border border-[#5A189A] bg-[#0B0B10] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF] ${
+                          isFullscreen ? 'top-16' : 'top-4'
+                        }`}
+                      >
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A78BFA]" />
+                        <span>Buffering stream...</span>
+                      </div>
+                    )}
+
+                    {/* Stream Error State Overlay */}
+                    {videoError && (
+                      <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0B0B10] p-6 text-center">
+                        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/45 bg-[#1c090c] text-red-300">
+                          <AssetSvgIcon name="info" className="h-6 w-6 text-red-300" />
+                        </div>
+                        <h3 className="font-display text-base font-bold text-[#FFFFFF]">
+                          Unable to Play Video
+                        </h3>
+                        <p className="mt-2 max-w-md text-xs leading-relaxed text-[#A1A1AA]">
+                          {videoError}
+                        </p>
+                        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={handleRetryVideoStream}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#4B0082] px-5 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                          >
+                            <AssetSvgIcon name="sync" className="h-3.5 w-3.5 text-[#FFFFFF]" />
+                            Retry Stream
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => jumpToMediaTab('queue')}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                          >
+                            <AssetSvgIcon name="movie" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                            Choose Another Video
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Sync Notification Toast */}
+                    {syncNotice && (
+                      <div
+                        className={`pointer-events-none absolute left-4 z-20 rounded-full border border-[#383842] bg-[#0B0B10] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF] ${
+                          isFullscreen ? 'top-16' : 'top-4'
+                        }`}
+                      >
+                        {syncNotice}
+                      </div>
+                    )}
+
+                    {/* Browser Blocked Autoplay Fallback Overlay */}
+                    {autoplayBlocked && !videoError && (
+                      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/90 p-5 text-center">
+                        <div className="max-w-sm rounded-2xl border border-[#383842] bg-[#0B0B10] p-6">
+                          <p className="font-display text-sm font-bold text-[#FFFFFF]">
+                            Browser Paused Autoplay
+                          </p>
+                          <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
+                            Tap below to start playback and lock sync with the room.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={handleManualPlay}
+                            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#4B0082] px-5 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                          >
+                            <AssetSvgIcon name="playbold" className="h-4 w-4 text-[#FFFFFF]" />
+                            Manual Play &amp; Sync
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Custom Synchronized Controls Bar */}
+                    {!videoError && (
+                      <div
+                        onMouseEnter={showControlsTemporarily}
+                        onTouchStart={(e) => {
+                          e.stopPropagation();
                           showControlsTemporarily();
-                          const target = Number(e.target.value);
-                          setCurrentTime(target);
-                          if (videoRef.current) videoRef.current.currentTime = target;
                         }}
-                        onMouseUp={(e) =>
-                          handlePlaybackAction('seek', Number(e.currentTarget.value))
-                        }
-                        onTouchEnd={(e) =>
-                          handlePlaybackAction('seek', Number(e.currentTarget.value))
-                        }
-                        className="cinema-slider flex-1 cursor-pointer"
-                      />
-                      <span className="w-12 font-mono text-xs text-slate-400">
-                        {formatDuration(duration)}
-                      </span>
-                    </div>
+                        onClick={(e) => e.stopPropagation()}
+                        className={`absolute inset-x-0 bottom-0 z-20 border-t border-[#383842] bg-[#050507]/95 px-2.5 pb-2 pt-2 transition-opacity duration-300 sm:px-5 sm:pb-3.5 sm:pt-3 ${
+                          controlsVisible || !playbackState?.is_playing
+                            ? 'opacity-100'
+                            : 'pointer-events-none opacity-0'
+                        }`}
+                      >
+                        {/* Seek Bar */}
+                        {(() => {
+                          const playedPct =
+                            duration > 0
+                              ? Math.min(100, Math.max(0, (currentTime / duration) * 100))
+                              : 0;
+                          const safeBufPct = Math.max(playedPct, bufferedPercent);
+                          return (
+                            <div className="mb-1.5 flex items-center gap-2 sm:mb-2.5 sm:gap-3">
+                              <span className="w-10 text-right font-mono text-[11px] text-[#FFFFFF] sm:w-12 sm:text-xs">
+                                {formatDuration(currentTime)}
+                              </span>
+                              <input
+                                type="range"
+                                aria-label="Seek video timeline"
+                                min={0}
+                                max={duration || 100}
+                                step={0.5}
+                                disabled={videoLoading}
+                                value={Math.min(currentTime, duration || 100)}
+                                style={{
+                                  background: `linear-gradient(to right, #4B0082 0%, #4B0082 ${playedPct}%, #52525E ${playedPct}%, #52525E ${safeBufPct}%, #27272F ${safeBufPct}%, #27272F 100%)`,
+                                }}
+                                onChange={(e) => {
+                                  showControlsTemporarily();
+                                  const target = Number(e.target.value);
+                                  setCurrentTime(target);
+                                  if (videoRef.current) videoRef.current.currentTime = target;
+                                }}
+                                onMouseUp={(e) =>
+                                  handlePlaybackAction('seek', Number(e.currentTarget.value))
+                                }
+                                onTouchEnd={(e) =>
+                                  handlePlaybackAction('seek', Number(e.currentTarget.value))
+                                }
+                                className="cinema-slider flex-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                              />
+                              <span className="w-10 font-mono text-[11px] text-[#A1A1AA] sm:w-12 sm:text-xs">
+                                {formatDuration(duration)}
+                              </span>
+                            </div>
+                          );
+                        })()}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => {
-                            showControlsTemporarily();
-                            handlePlaybackAction(playbackState?.is_playing ? 'pause' : 'play');
-                          }}
-                          className="btn-electric-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white sm:px-4"
-                        >
-                          {playbackState?.is_playing ? (
-                            <>
-                              <Pause className="h-4 w-4 fill-current" />
-                              <span>Pause All</span>
-                            </>
-                          ) : (
-                            <>
-                              <Play className="h-4 w-4 fill-current" />
-                              <span>Play All</span>
-                            </>
-                          )}
-                        </button>
+                        <div className="flex items-center justify-between gap-1.5 sm:gap-3">
+                          <div className="flex items-center gap-1 sm:gap-2">
+                            <button
+                              type="button"
+                              disabled={videoLoading}
+                              onClick={() => {
+                                showControlsTemporarily();
+                                handlePlaybackAction(playbackState?.is_playing ? 'pause' : 'play');
+                              }}
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#4B0082] px-2.5 py-1.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:px-4 sm:py-2"
+                            >
+                              {playbackState?.is_playing ? (
+                                <>
+                                  <Pause className="h-3.5 w-3.5 fill-current" />
+                                  <span className="sm:hidden">Pause</span>
+                                  <span className="hidden sm:inline">Pause All</span>
+                                </>
+                              ) : (
+                                <>
+                                  <AssetSvgIcon name="playbold" className="h-3.5 w-3.5 text-[#FFFFFF]" />
+                                  <span className="sm:hidden">Play</span>
+                                  <span className="hidden sm:inline">Play All</span>
+                                </>
+                              )}
+                            </button>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            showControlsTemporarily();
-                            handleRelativeSeek(-10);
-                          }}
-                          title="Backward 10 seconds for all"
-                          className="inline-flex items-center gap-1 rounded-xl border border-cyan-400/25 bg-blue-950/40 px-2.5 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-400/60 hover:bg-blue-900/50"
-                        >
-                          <Rewind className="h-3.5 w-3.5 text-cyan-300" />
-                          <span className="hidden sm:inline">-10s</span>
-                        </button>
+                            <button
+                              type="button"
+                              disabled={videoLoading}
+                              onClick={() => {
+                                showControlsTemporarily();
+                                handleRelativeSeek(-10);
+                              }}
+                              title="Backward 10 seconds for all"
+                              aria-label="Rewind 10 seconds"
+                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-xl border border-[#383842] bg-[#111118] px-2 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:px-2.5 sm:py-2"
+                            >
+                              <AssetSvgIcon name="backword" className="h-4 w-4 text-[#A78BFA]" />
+                              <span className="hidden sm:inline">-10s</span>
+                            </button>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            showControlsTemporarily();
-                            handleRelativeSeek(10);
-                          }}
-                          title="Forward 10 seconds for all"
-                          className="inline-flex items-center gap-1 rounded-xl border border-cyan-400/25 bg-blue-950/40 px-2.5 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-400/60 hover:bg-blue-900/50"
-                        >
-                          <span className="hidden sm:inline">+10s</span>
-                          <FastForward className="h-3.5 w-3.5 text-cyan-300" />
-                        </button>
+                            <button
+                              type="button"
+                              disabled={videoLoading}
+                              onClick={() => {
+                                showControlsTemporarily();
+                                handleRelativeSeek(10);
+                              }}
+                              title="Forward 10 seconds for all"
+                              aria-label="Forward 10 seconds"
+                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-xl border border-[#383842] bg-[#111118] px-2 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:px-2.5 sm:py-2"
+                            >
+                              <span className="hidden sm:inline">+10s</span>
+                              <AssetSvgIcon name="forword" className="h-4 w-4 text-[#A78BFA]" />
+                            </button>
 
-                        <button
-                          onClick={() => {
-                            showControlsTemporarily();
-                            const socket = getSocket();
-                            socket?.emit('playback:sync_request', { roomId: Number(roomId) });
-                            showNotice('Resynchronized with room');
-                          }}
-                          title="Resync with room"
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/25 bg-blue-950/40 px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-400/60 hover:bg-blue-900/50"
-                        >
-                          <RefreshCw className="h-3.5 w-3.5 text-cyan-300" />
-                          <span className="hidden sm:inline">Sync</span>
-                        </button>
+                            <button
+                              type="button"
+                              disabled={!socketConnected}
+                              onClick={() => {
+                                showControlsTemporarily();
+                                handleManualSyncRequest();
+                              }}
+                              title={
+                                socketConnected
+                                  ? 'Resync with room'
+                                  : 'Waiting for room socket connection'
+                              }
+                              aria-label="Resync with room"
+                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-2 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:px-3 sm:py-2"
+                            >
+                              <AssetSvgIcon
+                                name="sync"
+                                className={`h-3.5 w-3.5 text-[#A78BFA] ${
+                                  syncPending ? 'animate-spin' : ''
+                                }`}
+                              />
+                              <span className="hidden sm:inline">
+                                {syncPending ? 'Syncing...' : 'Sync'}
+                              </span>
+                            </button>
 
-                        <button
-                          onClick={() => {
-                            showControlsTemporarily();
-                            setIsMuted((m) => !m);
-                          }}
-                          className="rounded-xl p-2 text-slate-300 transition hover:bg-blue-500/15 hover:text-cyan-200"
-                          title={isMuted ? 'Unmute' : 'Mute'}
-                        >
-                          {isMuted ? (
-                            <VolumeX className="h-4 w-4" />
-                          ) : (
-                            <Volume2 className="h-4 w-4" />
-                          )}
-                        </button>
-                        <input
-                          type="range"
-                          min={0}
-                          max={1}
-                          step={0.05}
-                          value={isMuted ? 0 : volume}
-                          onChange={(e) => {
-                            showControlsTemporarily();
-                            const v = Number(e.target.value);
-                            setVolume(v);
-                            setIsMuted(v === 0);
-                            if (videoRef.current) videoRef.current.volume = v;
-                          }}
-                          className={`cinema-slider ${
-                            isFullscreen ? 'w-16 sm:w-24' : 'hidden w-20 sm:block'
-                          }`}
-                        />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                showControlsTemporarily();
+                                setIsMuted((m) => !m);
+                              }}
+                              aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
+                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-transparent p-2 text-[#A1A1AA] transition-colors hover:border-[#383842] hover:bg-[#111118] hover:text-[#FFFFFF] sm:min-h-[38px]"
+                              title={isMuted ? 'Unmute' : 'Mute'}
+                            >
+                              {isMuted ? (
+                                <VolumeX className="h-4 w-4" />
+                              ) : (
+                                <Volume2 className="h-4 w-4" />
+                              )}
+                            </button>
+                            <input
+                              type="range"
+                              aria-label="Volume"
+                              min={0}
+                              max={1}
+                              step={0.05}
+                              value={isMuted ? 0 : volume}
+                              onChange={(e) => {
+                                showControlsTemporarily();
+                                const v = Number(e.target.value);
+                                setVolume(v);
+                                setIsMuted(v === 0);
+                                if (videoRef.current) videoRef.current.volume = v;
+                              }}
+                              className={`cinema-slider ${
+                                isFullscreen ? 'hidden w-20 sm:block sm:w-24' : 'hidden w-20 md:block'
+                              }`}
+                            />
+                          </div>
+
+                          <div className="flex items-center gap-1 sm:gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                showControlsTemporarily();
+                                handleToggleReady();
+                              }}
+                              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors sm:min-h-[38px] sm:px-3.5 sm:py-2 ${
+                                myReadiness?.is_ready
+                                  ? 'border-emerald-500/50 bg-[#071f17] text-emerald-300'
+                                  : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                              }`}
+                            >
+                              <AssetSvgIcon name="done" className="h-3.5 w-3.5" />
+                              <span className="sm:hidden">
+                                {myReadiness?.is_ready ? 'Ready ✓' : 'Ready'}
+                              </span>
+                              <span className="hidden sm:inline">
+                                {myReadiness?.is_ready ? "I'm Ready ✓" : "I'm Ready"}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={toggleFullscreen}
+                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-[#383842] bg-[#111118] p-2 text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] sm:min-h-[38px]"
+                              title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Full Screen'}
+                              aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+                            >
+                              {isFullscreen ? (
+                                <Minimize className="h-4 w-4" />
+                              ) : (
+                                <Maximize className="h-4 w-4" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
                       </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => {
-                            showControlsTemporarily();
-                            handleToggleReady();
-                          }}
-                          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
-                            myReadiness?.is_ready
-                              ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/45 shadow-[0_0_16px_-4px_rgba(52,211,153,0.5)]'
-                              : 'bg-blue-600/25 text-cyan-200 ring-1 ring-cyan-400/45 hover:bg-blue-600/40'
-                          }`}
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>{myReadiness?.is_ready ? "I'm Ready ✓" : "I'm Ready"}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={toggleFullscreen}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/25 bg-blue-950/40 p-2 text-cyan-200 transition hover:border-cyan-400/60 hover:bg-blue-900/50 hover:text-white"
-                          title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Full Screen'}
-                          aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
-                        >
-                          {isFullscreen ? (
-                            <Minimize className="h-4 w-4" />
-                          ) : (
-                            <Maximize className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
+                    )}
                   </div>
                 </div>
               ) : (
-                <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden p-8 text-center">
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-cover bg-center opacity-45"
-                    style={{ backgroundImage: `url(${CINEMA_IMAGES.electricCinema})` }}
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#02040a] via-[#020614]/65 to-[#02040a]/85"
-                  />
-                  <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-cyan-400/40 bg-[#030a1e]/80 text-cyan-300 shadow-[0_0_30px_rgba(34,211,238,0.45)] backdrop-blur-md">
-                    <Film className="h-8 w-8" />
+                <div className="w-full">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#383842] bg-[#0B0B10] px-4 py-2.5">
+                    <span className="font-display text-xs font-bold text-[#FFFFFF]">
+                      Theater Screen
+                    </span>
+                    <PlayerSyncBadge status={socketConnected ? 'idle' : 'reconnecting'} />
                   </div>
-                  <h2 className="font-display relative mt-4 text-lg font-bold text-white">
-                    Screen Ready — Pick Something to Watch
-                  </h2>
-                  <p className="relative mt-1.5 max-w-md text-xs leading-relaxed text-slate-300">
-                    Upload a video file or share a YouTube or streaming link below to start watching
-                    together.
-                  </p>
-                  <div className="relative mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => jumpToMediaTab('queue')}
-                      className="btn-electric-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white"
-                    >
-                      <Upload className="h-3.5 w-3.5" />
-                      Upload Video
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => jumpToMediaTab('platforms')}
-                      className="btn-electric-cyan inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-cyan-100"
-                    >
-                      <Tv className="h-3.5 w-3.5" />
-                      YouTube &amp; Platforms
-                    </button>
+                  <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden bg-[#050507] p-6 text-center sm:p-8">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA] sm:h-16 sm:w-16">
+                      <AssetSvgIcon name="movie" className="h-7 w-7 text-[#A78BFA] sm:h-8 sm:w-8" />
+                    </div>
+                    <h2 className="font-display mt-4 text-base font-bold text-[#FFFFFF] sm:text-lg">
+                      Theater Screen Ready — Pick Something to Watch
+                    </h2>
+                    <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#A1A1AA]">
+                      Upload a video file from your device or paste a YouTube link below to start
+                      synchronized playback together.
+                    </p>
+                    <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => jumpToMediaTab('queue')}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#4B0082] px-4 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                      >
+                        <AssetSvgIcon name="upload" className="h-3.5 w-3.5 text-[#FFFFFF]" />
+                        Upload Video
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => jumpToMediaTab('platforms')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-4 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                      >
+                        <AssetSvgIcon name="tv" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                        Watch YouTube
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
+
+              {/* Slideable Floating Call Corner & Chat Dashboard inside Fullscreen Top Layer */}
+              <FullscreenCompanionOverlay
+                isFullscreen={isFullscreen}
+                chatOpen={fullscreenChatOpen}
+                onSetChatOpen={setFullscreenChatOpen}
+                chatMessages={chatMessages}
+                chatInput={chatInput}
+                onChatInputChange={setChatInput}
+                onSendChat={handleSendChat}
+                onSendReaction={sendChatText}
+                sendingChat={sendingChat}
+                chatError={chatError}
+                onDismissChatError={() => setChatError('')}
+                socketConnected={socketConnected}
+                unreadChat={unreadChat}
+                onClearUnread={() => setUnreadChat(0)}
+                members={members}
+              />
             </div>
 
             {/* Playback Readiness Strip */}
             {currentVideo && (
-              <div className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#383842] bg-[#0B0B10] px-5 py-3.5">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-white">
+                  <p className="truncate text-sm font-bold text-[#FFFFFF]">
                     Now Loaded: {currentVideo.title}
                   </p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[#A1A1AA]">
                     Playback Readiness: {readyCount} of {readiness.length} member(s) ready
                   </p>
                 </div>
@@ -1658,13 +2248,13 @@ export default function RoomPage() {
                       key={r.user_id}
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${
                         r.is_ready
-                          ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/35'
-                          : 'bg-blue-950/60 text-slate-400 ring-1 ring-white/10'
+                          ? 'border border-emerald-500/45 bg-[#071f17] text-emerald-300'
+                          : 'border border-[#383842] bg-[#050507] text-[#A1A1AA]'
                       }`}
                     >
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
-                          r.is_ready ? 'bg-emerald-400' : 'bg-slate-500'
+                          r.is_ready ? 'bg-emerald-400' : 'bg-[#71717A]'
                         }`}
                       />
                       {r.name}
@@ -1676,178 +2266,243 @@ export default function RoomPage() {
 
             {/* Media Source Switcher: Upload & Queue vs Streaming Platforms */}
             <div ref={mediaSectionRef} className="space-y-4">
-              <div className="glass-panel inline-flex w-full flex-wrap gap-2 rounded-2xl p-1.5 sm:w-auto">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="inline-flex w-full flex-wrap gap-1.5 rounded-2xl border border-[#383842] bg-[#0B0B10] p-1.5 sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => setActiveMediaTab('queue')}
+                    className={`flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors sm:flex-initial sm:px-4 ${
+                      activeMediaTab === 'queue'
+                        ? 'bg-[#4B0082] text-[#FFFFFF]'
+                        : 'border border-transparent text-[#A1A1AA] hover:bg-[#111118] hover:text-[#FFFFFF]'
+                    }`}
+                  >
+                    <AssetSvgIcon name="upload" className="h-3.5 w-3.5" />
+                    <span>Upload &amp; Queue ({videos.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveMediaTab('platforms')}
+                    className={`flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors sm:flex-initial sm:px-4 ${
+                      activeMediaTab === 'platforms'
+                        ? 'bg-[#4B0082] text-[#FFFFFF]'
+                        : 'border border-transparent text-[#A1A1AA] hover:bg-[#111118] hover:text-[#FFFFFF]'
+                    }`}
+                  >
+                    <AssetSvgIcon name="tv" className="h-3.5 w-3.5" />
+                    <span>YouTube &amp; Streaming Platforms</span>
+                  </button>
+                </div>
+
+                {/* Mobile & Tablet Quick Jump to Squad Comms */}
                 <button
                   type="button"
-                  onClick={() => setActiveMediaTab('queue')}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:flex-initial ${
-                    activeMediaTab === 'queue'
-                      ? 'bg-gradient-to-r from-blue-600/35 to-cyan-500/25 text-white ring-1 ring-cyan-400/50 shadow-[0_0_20px_-6px_rgba(34,211,238,0.6)]'
-                      : 'text-slate-400 hover:bg-blue-500/10 hover:text-cyan-200'
-                  }`}
+                  onClick={() =>
+                    commsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                  className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[#383842] bg-[#0B0B10] px-4 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#111118] sm:w-auto lg:hidden"
                 >
-                  <Upload className="h-3.5 w-3.5 text-cyan-300" />
-                  Upload &amp; Queue ({videos.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveMediaTab('platforms')}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:flex-initial ${
-                    activeMediaTab === 'platforms'
-                      ? 'bg-gradient-to-r from-blue-600/35 to-cyan-500/25 text-white ring-1 ring-cyan-400/50 shadow-[0_0_20px_-6px_rgba(34,211,238,0.6)]'
-                      : 'text-slate-400 hover:bg-blue-500/10 hover:text-cyan-200'
-                  }`}
-                >
-                  <Tv className="h-3.5 w-3.5 text-cyan-300" />
-                  YouTube &amp; Streaming Platforms
+                  <AssetSvgIcon name="chat" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <span>Squad Comms</span>
+                  {unreadChat > 0 && (
+                    <span className="rounded-full bg-[#4B0082] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#FFFFFF]">
+                      {unreadChat}
+                    </span>
+                  )}
                 </button>
               </div>
 
               {activeMediaTab === 'queue' ? (
                 <div className="grid gap-5 md:grid-cols-2">
                   {/* Upload Video Card */}
-                  <form onSubmit={handleUploadVideo} className="glass-panel rounded-3xl p-5 sm:p-6">
-                    <h3 className="font-display flex items-center gap-2 text-sm font-bold text-white">
-                      <Upload className="h-4 w-4 text-cyan-400" />
-                      Upload Video to Room
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-400">
-                      MP4, WebM, MOV, MKV, M4V, or OGV. Stays replayable for 7 days after room
-                      closes.
-                    </p>
+                  <VideoUploadForm
+                    onSubmit={handleUploadVideo}
+                    title={uploadTitle}
+                    onTitleChange={setUploadTitle}
+                    file={uploadFile}
+                    onFileSelect={(selectedFile) => {
+                      setUploadError('');
+                      setUploadSuccess('');
+                      setUploadFile(selectedFile);
+                    }}
+                    uploading={uploading}
+                    uploadProgress={uploadProgress}
+                    error={uploadError}
+                    success={uploadSuccess}
+                    onDismissSuccess={() => setUploadSuccess('')}
+                    heading="Upload Video to Room"
+                    className="rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6"
+                  />
 
-                    {uploadError && (
-                      <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-500/40 bg-red-950/45 p-2.5 text-xs text-red-200">
-                        <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
-                        <span>{uploadError}</span>
+                  {/* Room Videos Queue Card */}
+                  <div className="flex flex-col rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6">
+                    <div className="mb-4 flex flex-wrap items-start justify-between gap-2.5 border-b border-[#27272F] pb-3.5">
+                      <div>
+                        <h3 className="font-display flex items-center gap-2 text-sm font-bold text-[#FFFFFF]">
+                          <AssetSvgIcon name="queue" className="h-4 w-4 text-[#A78BFA]" />
+                          Room Queue
+                        </h3>
+                        <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                          Click any uploaded video to load and sync it for everyone.
+                        </p>
                       </div>
-                    )}
 
-                    <div className="mt-4 space-y-3">
-                      <input
-                        type="text"
-                        value={uploadTitle}
-                        onChange={(e) => setUploadTitle(e.target.value)}
-                        placeholder="Optional video title"
-                        className="input-electric w-full rounded-xl px-3.5 py-2.5 text-xs placeholder-slate-500 outline-none"
-                      />
-
-                      <label className="glass-inset flex cursor-pointer flex-col items-center justify-center rounded-2xl border-dashed border-cyan-400/30 p-4 text-center transition hover:border-cyan-400/60 hover:bg-blue-950/35">
-                        <input
-                          type="file"
-                          accept="video/*,.mkv,.mov,.mp4,.webm,.m4v,.ogv"
-                          onChange={(e) => {
-                            setUploadError('');
-                            setUploadFile(e.target.files?.[0] || null);
-                          }}
-                          className="sr-only"
-                        />
-                        {uploadFile ? (
-                          <div className="flex w-full items-center justify-between gap-2 text-left">
-                            <div className="min-w-0">
-                              <p className="truncate text-xs font-semibold text-cyan-200">
-                                {uploadFile.name}
-                              </p>
-                              <p className="text-[11px] text-slate-400">
-                                {formatFileSize(uploadFile.size)}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                setUploadFile(null);
-                              }}
-                              className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
-                              title="Remove selected file"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </div>
-                        ) : (
-                          <>
-                            <Upload className="h-5 w-5 text-cyan-400" />
-                            <span className="mt-1.5 text-xs font-semibold text-slate-200">
-                              Click to choose a video file
-                            </span>
-                            <span className="mt-0.5 text-[11px] text-slate-400">
-                              Any room member can upload
-                            </span>
-                          </>
-                        )}
-                      </label>
-
-                      {uploading && (
-                        <div>
-                          <div className="mb-1 flex justify-between text-[11px] text-slate-400">
-                            <span>Uploading...</span>
-                            <span className="font-mono text-cyan-300">{uploadProgress}%</span>
-                          </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-blue-950/80">
-                            <div
-                              className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.85)] transition-all"
-                              style={{ width: `${uploadProgress}%` }}
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      <button
-                        type="submit"
-                        disabled={uploading || !uploadFile}
-                        className="btn-electric-primary w-full rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50"
-                      >
-                        {uploading ? `Uploading (${uploadProgress}%)...` : 'Upload Video'}
-                      </button>
-                    </div>
-                  </form>
-
-                  {/* Room Videos List */}
-                  <div className="glass-panel rounded-3xl p-5 sm:p-6">
-                    <div className="mb-3 flex items-center justify-between">
-                      <h3 className="font-display flex items-center gap-2 text-sm font-bold text-white">
-                        <Film className="h-4 w-4 text-sky-400" />
-                        Room Queue ({videos.length})
-                      </h3>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#383842] bg-[#050507] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#FFFFFF]">
+                        <AssetSvgIcon name="movie" className="h-3 w-3 text-[#A78BFA]" />
+                        {videos.length} {videos.length === 1 ? 'Item' : 'Items'}
+                      </span>
                     </div>
 
                     {videos.length === 0 ? (
-                      <div className="glass-inset rounded-2xl py-10 text-center text-xs text-slate-400">
-                        No videos uploaded yet. Choose a file on the left to start!
+                      <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#383842] bg-[#050507] px-5 py-12 text-center">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+                          <AssetSvgIcon name="queue" className="h-5 w-5 text-[#A78BFA]" />
+                        </div>
+                        <p className="font-display mt-3.5 text-sm font-bold text-[#FFFFFF]">
+                          Your Room Queue is Empty
+                        </p>
+                        <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#A1A1AA]">
+                          Upload a video file using the uploader alongside to queue it for
+                          synchronized playback.
+                        </p>
                       </div>
                     ) : (
-                      <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
-                        {videos.map((v) => {
-                          const isSelected = playbackState?.video_id === v.id;
+                      <div className="max-h-[420px] space-y-2.5 overflow-y-auto pr-1">
+                        {videos.map((v, idx) => {
+                          const isSelected =
+                            playbackState?.source_type !== 'external' &&
+                            Number(playbackState?.video_id) === Number(v.id);
+                          const isActivelyPlaying = isSelected && Boolean(playbackState?.is_playing);
+                          const extLabel = v.extension
+                            ? v.extension.replace('.', '').toUpperCase()
+                            : '';
+
                           return (
                             <div
                               key={v.id}
-                              className={`flex items-center justify-between gap-2 rounded-xl border p-3 transition ${
+                              className={`flex flex-wrap items-center justify-between gap-2.5 rounded-xl border p-3 transition-colors ${
                                 isSelected
-                                  ? 'border-cyan-400/55 bg-gradient-to-r from-blue-600/20 to-cyan-500/15 shadow-[0_0_24px_-8px_rgba(34,211,238,0.55)]'
-                                  : 'glass-inset hover:border-cyan-400/30'
+                                  ? 'border-[#5A189A] bg-[#140a24]'
+                                  : 'border-[#383842] bg-[#050507] hover:border-[#5A189A]'
                               }`}
                             >
-                              <div className="min-w-0">
-                                <p className="truncate text-xs font-semibold text-white">
-                                  {v.title}
-                                </p>
-                                <p className="mt-0.5 text-[11px] text-slate-400">
-                                  By {v.uploader_name} · {formatFileSize(v.file_size)}
-                                  {v.duration_seconds ? ` · ${formatDuration(v.duration_seconds)}` : ''}
-                                </p>
+                              <div className="flex min-w-0 flex-1 basis-[210px] items-center gap-2.5 sm:gap-3">
+                                {/* Queue Position */}
+                                <span
+                                  className={`inline-flex h-6 w-7 shrink-0 items-center justify-center rounded-lg border font-mono text-[11px] font-bold ${
+                                    isSelected
+                                      ? 'border-[#A78BFA]/50 bg-[#4B0082] text-[#FFFFFF]'
+                                      : 'border-[#383842] bg-[#111118] text-[#A1A1AA]'
+                                  }`}
+                                >
+                                  #{idx + 1}
+                                </span>
+
+                                {/* 16:9 Fallback Video Thumbnail */}
+                                <div
+                                  className={`relative flex aspect-video w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border sm:w-24 ${
+                                    isSelected
+                                      ? 'border-[#A78BFA]/50 bg-[#0B0B10]'
+                                      : 'border-[#383842] bg-[#111118]'
+                                  }`}
+                                >
+                                  {extLabel && (
+                                    <span className="absolute left-1.5 top-1 rounded border border-[#383842] bg-[#050507] px-1 py-0.5 font-mono text-[9px] font-bold text-[#A1A1AA]">
+                                      {extLabel}
+                                    </span>
+                                  )}
+
+                                  <div
+                                    className={`flex h-7 w-7 items-center justify-center rounded-full border ${
+                                      isSelected
+                                        ? 'border-[#A78BFA]/50 bg-[#4B0082] text-[#FFFFFF]'
+                                        : 'border-[#383842] bg-[#050507] text-[#A78BFA]'
+                                    }`}
+                                  >
+                                    {isActivelyPlaying ? (
+                                      <Pause className="h-3.5 w-3.5 fill-current" />
+                                    ) : (
+                                      <AssetSvgIcon name="playbold" className="ml-0.5 h-3.5 w-3.5" />
+                                    )}
+                                  </div>
+
+                                  {v.duration_seconds > 0 && (
+                                    <span className="absolute bottom-1 right-1 rounded border border-[#383842] bg-[#050507] px-1 py-0.5 font-mono text-[9px] font-semibold text-[#FFFFFF]">
+                                      {formatDuration(v.duration_seconds)}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* Metadata */}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <p
+                                      title={v.title}
+                                      className="truncate text-xs font-bold text-[#FFFFFF]"
+                                    >
+                                      {v.title}
+                                    </p>
+                                    {isSelected && (
+                                      <span
+                                        className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                          isActivelyPlaying
+                                            ? 'border-emerald-500/45 bg-[#071f17] text-emerald-300'
+                                            : 'border-[#5A189A] bg-[#0B0B10] text-[#A78BFA]'
+                                        }`}
+                                      >
+                                        <span
+                                          className={`h-1.5 w-1.5 rounded-full ${
+                                            isActivelyPlaying ? 'bg-emerald-400' : 'bg-[#A78BFA]'
+                                          }`}
+                                        />
+                                        {isActivelyPlaying ? 'Playing Now' : 'Loaded'}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[#A1A1AA]">
+                                    <span className="inline-flex items-center gap-1">
+                                      <AssetSvgIcon name="personsingle" className="h-3 w-3 text-[#71717A]" />
+                                      {v.uploader_name}
+                                    </span>
+                                    <span className="text-[#383842]">•</span>
+                                    <span>{formatFileSize(v.file_size)}</span>
+                                    <span className="text-[#383842]">•</span>
+                                    <span className="inline-flex items-center gap-1">
+                                      <AssetSvgIcon name="time" className="h-3 w-3 text-[#71717A]" />
+                                      {v.duration_seconds
+                                        ? formatDuration(v.duration_seconds)
+                                        : 'Duration pending'}
+                                    </span>
+                                  </div>
+                                </div>
                               </div>
-                              <button
-                                onClick={() => handleSelectVideo(v.id)}
-                                disabled={isSelected}
-                                className={`shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
-                                  isSelected
-                                    ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/35'
-                                    : 'bg-blue-600/30 text-cyan-100 hover:bg-blue-600 hover:text-white'
-                                }`}
-                              >
-                                {isSelected ? 'Playing' : 'Play'}
-                              </button>
+
+                              {/* Queue Selection Action */}
+                              <div className="ml-auto flex shrink-0 justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSelectVideo(v.id)}
+                                  disabled={isSelected}
+                                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold transition-colors ${
+                                    isSelected
+                                      ? 'cursor-default border border-[#5A189A] bg-[#0B0B10] text-[#A78BFA]'
+                                      : 'bg-[#4B0082] text-[#FFFFFF] hover:bg-[#5A189A]'
+                                  }`}
+                                >
+                                  {isSelected ? (
+                                    <>
+                                      <AssetSvgIcon name="done" className="h-3.5 w-3.5" />
+                                      <span>{isActivelyPlaying ? 'Playing' : 'Selected'}</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <AssetSvgIcon name="playbold" className="h-3.5 w-3.5 text-[#FFFFFF]" />
+                                      <span>Play</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
                             </div>
                           );
                         })}
@@ -1864,401 +2519,585 @@ export default function RoomPage() {
                   submitting={platformSubmitting}
                   serverError={platformError}
                   serverSuccess={platformSuccess}
+                  uploadState={{
+                    onSubmit: handleUploadVideo,
+                    title: uploadTitle,
+                    onTitleChange: setUploadTitle,
+                    file: uploadFile,
+                    onFileSelect: (selectedFile) => {
+                      setUploadError('');
+                      setUploadSuccess('');
+                      setUploadFile(selectedFile);
+                    },
+                    uploading,
+                    uploadProgress,
+                    error: uploadError,
+                    success: uploadSuccess,
+                    onDismissSuccess: () => setUploadSuccess(''),
+                  }}
                 />
               )}
             </div>
           </div>
 
           {/* Right Sidebar: Shared Chatboard & Members */}
-          <aside className="glass-panel flex h-[680px] flex-col overflow-hidden rounded-3xl lg:col-span-4">
-            {/* Call Controls Bar inside Chat Header */}
-            <div className="flex items-center justify-between gap-2 border-b border-cyan-400/15 bg-[#020612]/95 px-4 py-2.5">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
-                <span className="font-display text-xs font-bold tracking-wide text-white">
-                  Squad Comms
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => startCall({ type: 'voice' })}
-                  disabled={['calling', 'ringing', 'connecting', 'connected', 'reconnecting'].includes(callState)}
-                  title="Start Voice Call with room participants"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:border-emerald-400/65 hover:bg-emerald-500/25 disabled:opacity-45"
-                >
-                  <Phone className="h-3.5 w-3.5" />
-                  <span>Voice Call</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => startCall({ type: 'video' })}
-                  disabled={['calling', 'ringing', 'connecting', 'connected', 'reconnecting'].includes(callState)}
-                  title="Start Video Call with room participants"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-blue-600/25 px-2.5 py-1.5 text-[11px] font-bold text-cyan-100 transition hover:border-cyan-400/65 hover:bg-blue-600/40 disabled:opacity-45"
-                >
-                  <Video className="h-3.5 w-3.5" />
-                  <span>Video Call</span>
-                </button>
-              </div>
-            </div>
+          {(() => {
+            const callBusy = [
+              'calling',
+              'ringing',
+              'connecting',
+              'connected',
+              'reconnecting',
+            ].includes(callState);
 
-            {/* Ongoing Room Call Join Banner */}
-            {roomActiveCall &&
-              callState === 'idle' &&
-              !roomActiveCall.participants?.some((p) => Number(p.id) === Number(user?.id)) && (
-                <div className="flex items-center justify-between gap-2 border-b border-emerald-400/25 bg-emerald-950/35 px-4 py-2 text-xs">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-emerald-200">
-                      {roomActiveCall.callType === 'video' ? 'Video' : 'Voice'} call in progress
-                    </p>
-                    <p className="truncate text-[11px] text-emerald-300/80">
-                      {roomActiveCall.participants?.length || 1} participant(s) active
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={joinActiveCall}
-                    className="shrink-0 rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-slate-950 transition hover:bg-emerald-400"
-                  >
-                    Join Call
-                  </button>
-                </div>
-              )}
-
-            {/* Tabs */}
-            <div className="grid grid-cols-2 border-b border-cyan-400/15 bg-[#030714]/90">
-              <button
-                onClick={() => {
-                  setActiveTab('chat');
-                  setUnreadChat(0);
-                }}
-                className={`flex items-center justify-center gap-2 py-3.5 text-xs font-bold transition ${
-                  activeTab === 'chat'
-                    ? 'border-b-2 border-cyan-400 bg-blue-500/15 text-white'
-                    : 'text-slate-400 hover:text-cyan-200'
-                }`}
+            return (
+              <aside
+                ref={commsSectionRef}
+                className="flex h-[500px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[#383842] bg-[#0B0B10] sm:h-[560px] lg:sticky lg:top-20 lg:col-span-4 lg:h-[calc(100vh-6.5rem)] lg:max-h-[720px] lg:min-h-[560px]"
               >
-                <MessageSquare className="h-4 w-4 text-cyan-300" />
-                Chatboard
-                {unreadChat > 0 && (
-                  <span className="rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
-                    {unreadChat}
-                  </span>
-                )}
-              </button>
-
-              <button
-                onClick={() => setActiveTab('members')}
-                className={`flex items-center justify-center gap-2 py-3.5 text-xs font-bold transition ${
-                  activeTab === 'members'
-                    ? 'border-b-2 border-cyan-400 bg-blue-500/15 text-white'
-                    : 'text-slate-400 hover:text-cyan-200'
-                }`}
-              >
-                <Users className="h-4 w-4 text-sky-400" />
-                Members ({members.length}/{room.max_members})
-                {isCreator && rejoinRequests.length > 0 && (
-                  <span className="rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
-                    {rejoinRequests.length}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {activeTab === 'chat' ? (
-              <>
-                {/* Messages */}
-                <div className="flex-1 space-y-3 overflow-y-auto p-4">
-                  {chatMessages.length === 0 ? (
-                    <p className="py-12 text-center text-xs text-slate-500">
-                      Say hello to the squad!
-                    </p>
-                  ) : (
-                    chatMessages.map((msg) => {
-                      if (msg.message_type === 'system') {
-                        return (
-                          <div key={msg.id} className="flex justify-center">
-                            <span className="rounded-full border border-cyan-400/15 bg-blue-950/35 px-3 py-1 text-center text-[11px] text-slate-400">
-                              {msg.message}
-                            </span>
-                          </div>
-                        );
-                      }
-
-                      const isMe = Number(msg.sender_id) === Number(user?.id);
-                      const senderAvatar = isMe ? user?.avatar : msg.sender_avatar;
-                      return (
-                        <div
-                          key={msg.id}
-                          className={`flex items-end gap-2 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}
-                        >
-                          <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-500/25 text-[10px] font-bold text-cyan-100 ring-1 ring-cyan-400/30">
-                            {senderAvatar ? (
-                              <img
-                                src={senderAvatar}
-                                alt={isMe ? user?.name : msg.sender_name || 'Member'}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              getInitials(isMe ? user?.name : msg.sender_name || 'M')
-                            )}
-                          </div>
-                          <div className={`flex max-w-[82%] flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                            <div className="mb-1 flex items-center gap-1.5 text-[11px] text-slate-400">
-                              <span className="font-semibold text-cyan-200/90">
-                                {isMe ? 'You' : msg.sender_name || 'Member'}
-                              </span>
-                              <span>{formatTimeOnly(msg.created_at)}</span>
-                            </div>
-                            <div
-                              className={`w-full break-words rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
-                                isMe
-                                  ? 'rounded-tr-sm bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-md shadow-blue-600/35'
-                                  : 'rounded-tl-sm border border-cyan-400/15 bg-blue-950/45 text-slate-100'
-                              }`}
-                            >
-                              {msg.message}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                  <div ref={chatEndRef} />
-                </div>
-
-                {/* Input + Quick Reactions */}
-                {chatError && (
-                  <div className="border-t border-red-500/30 bg-red-950/40 px-3 py-1.5 text-[11px] text-red-200">
-                    {chatError}
-                  </div>
-                )}
-                <div className="flex items-center gap-1.5 border-t border-cyan-400/10 bg-[#030714]/75 px-3 pt-2">
-                  {['🔥', '😂', '😱', '❤️', '👏', '🍿'].map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      disabled={sendingChat}
-                      onClick={() => sendChatText(emoji)}
-                      className="rounded-lg border border-cyan-400/15 bg-blue-950/40 px-2 py-1 text-sm transition hover:scale-110 hover:border-cyan-400/50 hover:bg-blue-900/50 disabled:opacity-50"
-                      title={`React with ${emoji}`}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-                <form
-                  onSubmit={handleSendChat}
-                  className="flex items-center gap-2 bg-[#030714]/90 p-3"
-                >
-                  <input
-                    type="text"
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    placeholder="Type a message or reaction..."
-                    maxLength={2000}
-                    className="input-electric flex-1 rounded-xl px-3.5 py-2.5 text-xs placeholder-slate-500 outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={sendingChat || !chatInput.trim()}
-                    className="btn-electric-primary rounded-xl p-2.5 text-white disabled:opacity-50"
-                    title="Send message"
-                  >
-                    <Send className="h-4 w-4" />
-                  </button>
-                </form>
-              </>
-            ) : (
-              <div className="flex-1 space-y-5 overflow-y-auto p-4">
-                {/* Active Members */}
-                <div className="space-y-2.5">
-                  {members.map((m) => {
-                    const isHostMember = m.role === 'host';
-                    const isMe = Number(m.user_id) === Number(user?.id);
-                    const rel = !isMe ? getRelationshipWith(m.user_id) : null;
-                    const buddyBusy = buddyActionBusyId === m.user_id;
-
-                    return (
-                      <div
-                        key={m.user_id}
-                        className="glass-inset flex items-center justify-between gap-2 rounded-xl p-3"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-500/25 text-xs font-bold text-cyan-100">
-                            {m.avatar ? (
-                              <img
-                                src={m.avatar}
-                                alt={m.name}
-                                className="h-full w-full rounded-full object-cover"
-                              />
-                            ) : (
-                              getInitials(m.name)
-                            )}
-                            <span
-                              className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#030610] ${
-                                m.is_connected ? 'bg-cyan-400' : 'bg-slate-600'
-                              }`}
-                            />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="truncate text-xs font-semibold text-white">
-                                {m.name} {isMe && '(You)'}
-                              </span>
-                              {isHostMember && (
-                                <span className="inline-flex items-center gap-0.5 rounded-md bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200 ring-1 ring-cyan-400/30">
-                                  <Crown className="h-2.5 w-2.5" />
-                                  Host
-                                </span>
-                              )}
-                              {rel?.status === 'accepted' && (
-                                <span
-                                  title="Squad Buddy"
-                                  className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300"
-                                >
-                                  <UserCheck className="h-2.5 w-2.5" />
-                                  Squad
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-[11px] text-slate-400">
-                              {m.is_connected ? 'Connected' : 'Disconnected'}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          {!isMe && m.is_connected && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => startCall({ type: 'voice', targetUserId: m.user_id })}
-                                disabled={['calling', 'ringing', 'connecting', 'connected', 'reconnecting'].includes(callState)}
-                                title={`Voice call ${m.name}`}
-                                className="rounded-lg border border-emerald-400/30 bg-emerald-500/15 p-1.5 text-emerald-200 transition hover:bg-emerald-500/30 disabled:opacity-40"
-                              >
-                                <Phone className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => startCall({ type: 'video', targetUserId: m.user_id })}
-                                disabled={['calling', 'ringing', 'connecting', 'connected', 'reconnecting'].includes(callState)}
-                                title={`Video call ${m.name}`}
-                                className="rounded-lg border border-cyan-400/30 bg-blue-600/20 p-1.5 text-cyan-200 transition hover:bg-blue-600/40 disabled:opacity-40"
-                              >
-                                <Video className="h-3.5 w-3.5" />
-                              </button>
-                            </>
-                          )}
-                          {!isMe && rel?.status === 'none' && (
-                            <button
-                              onClick={() => handleMemberBuddyAction(m.user_id, rel)}
-                              disabled={buddyBusy}
-                              title="Send buddy request"
-                              className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/20 bg-white/5 px-2 py-1.5 text-[11px] font-medium text-slate-200 transition hover:border-cyan-400/50 hover:bg-blue-500/15 hover:text-cyan-200"
-                            >
-                              <UserPlus className="h-3.5 w-3.5" />
-                              <span className="hidden sm:inline">Add</span>
-                            </button>
-                          )}
-                          {!isMe && rel?.status === 'pending_outgoing' && (
-                            <span className="rounded-lg bg-white/5 px-2 py-1 text-[10px] text-slate-400">
-                              Requested
-                            </span>
-                          )}
-                          {!isMe && rel?.status === 'pending_incoming' && (
-                            <button
-                              onClick={() => handleMemberBuddyAction(m.user_id, rel)}
-                              disabled={buddyBusy}
-                              className="btn-electric-primary rounded-lg px-2 py-1 text-[11px] font-semibold text-white"
-                            >
-                              Accept Buddy
-                            </button>
-                          )}
-
-                          {isCreator && !isHostMember && (
-                            <button
-                              onClick={() => handleRemoveMember(m.user_id, m.name)}
-                              title="Remove member"
-                              className="inline-flex items-center gap-1 rounded-lg border border-red-500/35 bg-red-950/40 px-2.5 py-1.5 text-[11px] font-semibold text-red-200 transition hover:bg-red-900/50"
-                            >
-                              <UserMinus className="h-3.5 w-3.5" />
-                              Remove
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Invite Friends Info */}
-                <div className="glass-inset rounded-2xl p-4 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-bold text-white">Invite Squad (Max {room.max_members})</p>
-                    <button
-                      onClick={() => {
-                        setInviteBuddyFeedback({ type: '', text: '' });
-                        setInviteModalOpen(true);
-                      }}
-                      className="btn-electric-cyan inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold text-cyan-100"
-                    >
-                      <UserPlus className="h-3 w-3" />
-                      Invite Buddy
-                    </button>
-                  </div>
-                  <p className="mt-2 text-slate-400">
-                    Summon accepted buddies with one click, or share room code{' '}
-                    <span className="font-cyber font-semibold text-cyan-300">{room.room_code}</span>.
-                  </p>
-                  {['localhost', '127.0.0.1'].includes(window.location.hostname) && (
-                    <p className="mt-2.5 rounded-xl border border-cyan-400/25 bg-blue-950/40 p-2.5 text-[11px] text-cyan-200">
-                      You are on <span className="font-mono">localhost</span>, which only opens on
-                      this computer. To invite someone on another device, open the app via your
-                      Wi-Fi IP, a public tunnel, or your deployed URL before copying the link.
-                    </p>
-                  )}
-                </div>
-
-                {/* Pending Rejoin Requests (Host Only) */}
-                {isCreator && rejoinRequests.length > 0 && (
-                  <div className="border-t border-cyan-400/15 pt-4">
-                    <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
-                      Rejoin Requests
-                    </h4>
-                    <div className="space-y-2">
-                      {rejoinRequests.map((req) => (
-                        <div
-                          key={req.id}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-cyan-400/30 bg-blue-950/40 p-3"
-                        >
-                          <span className="truncate text-xs font-semibold text-white">
-                            {req.name}
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              onClick={() => handleReviewRejoin(req.id, 'approved')}
-                              className="btn-electric-primary rounded-lg px-2.5 py-1 text-[11px] font-semibold text-white"
-                            >
-                              Approve
-                            </button>
-                            <button
-                              onClick={() => handleReviewRejoin(req.id, 'rejected')}
-                              className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:bg-white/20"
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        </div>
-                      ))}
+                {/* Call Controls Bar inside Squad Comms Header */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#383842] bg-[#050507] px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        socketConnected ? 'bg-emerald-400' : 'bg-amber-400'
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <h2 className="font-display truncate text-xs font-bold tracking-wide text-[#FFFFFF]">
+                        Squad Comms
+                      </h2>
+                      <p className="text-[10px] text-[#A1A1AA]">
+                        {socketConnected
+                          ? `${connectedMemberCount} online`
+                          : 'Reconnecting socket...'}
+                      </p>
                     </div>
                   </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        startCall({ roomId, roomTitle: room.title, type: 'voice' })
+                      }
+                      disabled={callBusy}
+                      title="Start Voice Call with room participants"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/45 bg-[#071f17] px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 transition-colors hover:bg-[#0b2e22] disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <AssetSvgIcon name="call" className="h-3.5 w-3.5" />
+                      <span>Voice Call</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        startCall({ roomId, roomTitle: room.title, type: 'video' })
+                      }
+                      disabled={callBusy}
+                      title="Start Video Call with room participants"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-2.5 py-1.5 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <AssetSvgIcon name="vcall" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                      <span>Video Call</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Ongoing Room Call Join Banner */}
+                {roomActiveCall &&
+                  callState === 'idle' &&
+                  !roomActiveCall.participants?.some(
+                    (p) => Number(p.id) === Number(user?.id)
+                  ) && (
+                    <div className="flex items-center justify-between gap-2 border-b border-emerald-500/40 bg-[#071f17] px-4 py-2.5 text-xs">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-emerald-200">
+                          {roomActiveCall.callType === 'video' ? 'Video' : 'Voice'} call in progress
+                        </p>
+                        <p className="truncate text-[11px] text-emerald-300/80">
+                          {roomActiveCall.participants?.length || 1} participant(s) active
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => joinActiveCall(roomId)}
+                        className="shrink-0 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:bg-emerald-500"
+                      >
+                        Join Call
+                      </button>
+                    </div>
+                  )}
+
+                {/* Chatboard & Members Tabs */}
+                <div className="grid grid-cols-2 gap-1.5 border-b border-[#383842] bg-[#050507] p-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('chat');
+                      setUnreadChat(0);
+                    }}
+                    className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-colors ${
+                      activeTab === 'chat'
+                        ? 'bg-[#4B0082] text-[#FFFFFF]'
+                        : 'border border-transparent text-[#A1A1AA] hover:bg-[#111118] hover:text-[#FFFFFF]'
+                    }`}
+                  >
+                    <AssetSvgIcon
+                      name="chat"
+                      className={`h-3.5 w-3.5 ${
+                        activeTab === 'chat' ? 'text-[#FFFFFF]' : 'text-[#A78BFA]'
+                      }`}
+                    />
+                    <span>Chatboard</span>
+                    {unreadChat > 0 && (
+                      <span className="rounded-full border border-[#A78BFA]/40 bg-[#140a24] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#FFFFFF]">
+                        {unreadChat}
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('members')}
+                    className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-colors ${
+                      activeTab === 'members'
+                        ? 'bg-[#4B0082] text-[#FFFFFF]'
+                        : 'border border-transparent text-[#A1A1AA] hover:bg-[#111118] hover:text-[#FFFFFF]'
+                    }`}
+                  >
+                    <AssetSvgIcon
+                      name="twopeople"
+                      className={`h-3.5 w-3.5 ${
+                        activeTab === 'members' ? 'text-[#FFFFFF]' : 'text-[#A78BFA]'
+                      }`}
+                    />
+                    <span>Members</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                        activeTab === 'members'
+                          ? 'bg-[#050507]/40 text-[#FFFFFF]'
+                          : 'border border-[#383842] bg-[#111118] text-[#A1A1AA]'
+                      }`}
+                    >
+                      {members.length}/{room.max_members}
+                    </span>
+                    {isCreator && rejoinRequests.length > 0 && (
+                      <span className="rounded-full border border-amber-500/45 bg-[#291b06] px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                        {rejoinRequests.length}
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                {activeTab === 'chat' ? (
+                  <>
+                    {/* Chat Messages */}
+                    <div className="flex-1 space-y-3.5 overflow-y-auto bg-[#0B0B10] p-4">
+                      {chatMessages.length === 0 ? (
+                        <div className="flex h-full flex-col items-center justify-center px-4 py-10 text-center">
+                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+                            <AssetSvgIcon name="chat" className="h-5 w-5 text-[#A78BFA]" />
+                          </div>
+                          <p className="font-display mt-3 text-xs font-bold text-[#FFFFFF]">
+                            No messages yet
+                          </p>
+                          <p className="mt-1 max-w-[220px] text-[11px] leading-relaxed text-[#A1A1AA]">
+                            Say hello to the squad or tap a quick emoji reaction below.
+                          </p>
+                        </div>
+                      ) : (
+                        chatMessages.map((msg) => {
+                          if (msg.message_type === 'system') {
+                            return (
+                              <div key={msg.id} className="flex justify-center">
+                                <span className="rounded-full border border-[#383842] bg-[#050507] px-3 py-1 text-center text-[11px] text-[#A1A1AA]">
+                                  {msg.message}
+                                </span>
+                              </div>
+                            );
+                          }
+
+                          const isMe = Number(msg.sender_id) === Number(user?.id);
+                          const senderAvatar = isMe ? user?.avatar : msg.sender_avatar;
+                          const senderName = isMe ? 'You' : msg.sender_name || 'Member';
+                          const isSenderHost = members.some(
+                            (m) => m.role === 'host' && Number(m.user_id) === Number(msg.sender_id)
+                          );
+
+                          return (
+                            <div
+                              key={msg.id}
+                              className={`flex items-end gap-2.5 ${
+                                isMe ? 'flex-row-reverse' : 'flex-row'
+                              }`}
+                            >
+                              <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#383842] bg-[#111118] text-[10px] font-bold text-[#FFFFFF]">
+                                {senderAvatar ? (
+                                  <img
+                                    src={senderAvatar}
+                                    alt={isMe ? user?.name || 'You' : msg.sender_name || 'Member'}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  getInitials(isMe ? user?.name : msg.sender_name || 'M')
+                                )}
+                              </div>
+
+                              <div
+                                className={`flex max-w-[82%] flex-col ${
+                                  isMe ? 'items-end' : 'items-start'
+                                }`}
+                              >
+                                <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                                  <span className="font-semibold text-[#FFFFFF]">
+                                    {senderName}
+                                  </span>
+                                  {isSenderHost && (
+                                    <span className="inline-flex items-center gap-0.5 rounded border border-[#5A189A] bg-[#140a24] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#A78BFA]">
+                                      Host
+                                    </span>
+                                  )}
+                                  <span className="font-mono text-[10px] text-[#71717A]">
+                                    {formatTimeOnly(msg.created_at)}
+                                  </span>
+                                </div>
+
+                                <div
+                                  className={`w-full break-words rounded-2xl border px-3.5 py-2.5 text-xs leading-relaxed text-[#FFFFFF] ${
+                                    isMe
+                                      ? 'rounded-tr-sm border-[#5A189A] bg-[#4B0082]'
+                                      : 'rounded-tl-sm border-[#383842] bg-[#111118]'
+                                  }`}
+                                >
+                                  {msg.message}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                      <div ref={chatEndRef} />
+                    </div>
+
+                    {/* Chat Error Banner */}
+                    {chatError && (
+                      <div
+                        role="alert"
+                        className="flex items-center justify-between gap-2 border-t border-red-500/45 bg-[#1c090c] px-3 py-2 text-[11px] text-red-200"
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <AssetSvgIcon name="info" className="h-3.5 w-3.5 text-red-400" />
+                          <span>{chatError}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setChatError('')}
+                          aria-label="Dismiss chat error"
+                          className="rounded p-0.5 text-red-300 transition-colors hover:bg-white/10 hover:text-[#FFFFFF]"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Quick Emoji Reactions */}
+                    <div className="flex items-center justify-between gap-2 border-t border-[#383842] bg-[#050507] px-3 pt-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {['🔥', '😂', '😱', '❤️', '👏', '🍿'].map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            disabled={sendingChat || !socketConnected}
+                            onClick={() => sendChatText(emoji)}
+                            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[#383842] bg-[#111118] px-2 py-1 text-sm transition-colors hover:border-[#5A189A] hover:bg-[#4B0082] disabled:cursor-not-allowed disabled:opacity-45"
+                            title={`Send ${emoji} reaction`}
+                            aria-label={`Send ${emoji} reaction`}
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                      {chatInput.length > 1700 && (
+                        <span className="font-mono text-[10px] text-[#A1A1AA]">
+                          {chatInput.length}/2000
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Chat Input & Send */}
+                    <form
+                      onSubmit={handleSendChat}
+                      className="flex items-center gap-2 bg-[#050507] p-3 pt-2"
+                    >
+                      <input
+                        type="text"
+                        value={chatInput}
+                        disabled={!socketConnected}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        placeholder={
+                          socketConnected ? 'Message the squad...' : 'Reconnecting to chat...'
+                        }
+                        maxLength={2000}
+                        aria-label="Chat message"
+                        className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-[#383842] bg-[#0B0B10] px-3.5 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#71717A] transition-colors focus:border-[#4B0082] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55"
+                      />
+                      <button
+                        type="submit"
+                        disabled={sendingChat || !chatInput.trim() || !socketConnected}
+                        className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#4B0082] text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-45"
+                        title="Send message"
+                        aria-label="Send message"
+                      >
+                        {sendingChat ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <AssetSvgIcon name="send" className="h-4 w-4 text-[#FFFFFF]" />
+                        )}
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <div className="flex-1 space-y-4 overflow-y-auto bg-[#0B0B10] p-4">
+                    {/* Live Presence Summary */}
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#27272F] bg-[#050507] px-3.5 py-2 text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#FFFFFF]">
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            socketConnected ? 'bg-emerald-400' : 'bg-amber-400'
+                          }`}
+                        />
+                        {socketConnected
+                          ? `${connectedMemberCount} online now`
+                          : 'Waiting for connection...'}
+                      </span>
+                      <span className="font-mono text-[#A1A1AA]">
+                        {members.length}/{room.max_members} seats
+                      </span>
+                    </div>
+
+                    {/* Active Members */}
+                    <div className="space-y-2.5">
+                      {members.map((m) => {
+                        const isHostMember = m.role === 'host';
+                        const isMe = Number(m.user_id) === Number(user?.id);
+                        const isMemberOnline = isMe ? socketConnected : Boolean(m.is_connected);
+                        const rel = !isMe ? getRelationshipWith(m.user_id) : null;
+                        const buddyBusy = buddyActionBusyId === m.user_id;
+
+                        return (
+                          <div
+                            key={m.user_id}
+                            className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#383842] bg-[#050507] p-3 transition-colors hover:border-[#5A189A]"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#383842] bg-[#111118] text-xs font-bold text-[#FFFFFF]">
+                                {m.avatar ? (
+                                  <img
+                                    src={m.avatar}
+                                    alt={m.name}
+                                    className="h-full w-full rounded-full object-cover"
+                                  />
+                                ) : (
+                                  getInitials(m.name)
+                                )}
+                                <span
+                                  title={isMemberOnline ? 'Online' : 'Offline'}
+                                  className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-[#050507] ${
+                                    isMemberOnline ? 'bg-emerald-400' : 'bg-[#71717A]'
+                                  }`}
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="truncate text-xs font-bold text-[#FFFFFF]">
+                                    {m.name} {isMe && '(You)'}
+                                  </span>
+                                  {isHostMember && (
+                                    <span className="inline-flex items-center gap-0.5 rounded-md border border-[#5A189A] bg-[#140a24] px-1.5 py-0.5 text-[10px] font-semibold text-[#A78BFA]">
+                                      <AssetSvgIcon name="host" className="h-2.5 w-2.5 text-[#A78BFA]" />
+                                      Host
+                                    </span>
+                                  )}
+                                  {rel?.status === 'accepted' && (
+                                    <span
+                                      title="Squad Buddy"
+                                      className="inline-flex items-center gap-0.5 rounded-md border border-emerald-500/40 bg-[#071f17] px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300"
+                                    >
+                                      <UserCheck className="h-2.5 w-2.5" />
+                                      Squad
+                                    </span>
+                                  )}
+                                </div>
+                                <p
+                                  className={`mt-0.5 text-[11px] ${
+                                    isMemberOnline ? 'text-emerald-300' : 'text-[#71717A]'
+                                  }`}
+                                >
+                                  {isMemberOnline ? 'Online in room' : 'Offline'}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {!isMe && m.is_connected && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      startCall({
+                                        roomId,
+                                        roomTitle: room.title,
+                                        type: 'voice',
+                                        targetUserId: m.user_id,
+                                      })
+                                    }
+                                    disabled={callBusy}
+                                    title={`Voice call ${m.name}`}
+                                    aria-label={`Voice call ${m.name}`}
+                                    className="rounded-lg border border-emerald-500/40 bg-[#071f17] p-1.5 text-emerald-200 transition-colors hover:bg-[#0b2e22] disabled:cursor-not-allowed disabled:opacity-40"
+                                  >
+                                    <AssetSvgIcon name="call" className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      startCall({
+                                        roomId,
+                                        roomTitle: room.title,
+                                        type: 'video',
+                                        targetUserId: m.user_id,
+                                      })
+                                    }
+                                    disabled={callBusy}
+                                    title={`Video call ${m.name}`}
+                                    aria-label={`Video call ${m.name}`}
+                                    className="rounded-lg border border-[#383842] bg-[#111118] p-1.5 text-[#A78BFA] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] hover:text-[#FFFFFF] disabled:cursor-not-allowed disabled:opacity-40"
+                                  >
+                                    <AssetSvgIcon name="vcall" className="h-3.5 w-3.5" />
+                                  </button>
+                                </>
+                              )}
+                              {!isMe && rel?.status === 'none' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMemberBuddyAction(m.user_id, rel)}
+                                  disabled={buddyBusy}
+                                  title="Send buddy request"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[#383842] bg-[#111118] px-2 py-1.5 text-[11px] font-medium text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:opacity-50"
+                                >
+                                  <AssetSvgIcon name="addfriend" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                                  <span className="hidden sm:inline">Add</span>
+                                </button>
+                              )}
+                              {!isMe && rel?.status === 'pending_outgoing' && (
+                                <span className="rounded-lg border border-[#383842] bg-[#111118] px-2 py-1 text-[10px] text-[#A1A1AA]">
+                                  Requested
+                                </span>
+                              )}
+                              {!isMe && rel?.status === 'pending_incoming' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMemberBuddyAction(m.user_id, rel)}
+                                  disabled={buddyBusy}
+                                  className="rounded-lg bg-[#4B0082] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:opacity-50"
+                                >
+                                  Accept Buddy
+                                </button>
+                              )}
+
+                              {isCreator && !isHostMember && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveMember(m.user_id, m.name)}
+                                  title="Remove member"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-red-500/45 bg-[#1c090c] px-2.5 py-1.5 text-[11px] font-semibold text-red-200 transition-colors hover:bg-[#2a0d12]"
+                                >
+                                  <AssetSvgIcon name="removefriend" className="h-3.5 w-3.5" />
+                                  Remove
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Invite Friends Info */}
+                    <div className="rounded-xl border border-[#383842] bg-[#050507] p-4 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-bold text-[#FFFFFF]">
+                          Invite Squad (Max {room.max_members})
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInviteBuddyFeedback({ type: '', text: '' });
+                            setInviteModalOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#383842] bg-[#111118] px-2.5 py-1.5 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                        >
+                          <AssetSvgIcon name="addfriend" className="h-3 w-3 text-[#A78BFA]" />
+                          Invite Buddy
+                        </button>
+                      </div>
+                      <p className="mt-2 text-[#A1A1AA]">
+                        Summon accepted buddies with one click, or share room code{' '}
+                        <span className="font-mono font-semibold text-[#FFFFFF]">
+                          {room.room_code}
+                        </span>
+                        .
+                      </p>
+                      {['localhost', '127.0.0.1'].includes(window.location.hostname) && (
+                        <p className="mt-2.5 rounded-xl border border-[#383842] bg-[#111118] p-2.5 text-[11px] text-[#A1A1AA]">
+                          You are on <span className="font-mono text-[#FFFFFF]">localhost</span>,
+                          which only opens on this computer. To invite someone on another device,
+                          open the app via your Wi-Fi IP, a public tunnel, or your deployed URL
+                          before copying the link.
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Pending Rejoin Requests (Host Only) */}
+                    {isCreator && rejoinRequests.length > 0 && (
+                      <div className="border-t border-[#27272F] pt-4">
+                        <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">
+                          Rejoin Requests ({rejoinRequests.length})
+                        </h4>
+                        <div className="space-y-2">
+                          {rejoinRequests.map((req) => (
+                            <div
+                              key={req.id}
+                              className="flex items-center justify-between gap-2 rounded-xl border border-[#383842] bg-[#050507] p-3"
+                            >
+                              <span className="truncate text-xs font-semibold text-[#FFFFFF]">
+                                {req.name}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleReviewRejoin(req.id, 'approved')}
+                                  className="rounded-lg bg-[#4B0082] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleReviewRejoin(req.id, 'rejected')}
+                                  className="rounded-lg border border-[#383842] bg-[#111118] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] transition-colors hover:text-[#FFFFFF]"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
-          </aside>
+              </aside>
+            );
+          })()}
         </div>
       </div>
     </div>

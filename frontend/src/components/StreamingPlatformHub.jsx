@@ -1,26 +1,15 @@
-import { useEffect, useState } from 'react';
-import {
-  AlertCircle,
-  Check,
-  CheckCircle2,
-  ClipboardPaste,
-  Copy,
-  ExternalLink,
-  Info,
-  Link2,
-  Lock,
-  Sparkles,
-  Tv,
-  X,
-} from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Check, CheckCircle2, Link2, Lock, Sparkles, X } from 'lucide-react';
 import {
   PLATFORM_BY_ID,
-  STREAMING_PLATFORMS,
   detectPlatformFromUrl,
   validatePlatformUrl,
 } from '../utils/streamingPlatforms';
 import { copyToClipboard } from '../utils/clipboard';
+import AssetSvgIcon from './AssetSvgIcon';
 import PlatformLogo from './PlatformLogo';
+import VideoUploadForm from './VideoUploadForm';
 
 export default function StreamingPlatformHub({
   mode = 'room', // 'room' | 'dashboard' | 'showcase'
@@ -30,48 +19,27 @@ export default function StreamingPlatformHub({
   submitting = false,
   serverError = '',
   serverSuccess = '',
+  uploadState = null,
   onPlatformOpen,
 }) {
-  const [selectedId, setSelectedId] = useState(
-    activeStream?.platform_id && PLATFORM_BY_ID[activeStream.platform_id]
-      ? activeStream.platform_id
-      : 'youtube'
-  );
+  const [activeOption, setActiveOption] = useState('youtube'); // 'youtube' | 'upload'
   const [urlInput, setUrlInput] = useState('');
   const [titleInput, setTitleInput] = useState('');
   const [validationError, setValidationError] = useState('');
   const [copiedActive, setCopiedActive] = useState(false);
-  const [autoDetectedNotice, setAutoDetectedNotice] = useState('');
 
-  useEffect(() => {
-    if (activeStream?.platform_id && PLATFORM_BY_ID[activeStream.platform_id]) {
-      setSelectedId(activeStream.platform_id);
-    }
-  }, [activeStream?.platform_id]);
-
-  const selectedPlatform = PLATFORM_BY_ID[selectedId] || STREAMING_PLATFORMS[0];
+  const youtubePlatform = PLATFORM_BY_ID.youtube;
   const detectedFromInput = urlInput.trim() ? detectPlatformFromUrl(urlInput) : null;
+  const detectedExternalPlatform =
+    detectedFromInput && !detectedFromInput.embedSupported ? detectedFromInput : null;
+
   const activePlatformMeta = activeStream?.platform_id
     ? PLATFORM_BY_ID[activeStream.platform_id]
     : null;
 
-  const handlePlatformSelect = (platform) => {
-    setSelectedId(platform.id);
-    setValidationError('');
-    setAutoDetectedNotice('');
-    onPlatformOpen?.(platform);
-  };
-
   const handleUrlChange = (val) => {
     setUrlInput(val);
     setValidationError('');
-    const detected = val.trim() ? detectPlatformFromUrl(val) : null;
-    if (detected && detected.id !== selectedId) {
-      setSelectedId(detected.id);
-      setAutoDetectedNotice(`Auto-selected ${detected.name}`);
-    } else if (!val.trim()) {
-      setAutoDetectedNotice('');
-    }
   };
 
   const handlePasteFromClipboard = async () => {
@@ -92,13 +60,23 @@ export default function StreamingPlatformHub({
     setValidationError('');
 
     if (mode === 'showcase') {
-      onSubmitLink?.({ platformId: selectedPlatform.id, url: urlInput.trim(), title: titleInput.trim() });
+      onSubmitLink?.({
+        platformId: youtubePlatform.id,
+        url: urlInput.trim(),
+        title: titleInput.trim(),
+      });
       return;
     }
 
-    const result = validatePlatformUrl(urlInput, selectedPlatform.id);
+    const result = validatePlatformUrl(urlInput, 'youtube');
     if (!result.valid) {
-      setValidationError(result.error);
+      if (result.detectedPlatform && !result.detectedPlatform.embedSupported) {
+        setValidationError(
+          `YouTube supports synchronized in-room playback. ${result.detectedPlatform.name} cannot be synchronized inside CINOVA and must open on its official website.`
+        );
+      } else {
+        setValidationError(result.error);
+      }
       return;
     }
 
@@ -112,7 +90,6 @@ export default function StreamingPlatformHub({
     if (ok !== false) {
       setUrlInput('');
       setTitleInput('');
-      setAutoDetectedNotice('');
     }
   };
 
@@ -126,58 +103,43 @@ export default function StreamingPlatformHub({
   };
 
   return (
-    <section className="glass-panel relative overflow-hidden rounded-3xl p-5 sm:p-7">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-cyan-500/12 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent"
-      />
-
+    <section className="rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-7">
       {/* Section Header */}
-      <div className="relative flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-cyan-400/35 bg-blue-950/55 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-cyan-200">
-            <Tv className="h-3.5 w-3.5 text-cyan-300" />
-            Watch From Your Favourite Platform
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#050507] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#FFFFFF]">
+            <AssetSvgIcon name="tv" className="h-3.5 w-3.5 text-[#a78bfa]" />
+            Playback Options
           </div>
-          <h2 className="font-display text-lg font-bold text-white sm:text-xl">
-            {mode === 'dashboard'
-              ? 'Start a Room From Any Streaming Link'
-              : mode === 'showcase'
-              ? 'Supported Streaming Platforms'
-              : 'Share a YouTube or Streaming Link'}
+          <h2 className="font-display text-lg font-bold text-[#FFFFFF] sm:text-xl">
+            Choose How You Want to Watch
           </h2>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-400">
-            Choose a platform below or paste any supported link directly — we&apos;ll detect it
-            automatically. YouTube plays inside the room in sync; other platforms open on their
-            official site.
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#A1A1AA] sm:text-sm">
+            Watch YouTube videos together or upload your own video to stream in real-time sync.
           </p>
         </div>
 
         {activeStream?.source_type === 'external' && activePlatformMeta && (
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-cyan-400/35 bg-[#030b1f]/90 px-3.5 py-2">
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#383842] bg-[#050507] px-3.5 py-2">
             <PlatformLogo platformId={activePlatformMeta.id} compact />
             <a
               href={activeStream.external_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-blue-600/25 px-2.5 py-1 text-[11px] font-bold text-cyan-100 transition hover:bg-blue-600/45"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#383842] bg-[#0B0B10] px-2.5 py-1 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:border-[#4B0082] hover:bg-[#5A189A]"
             >
-              <ExternalLink className="h-3 w-3" />
-              Open
+              <AssetSvgIcon name="sitenavigate" className="h-3 w-3 text-[#FFFFFF]" />
+              Open Official Site
             </a>
             <button
               type="button"
               onClick={handleCopyActiveLink}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:bg-white/10"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#383842] bg-[#0B0B10] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A]"
             >
               {copiedActive ? (
                 <Check className="h-3 w-3 text-emerald-400" />
               ) : (
-                <Copy className="h-3 w-3" />
+                <AssetSvgIcon name="paste" className="h-3 w-3 text-[#FFFFFF]" />
               )}
               {copiedActive ? 'Copied!' : 'Copy'}
             </button>
@@ -185,107 +147,149 @@ export default function StreamingPlatformHub({
         )}
       </div>
 
-      {/* Clickable Streaming Platform Logo Grid */}
-      <div className="relative mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {STREAMING_PLATFORMS.map((platform) => {
-          const isSelected = selectedId === platform.id;
-          return (
-            <button
-              key={platform.id}
-              type="button"
-              onClick={() => handlePlatformSelect(platform)}
-              aria-pressed={isSelected}
-              className={`group relative flex flex-col items-center justify-between gap-2.5 rounded-2xl border px-3 py-4 text-center transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${
-                isSelected
-                  ? platform.selectedRing
-                  : `border-cyan-400/15 bg-[#04091a]/85 ${platform.accentRing}`
-              }`}
-            >
-              {isSelected && (
-                <span className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-cyan-400 text-slate-950">
-                  <Check className="h-2.5 w-2.5 stroke-[3]" />
-                </span>
-              )}
-
-              <div className="flex min-h-[40px] items-center justify-center transition-transform duration-200 group-hover:scale-105">
-                <PlatformLogo platformId={platform.id} compact />
-              </div>
-
-              <div>
-                <span
-                  className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${platform.badgeClass}`}
-                >
-                  {platform.embedSupported ? 'Plays In-Room' : 'Official Site'}
-                </span>
-              </div>
-            </button>
-          );
-        })}
+      {/* Clear Playback Capability Disclosure */}
+      <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#383842] bg-[#050507] px-4 py-3 text-xs leading-relaxed text-[#A1A1AA]">
+        <AssetSvgIcon name="info" className="mt-0.5 h-4 w-4 text-[#A78BFA]" />
+        <span>
+          Only YouTube links and uploaded video files support synchronized in-room playback inside
+          CINOVA. External streaming services that do not permit embedding must be opened directly
+          on their official websites and are not synchronized by CINOVA.
+        </span>
       </div>
 
-      {/* Selected Platform Details + URL Submission */}
-      <div className="glass-inset relative mt-5 rounded-2xl p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-400/15 pb-3.5">
-          <div className="flex flex-wrap items-center gap-3">
-            <PlatformLogo platformId={selectedPlatform.id} compact />
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${selectedPlatform.badgeClass}`}
-            >
-              {selectedPlatform.syncBadge}
+      {/* OPTION A & OPTION B Selector Cards (Synchronized In-Room Sources) */}
+      <div className="mt-5 grid gap-3 md:grid-cols-2">
+        {/* Option A: YouTube */}
+        <button
+          type="button"
+          onClick={() => {
+            setActiveOption('youtube');
+            setValidationError('');
+          }}
+          aria-pressed={activeOption === 'youtube'}
+          className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-left transition-colors ${
+            activeOption === 'youtube'
+              ? 'border-[#4B0082] bg-[#050507]'
+              : 'border-[#383842] bg-[#050507] hover:border-[#5A189A]'
+          }`}
+        >
+          <div className="flex w-full items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <PlatformLogo platformId="youtube" compact />
+            </div>
+            <span className="shrink-0 rounded-full border border-emerald-500/40 bg-[#071f17] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              Supported
             </span>
           </div>
 
-          <a
-            href={selectedPlatform.officialUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-electric-cyan inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-cyan-100"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            Browse {selectedPlatform.name}
-          </a>
-        </div>
+          <div>
+            <p className="font-display text-sm font-bold text-[#FFFFFF]">In-Room Playback</p>
+            <p className="mt-0.5 text-xs text-[#A1A1AA]">
+              Paste a YouTube URL to play inside the room with live synchronized controls.
+            </p>
+          </div>
+        </button>
 
-        <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-slate-300">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
-          <span>{selectedPlatform.limitationMessage}</span>
-        </p>
+        {/* Option B: Upload Your Own Video */}
+        <button
+          type="button"
+          onClick={() => {
+            setActiveOption('upload');
+            setValidationError('');
+          }}
+          aria-pressed={activeOption === 'upload'}
+          className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-left transition-colors ${
+            activeOption === 'upload'
+              ? 'border-[#4B0082] bg-[#050507]'
+              : 'border-[#383842] bg-[#050507] hover:border-[#5A189A]'
+          }`}
+        >
+          <div className="flex w-full items-start justify-between gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#383842] bg-[#0B0B10] text-[#FFFFFF]">
+              <AssetSvgIcon name="upload" className="h-4 w-4 text-[#a78bfa]" />
+            </div>
+            <span className="shrink-0 rounded-full border border-emerald-500/40 bg-[#071f17] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              Supported
+            </span>
+          </div>
 
-        {mode !== 'showcase' && (
+          <div>
+            <p className="font-display text-sm font-bold text-[#FFFFFF]">Upload Your Own Video</p>
+            <p className="mt-0.5 text-xs text-[#A1A1AA]">
+              Upload a video file and watch together with your friends.
+            </p>
+          </div>
+        </button>
+      </div>
+
+      {/* Active Form Panel for Option A (YouTube) or Option B (Upload) */}
+      <div className="mt-4 rounded-2xl border border-[#383842] bg-[#050507] p-4 sm:p-5">
+        {activeOption === 'youtube' ? (
           <>
-            {!isHost && mode === 'room' ? (
-              <div className="mt-4 flex items-center gap-2 rounded-xl border border-cyan-400/20 bg-blue-950/35 px-3.5 py-3 text-xs text-slate-300">
-                <Lock className="h-4 w-4 shrink-0 text-cyan-400" />
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#383842] pb-3.5">
+              <div className="flex flex-wrap items-center gap-3">
+                <PlatformLogo platformId="youtube" compact />
+                <span className="text-xs font-semibold text-[#FFFFFF]">In-Room Playback</span>
+                <span className="rounded-full border border-emerald-500/40 bg-[#071f17] px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                  Supported
+                </span>
+              </div>
+
+              <a
+                href={youtubePlatform.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#383842] bg-[#0B0B10] px-3.5 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#4B0082] hover:bg-[#5A189A]"
+              >
+                <AssetSvgIcon name="sitenavigate" className="h-3.5 w-3.5 text-[#FFFFFF]" />
+                Open Official Site
+              </a>
+            </div>
+
+            {mode === 'showcase' ? (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                  {youtubePlatform.limitationMessage}
+                </p>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#4B0082] px-4 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                >
+                  Sign In to Watch in Room
+                </Link>
+              </div>
+            ) : !isHost && mode === 'room' ? (
+              <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#383842] bg-[#0B0B10] px-3.5 py-3 text-xs text-[#A1A1AA]">
+                <Lock className="h-4 w-4 shrink-0 text-[#a78bfa]" />
                 <span>
-                  Only the room host can load or change the shared streaming link. You can still
-                  click any platform above to browse its official site.
+                  Only the room host can load or change the shared YouTube video. Any member can
+                  switch to Upload Your Own Video.
                 </span>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="mt-4 space-y-3">
                 {(validationError || serverError) && (
-                  <div className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-950/45 p-3 text-xs text-red-200">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                  <div className="flex items-start gap-2 rounded-xl border border-red-500/45 bg-[#1c090c] p-3 text-xs text-red-200">
+                    <AssetSvgIcon name="info" className="mt-0.5 h-4 w-4 text-red-400" />
                     <div className="flex-1">
                       <p>{validationError || serverError}</p>
-                      {detectedFromInput && detectedFromInput.id !== selectedPlatform.id && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedId(detectedFromInput.id);
-                            setValidationError('');
-                          }}
-                          className="mt-1.5 inline-flex items-center gap-1 font-bold text-cyan-300 underline hover:text-cyan-200"
+                      {detectedExternalPlatform && (
+                        <a
+                          href={detectedExternalPlatform.officialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1.5 inline-flex items-center gap-1 font-bold text-[#FFFFFF] underline hover:text-[#A1A1AA]"
                         >
-                          Switch to {detectedFromInput.name}
-                        </button>
+                          <AssetSvgIcon name="sitenavigate" className="h-3 w-3 text-[#FFFFFF]" />
+                          Open {detectedExternalPlatform.name} Official Site
+                        </a>
                       )}
                     </div>
                   </div>
                 )}
 
                 {serverSuccess && (
-                  <div className="flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-950/40 p-3 text-xs text-emerald-200">
+                  <div className="flex items-center gap-2 rounded-xl border border-emerald-500/45 bg-[#071f17] p-3 text-xs text-emerald-200">
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
                     <span>{serverSuccess}</span>
                   </div>
@@ -293,23 +297,23 @@ export default function StreamingPlatformHub({
 
                 <div className="grid gap-3 md:grid-cols-12">
                   <div className="md:col-span-7">
-                    <label className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-cyan-200/80">
-                      <span>Paste {selectedPlatform.name} Link</span>
-                      {(autoDetectedNotice || detectedFromInput) && (
-                        <span className="rounded-full bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold normal-case text-cyan-300">
-                          {autoDetectedNotice || `Detected: ${detectedFromInput.name}`}
+                    <label className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                      <span>Paste YouTube URL</span>
+                      {detectedExternalPlatform && (
+                        <span className="rounded-full border border-[#383842] bg-[#0B0B10] px-2 py-0.5 text-[10px] font-bold normal-case text-[#FFFFFF]">
+                          {detectedExternalPlatform.name} · External Only
                         </span>
                       )}
                     </label>
                     <div className="relative flex items-center">
-                      <Link2 className="pointer-events-none absolute left-3.5 h-4 w-4 text-cyan-400/75" />
+                      <Link2 className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#A1A1AA]" />
                       <input
                         type="text"
                         inputMode="url"
                         value={urlInput}
                         onChange={(e) => handleUrlChange(e.target.value)}
-                        placeholder={selectedPlatform.placeholder}
-                        className="input-electric w-full rounded-xl py-2.5 pl-10 pr-20 text-xs placeholder-slate-500 outline-none"
+                        placeholder={youtubePlatform.placeholder}
+                        className="w-full rounded-xl border border-[#383842] bg-[#0B0B10] py-2.5 pl-10 pr-20 text-xs text-[#FFFFFF] placeholder:text-white/40 transition-colors focus:border-[#4B0082] focus:outline-none"
                       />
                       <div className="absolute right-2 flex items-center gap-1">
                         {urlInput ? (
@@ -317,7 +321,7 @@ export default function StreamingPlatformHub({
                             type="button"
                             onClick={() => handleUrlChange('')}
                             title="Clear URL"
-                            className="rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                            className="rounded-lg p-1 text-[#A1A1AA] transition-colors hover:bg-white/10 hover:text-[#FFFFFF]"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -326,9 +330,9 @@ export default function StreamingPlatformHub({
                             type="button"
                             onClick={handlePasteFromClipboard}
                             title="Paste link from clipboard"
-                            className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/25 bg-blue-950/60 px-2 py-1 text-[10px] font-semibold text-cyan-200 transition hover:border-cyan-400/60 hover:bg-blue-900/60"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#383842] bg-[#050507] px-2 py-1 text-[10px] font-semibold text-[#FFFFFF] transition-colors hover:border-[#4B0082] hover:bg-[#5A189A]"
                           >
-                            <ClipboardPaste className="h-3 w-3" />
+                            <AssetSvgIcon name="paste" className="h-3 w-3 text-[#FFFFFF]" />
                             Paste
                           </button>
                         )}
@@ -337,7 +341,7 @@ export default function StreamingPlatformHub({
                   </div>
 
                   <div className="md:col-span-3">
-                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-cyan-200/80">
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                       Title (Optional)
                     </label>
                     <input
@@ -346,7 +350,7 @@ export default function StreamingPlatformHub({
                       onChange={(e) => setTitleInput(e.target.value)}
                       placeholder="e.g. Movie night"
                       maxLength={150}
-                      className="input-electric w-full rounded-xl px-3.5 py-2.5 text-xs placeholder-slate-500 outline-none"
+                      className="w-full rounded-xl border border-[#383842] bg-[#0B0B10] px-3.5 py-2.5 text-xs text-[#FFFFFF] placeholder:text-white/40 transition-colors focus:border-[#4B0082] focus:outline-none"
                     />
                   </div>
 
@@ -354,22 +358,63 @@ export default function StreamingPlatformHub({
                     <button
                       type="submit"
                       disabled={submitting || !urlInput.trim()}
-                      className="btn-electric-primary inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#4B0082] px-4 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:opacity-50"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
-                      {submitting
-                        ? 'Loading...'
-                        : mode === 'dashboard'
-                        ? 'Watch in Room'
-                        : 'Share Link'}
+                      {submitting ? 'Loading...' : 'Watch in Room'}
                     </button>
                   </div>
                 </div>
               </form>
             )}
           </>
+        ) : (
+          <div>
+            {mode === 'showcase' ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-display flex items-center gap-2 text-sm font-bold text-[#FFFFFF]">
+                    <AssetSvgIcon name="upload" className="h-4 w-4 text-[#a78bfa]" />
+                    Upload Your Own Video
+                  </h3>
+                  <p className="mt-1 text-xs text-[#A1A1AA]">
+                    Upload a video file and watch together with your friends.
+                  </p>
+                </div>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#4B0082] px-4 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                >
+                  Sign In to Upload Video
+                </Link>
+              </div>
+            ) : uploadState ? (
+              <VideoUploadForm
+                onSubmit={uploadState.onSubmit}
+                title={uploadState.title}
+                onTitleChange={uploadState.onTitleChange}
+                file={uploadState.file}
+                onFileSelect={uploadState.onFileSelect}
+                uploading={uploadState.uploading}
+                uploadProgress={uploadState.uploadProgress}
+                error={uploadState.error}
+                success={uploadState.success}
+                onDismissSuccess={uploadState.onDismissSuccess}
+                heading="Upload Your Own Video"
+                description={
+                  mode === 'dashboard'
+                    ? 'Upload a video file (MP4, WebM, MOV, MKV, M4V, OGV, or OGG) to launch a private synchronized room.'
+                    : 'MP4, WebM, MOV, MKV, M4V, OGV, or OGG. Stays replayable for 7 days after room closes.'
+                }
+                submitLabel={
+                  mode === 'dashboard' ? 'Upload & Watch in Room' : 'Upload Video'
+                }
+              />
+            ) : null}
+          </div>
         )}
       </div>
+
     </section>
   );
 }

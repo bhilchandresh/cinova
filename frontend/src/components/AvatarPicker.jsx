@@ -22,10 +22,14 @@ export default function AvatarPicker({
   };
 
   return (
-    <div className="space-y-3">
-      {/* Header & Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 rounded-xl border border-cyan-400/20 bg-[#03091a]/85 p-1 text-[11px]">
+    <div className="space-y-3.5">
+      {/* Header & Category Filter Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div
+          role="tablist"
+          aria-label="Avatar categories"
+          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#383842] bg-[#050507] p-1 text-xs"
+        >
           {[
             { id: 'all', label: `All (${GENZ_AVATARS.length})` },
             { id: 'female', label: `Female (${FEMALE_AVATARS.length})` },
@@ -34,11 +38,13 @@ export default function AvatarPicker({
             <button
               key={item.id}
               type="button"
+              role="tab"
+              aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
-              className={`rounded-lg px-2.5 py-1 font-semibold transition ${
+              className={`rounded-lg px-3 py-1.5 font-semibold transition-colors ${
                 tab === item.id
-                  ? 'bg-blue-600/40 text-cyan-100 ring-1 ring-cyan-400/50'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#4B0082] text-[#FFFFFF]'
+                  : 'text-[#A1A1AA] hover:text-[#FFFFFF]'
               }`}
             >
               {item.label}
@@ -50,31 +56,31 @@ export default function AvatarPicker({
           <button
             type="button"
             onClick={handleRandom}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-blue-950/60 px-3 py-1.5 text-[11px] font-bold text-cyan-200 transition hover:border-cyan-400/60 hover:bg-blue-900/60"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
           >
-            <Shuffle className="h-3 w-3" />
+            <Shuffle className="h-3.5 w-3.5" />
             Surprise Me
           </button>
           {value && (
             <button
               type="button"
               onClick={() => onChange?.('')}
-              className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-white/10"
-              title="Clear avatar"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#383842] bg-transparent px-3 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:bg-[#111118] hover:text-[#FFFFFF]"
+              title="Clear selection"
             >
-              <X className="h-3 w-3" />
+              <X className="h-3.5 w-3.5" />
               Clear
             </button>
           )}
         </div>
       </div>
 
-      {/* Avatar Grid */}
+      {/* Scrollable Avatar Grid (5 columns on desktop) */}
       <div
         className={`grid gap-2.5 overflow-y-auto pr-1 ${
           compact
-            ? 'max-h-56 grid-cols-4 sm:grid-cols-5'
-            : 'max-h-80 grid-cols-3 sm:grid-cols-4 md:grid-cols-5'
+            ? 'max-h-56 grid-cols-3 sm:grid-cols-4 md:grid-cols-5'
+            : 'max-h-72 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
         }`}
       >
         {visibleAvatars.map((avatar) => {
@@ -85,19 +91,23 @@ export default function AvatarPicker({
               type="button"
               onClick={() => onChange?.(avatar.url)}
               aria-pressed={isSelected}
-              className={`group relative flex flex-col items-center rounded-2xl border p-2 text-center transition-all duration-200 hover:-translate-y-0.5 ${
+              className={`group relative flex flex-col items-center rounded-2xl border p-2.5 text-center transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] ${
                 isSelected
-                  ? 'border-cyan-400 bg-blue-600/25 shadow-[0_0_24px_-6px_rgba(34,211,238,0.7)] ring-1 ring-cyan-300/60'
-                  : 'border-cyan-400/15 bg-[#04091b]/80 hover:border-cyan-400/45 hover:bg-blue-950/40'
+                  ? 'border-[#A78BFA] bg-[#111118]'
+                  : 'border-[#383842] bg-[#050507] hover:border-[#5A189A] hover:bg-[#111118]'
               }`}
             >
               {isSelected && (
-                <span className="absolute right-1.5 top-1.5 z-10 flex h-4 w-4 items-center justify-center rounded-full bg-cyan-400 text-slate-950 shadow">
-                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                <span className="absolute right-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[#4B0082] text-[#FFFFFF]">
+                  <Check className="h-3 w-3 stroke-[3]" />
                 </span>
               )}
 
-              <div className="relative h-14 w-14 overflow-hidden rounded-full ring-2 ring-white/10 transition-transform duration-200 group-hover:scale-105 sm:h-16 sm:w-16">
+              <div
+                className={`relative h-14 w-14 overflow-hidden rounded-full border sm:h-16 sm:w-16 ${
+                  isSelected ? 'border-[#A78BFA]' : 'border-[#383842]'
+                }`}
+              >
                 <img
                   src={avatar.url}
                   alt={`${avatar.name} - ${avatar.style}`}
@@ -106,11 +116,11 @@ export default function AvatarPicker({
                 />
               </div>
 
-              <span className="mt-1.5 truncate text-[11px] font-bold text-white">
+              <span className="mt-2 w-full truncate text-xs font-bold text-[#FFFFFF]">
                 {avatar.name}
               </span>
               {!compact && (
-                <span className="line-clamp-1 text-[10px] text-slate-400">
+                <span className="line-clamp-1 w-full text-[10px] text-[#A1A1AA]">
                   {avatar.style}
                 </span>
               )}
@@ -122,8 +132,8 @@ export default function AvatarPicker({
       {/* Optional Custom URL Input */}
       {allowCustomUrl && (
         <div className="pt-1">
-          <label className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            <Sparkles className="h-3 w-3 text-cyan-400" />
+          <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+            <Sparkles className="h-3 w-3 text-[#A78BFA]" />
             Selected Path or Custom Image URL
           </label>
           <input
@@ -131,7 +141,7 @@ export default function AvatarPicker({
             value={value}
             onChange={(e) => onChange?.(e.target.value)}
             placeholder="/avatars/female-01.png or https://example.com/avatar.jpg"
-            className="input-electric w-full rounded-xl px-3.5 py-2 text-xs placeholder-slate-500 outline-none"
+            className="w-full rounded-xl border border-[#383842] bg-[#050507] px-3.5 py-2.5 text-xs text-[#FFFFFF] placeholder:text-white/40 transition-colors focus:border-[#A78BFA] focus:outline-none"
           />
         </div>
       )}

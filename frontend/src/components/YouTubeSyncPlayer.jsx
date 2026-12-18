@@ -5,18 +5,22 @@ import {
   Check,
   ExternalLink,
   FastForward,
+  Loader2,
   Maximize,
+  MessageSquare,
   Minimize,
   Pause,
   Play,
   RefreshCw,
   Rewind,
+  RotateCcw,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { formatDuration } from '../utils/format';
 import { copyToClipboard } from '../utils/clipboard';
 import PlatformLogo from './PlatformLogo';
+import PlayerSyncBadge, { resolvePlaybackSyncStatus } from './PlayerSyncBadge';
 
 let youtubeApiPromise = null;
 
@@ -56,15 +60,24 @@ export default function YouTubeSyncPlayer({
   isFullscreen,
   onToggleFullscreen,
   syncNotice,
+  socketConnected = true,
+  fullscreenChatOpen = false,
+  onToggleFullscreenChat,
+  unreadChat = 0,
 }) {
   const hostRef = useRef(null);
   const playerRef = useRef(null);
   const playbackStateRef = useRef(playbackState);
   const suppressLocalEventRef = useRef(false);
   const autoplayCheckTimerRef = useRef(null);
+  const syncPendingTimerRef = useRef(null);
 
   const [playerReady, setPlayerReady] = useState(false);
   const [embedError, setEmbedError] = useState('');
+  const [isBuffering, setIsBuffering] = useState(false);
+  const [isDriftHigh, setIsDriftHigh] = useState(false);
+  const [syncPending, setSyncPending] = useState(false);
+  const [retrySeed, setRetrySeed] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
@@ -74,6 +87,10 @@ export default function YouTubeSyncPlayer({
 
   useEffect(() => {
     playbackStateRef.current = playbackState;
+    setSyncPending(false);
+    if (!playbackState?.is_playing) {
+      setIsDriftHigh(false);
+    }
   }, [playbackState]);
 
   const applyPlaybackToYouTube = (state) => {
@@ -130,6 +147,8 @@ export default function YouTubeSyncPlayer({
 
     setPlayerReady(false);
     setEmbedError('');
+    setIsBuffering(false);
+    setIsDriftHigh(false);
     setAutoplayBlocked(false);
     setCurrentTime(0);
     setDuration(0);
@@ -169,9 +188,22 @@ export default function YouTubeSyncPlayer({
               applyPlaybackToYouTube(playbackStateRef.current);
             },
             onStateChange: (event) => {
-              if (cancelled || suppressLocalEventRef.current) return;
+              if (cancelled) return;
               const YTState = window.YT?.PlayerState;
               if (!YTState) return;
+
+              if (event.data === YTState.BUFFERING) {
+                setIsBuffering(true);
+              } else if (
+                event.data === YTState.PLAYING ||
+                event.data === YTState.PAUSED ||
+                event.data === YTState.ENDED ||
+                event.data === YTState.CUED
+              ) {
+                setIsBuffering(false);
+              }
+
+              if (suppressLocalEventRef.current) return;
 
               const currentPos = Number(event.target.getCurrentTime?.() || 0);
               if (event.data === YTState.PLAYING) {
@@ -187,6 +219,7 @@ export default function YouTubeSyncPlayer({
             },
             onError: (event) => {
               if (cancelled) return;
+              setIsBuffering(false);
               const code = Number(event.data);
               if (code === 101 || code === 150) {
                 setEmbedError(
@@ -207,6 +240,7 @@ export default function YouTubeSyncPlayer({
       })
       .catch(() => {
         if (!cancelled) {
+          setIsBuffering(false);
           setEmbedError(
             'Unable to load the YouTube IFrame Player API (check internet connection or ad-blocker). Use "Open on YouTube" instead.'
           );
@@ -216,12 +250,13 @@ export default function YouTubeSyncPlayer({
     return () => {
       cancelled = true;
       if (autoplayCheckTimerRef.current) clearTimeout(autoplayCheckTimerRef.current);
+      if (syncPendingTimerRef.current) clearTimeout(syncPendingTimerRef.current);
       if (playerRef.current && typeof playerRef.current.destroy === 'function') {
         playerRef.current.destroy();
         playerRef.current = null;
       }
     };
-  }, [videoId]);
+  }, [videoId, retrySeed]);
 
   // Apply incoming Socket.IO playback updates
   useEffect(() => {
@@ -249,13 +284,18 @@ export default function YouTubeSyncPlayer({
             : Number(st.position_seconds || 0);
         const elapsed = Math.max(0, (Date.now() - Number(st.server_timestamp || Date.now())) / 1000);
         const expected = basePos + elapsed;
-        if (Math.abs(t - expected) > 1.8) {
+        const drift = Math.abs(t - expected);
+        setIsDriftHigh(drift > 1.8);
+        if (drift > 1.8) {
           suppressLocalEventRef.current = true;
           player.seekTo(d > 0 ? Math.min(expected, d) : expected, true);
           setTimeout(() => {
             suppressLocalEventRef.current = false;
+            setIsDriftHigh(false);
           }, 300);
         }
+      } else {
+        setIsDriftHigh(false);
       }
     }, 500);
     return () => clearInterval(timer);
@@ -298,90 +338,195 @@ export default function YouTubeSyncPlayer({
     }
   };
 
+  const handleRetryEmbed = () => {
+    setEmbedError('');
+    setPlayerReady(false);
+    setIsBuffering(false);
+    setRetrySeed((n) => n + 1);
+  };
+
+  const handleSyncClick = () => {
+    if (socketConnected) {
+      setSyncPending(true);
+      if (syncPendingTimerRef.current) clearTimeout(syncPendingTimerRef.current);
+      syncPendingTimerRef.current = setTimeout(() => setSyncPending(false), 3500);
+    }
+    onSyncRequest?.();
+  };
+
+  const ytSyncStatus = resolvePlaybackSyncStatus({
+    hasMedia: Boolean(videoId),
+    socketConnected,
+    hasError: Boolean(embedError),
+    isLoading: !playerReady,
+    autoplayBlocked,
+    isBuffering,
+    isSyncing: syncPending || isDriftHigh,
+    isPlaying: Boolean(playbackState?.is_playing),
+  });
+
+  const ytBadgeOverride =
+    ytSyncStatus === 'error'
+      ? 'Embed Error'
+      : ytSyncStatus === 'loading'
+      ? 'Loading YouTube'
+      : ytSyncStatus === 'syncing' && isDriftHigh
+      ? 'Catching Up'
+      : '';
+
   return (
     <div
       className={
         isFullscreen
           ? 'relative flex h-full w-full flex-col bg-black'
-          : 'relative flex w-full flex-col bg-black'
+          : 'relative flex w-full flex-col bg-[#050507]'
       }
     >
       {/* Top Platform Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/20 bg-[#040919]/95 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#383842] bg-[#0B0B10] px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-3">
           <PlatformLogo platformId="youtube" compact />
           <div className="min-w-0">
-            <p className="truncate text-xs font-bold text-white">
-              {title || 'YouTube Watch Party'}
-            </p>
-            <p className="truncate text-[11px] text-emerald-300/90">
-              Official YouTube IFrame Sync Active
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="truncate text-xs font-bold text-[#FFFFFF]">
+                {title || 'YouTube Watch Party'}
+              </p>
+              <PlayerSyncBadge status={ytSyncStatus} labelOverride={ytBadgeOverride} />
+            </div>
+            <p className="mt-0.5 truncate text-[11px] text-[#A1A1AA]">
+              {!socketConnected
+                ? 'Room socket disconnected — waiting to re-establish sync'
+                : embedError
+                ? 'Embedded playback blocked or unavailable'
+                : !playerReady
+                ? 'Initializing YouTube IFrame player...'
+                : 'YouTube IFrame synchronized across room members'}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
+          {isFullscreen && onToggleFullscreenChat && (
+            <button
+              type="button"
+              onClick={onToggleFullscreenChat}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                fullscreenChatOpen
+                  ? 'border-[#5A189A] bg-[#4B0082] text-[#FFFFFF]'
+                  : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+              }`}
+              title={fullscreenChatOpen ? 'Hide chat dashboard' : 'Open chat dashboard'}
+            >
+              <MessageSquare className="h-3.5 w-3.5 text-[#A78BFA]" />
+              <span>Chat</span>
+              {unreadChat > 0 && !fullscreenChatOpen && (
+                <span className="rounded-full bg-[#4B0082] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#FFFFFF]">
+                  {unreadChat}
+                </span>
+              )}
+            </button>
+          )}
           <a
             href={externalUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-red-400/35 bg-red-500/15 px-3 py-1.5 text-[11px] font-semibold text-red-200 transition hover:bg-red-500/25"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
           >
-            <ExternalLink className="h-3.5 w-3.5" />
+            <ExternalLink className="h-3.5 w-3.5 text-[#A78BFA]" />
             <span>Open Platform</span>
           </a>
           <button
             type="button"
             onClick={handleCopyUrl}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/30 bg-blue-950/50 px-3 py-1.5 text-[11px] font-semibold text-cyan-100 transition hover:border-cyan-400/60"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+            ) : (
+              <Copy className="h-3.5 w-3.5 text-[#A1A1AA]" />
+            )}
             <span>{copied ? 'Copied!' : 'Copy Link'}</span>
           </button>
         </div>
       </div>
 
-      {/* Video Surface */}
+      {/* 16:9 Video Surface */}
       <div className={isFullscreen ? 'relative flex-1 bg-black' : 'relative aspect-video w-full bg-black'}>
         <div ref={hostRef} className="h-full w-full" />
 
+        {/* Loading Overlay while YouTube IFrame initializes */}
+        {!playerReady && !embedError && (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#050507] p-6 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+              <Loader2 className="h-6 w-6 animate-spin" />
+            </div>
+            <p className="font-display mt-4 text-sm font-bold text-[#FFFFFF]">
+              Loading YouTube Player...
+            </p>
+            <p className="mt-1 max-w-sm truncate text-xs text-[#A1A1AA]">
+              {title || 'Preparing synchronized stream'}
+            </p>
+          </div>
+        )}
+
+        {/* Buffering Status Pill */}
+        {playerReady && isBuffering && !embedError && !autoplayBlocked && (
+          <div className="pointer-events-none absolute right-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-[#5A189A] bg-[#0B0B10] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A78BFA]" />
+            <span>Buffering...</span>
+          </div>
+        )}
+
         {syncNotice && (
-          <div className="pointer-events-none absolute left-4 top-4 z-20 rounded-full border border-cyan-400/40 bg-[#020818]/90 px-3.5 py-1.5 text-xs font-semibold text-cyan-100 shadow-lg backdrop-blur-md">
+          <div className="pointer-events-none absolute left-4 top-4 z-20 rounded-full border border-[#383842] bg-[#0B0B10] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF]">
             {syncNotice}
           </div>
         )}
 
         {autoplayBlocked && !embedError && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#02050f]/85 p-4 text-center backdrop-blur-md">
-            <p className="mb-4 max-w-sm text-sm text-slate-200">
-              Your browser blocked automatic YouTube playback. Tap below to play and lock sync with the room.
-            </p>
-            <button
-              type="button"
-              onClick={handleManualPlay}
-              className="btn-electric-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold text-white"
-            >
-              <Play className="h-4 w-4 fill-current" />
-              Play &amp; Sync YouTube
-            </button>
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/90 p-5 text-center">
+            <div className="max-w-sm rounded-2xl border border-[#383842] bg-[#0B0B10] p-6">
+              <p className="font-display text-sm font-bold text-[#FFFFFF]">
+                Browser Paused Autoplay
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
+                Tap below to start YouTube playback and align with your room.
+              </p>
+              <button
+                type="button"
+                onClick={handleManualPlay}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#4B0082] px-5 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+              >
+                <Play className="h-4 w-4 fill-current" />
+                Play &amp; Sync YouTube
+              </button>
+            </div>
           </div>
         )}
 
         {embedError && (
-          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#030714]/95 p-6 text-center">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-500/15 text-amber-300">
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0B0B10] p-6 text-center">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-500/45 bg-[#291b06] text-amber-300">
               <AlertTriangle className="h-6 w-6" />
             </div>
-            <h3 className="font-display text-base font-bold text-white">
+            <h3 className="font-display text-base font-bold text-[#FFFFFF]">
               Embedded Playback Not Permitted
             </h3>
-            <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-300">{embedError}</p>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <p className="mt-2 max-w-md text-xs leading-relaxed text-[#A1A1AA]">{embedError}</p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleRetryEmbed}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-[#A78BFA]" />
+                Retry Embed
+              </button>
               <a
                 href={externalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-electric-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#4B0082] px-5 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 Open on YouTube
@@ -389,9 +534,13 @@ export default function YouTubeSyncPlayer({
               <button
                 type="button"
                 onClick={handleCopyUrl}
-                className="btn-electric-cyan inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-cyan-100"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#383842] bg-[#111118] px-4 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 text-[#A1A1AA]" />
+                )}
                 {copied ? 'Copied!' : 'Copy Link'}
               </button>
             </div>
@@ -401,81 +550,94 @@ export default function YouTubeSyncPlayer({
 
       {/* Synchronized Room Controls Bar */}
       {!embedError && (
-        <div className="border-t border-cyan-400/15 bg-[#030714]/95 px-4 py-3">
-          <div className="mb-2.5 flex items-center gap-3">
-            <span className="w-12 text-right font-mono text-xs text-cyan-200">
+        <div className="border-t border-[#383842] bg-[#0B0B10] px-3 py-2.5 sm:px-4 sm:py-3">
+          <div className="mb-2 flex items-center gap-2 sm:mb-2.5 sm:gap-3">
+            <span className="w-10 text-right font-mono text-[11px] text-[#FFFFFF] sm:w-12 sm:text-xs">
               {formatDuration(currentTime)}
             </span>
             <input
               type="range"
+              aria-label="Seek video timeline"
               min={0}
               max={duration || 100}
               step={1}
+              disabled={!playerReady}
               value={Math.min(currentTime, duration || 100)}
               onChange={(e) => setCurrentTime(Number(e.target.value))}
               onMouseUp={(e) => handleSeekTo(Number(e.currentTarget.value))}
               onTouchEnd={(e) => handleSeekTo(Number(e.currentTarget.value))}
-              className="cinema-slider flex-1 cursor-pointer"
+              className="cinema-slider flex-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
             />
-            <span className="w-12 font-mono text-xs text-slate-400">
+            <span className="w-10 font-mono text-[11px] text-[#A1A1AA] sm:w-12 sm:text-xs">
               {formatDuration(duration)}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
+                disabled={!playerReady}
                 onClick={() =>
                   onPlaybackAction(playbackState?.is_playing ? 'pause' : 'play', currentTime)
                 }
-                className="btn-electric-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#4B0082] px-3.5 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
               >
                 {playbackState?.is_playing ? (
                   <>
                     <Pause className="h-3.5 w-3.5 fill-current" />
-                    <span>Pause All</span>
+                    <span className="sm:hidden">Pause</span>
+                    <span className="hidden sm:inline">Pause All</span>
                   </>
                 ) : (
                   <>
                     <Play className="h-3.5 w-3.5 fill-current" />
-                    <span>Play All</span>
+                    <span className="sm:hidden">Play</span>
+                    <span className="hidden sm:inline">Play All</span>
                   </>
                 )}
               </button>
 
               <button
                 type="button"
+                disabled={!playerReady}
                 onClick={() => handleRelativeSkip(-10)}
                 title="Backward 10 seconds for all"
-                className="inline-flex items-center gap-1 rounded-xl border border-cyan-400/25 bg-blue-950/45 px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-400/60 hover:bg-blue-900/50"
+                aria-label="Rewind 10 seconds"
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#383842] bg-[#111118] px-2.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3"
               >
-                <Rewind className="h-3.5 w-3.5 text-cyan-300" />
+                <Rewind className="h-3.5 w-3.5 text-[#A78BFA]" />
                 <span>-10s</span>
               </button>
 
               <button
                 type="button"
+                disabled={!playerReady}
                 onClick={() => handleRelativeSkip(10)}
                 title="Forward 10 seconds for all"
-                className="inline-flex items-center gap-1 rounded-xl border border-cyan-400/25 bg-blue-950/45 px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-400/60 hover:bg-blue-900/50"
+                aria-label="Forward 10 seconds"
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#383842] bg-[#111118] px-2.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3"
               >
                 <span>+10s</span>
-                <FastForward className="h-3.5 w-3.5 text-cyan-300" />
+                <FastForward className="h-3.5 w-3.5 text-[#A78BFA]" />
               </button>
 
               <button
                 type="button"
-                onClick={() => onSyncRequest?.()}
-                title="Resync with room"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/25 bg-blue-950/45 px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-400/60 hover:bg-blue-900/50"
+                disabled={!playerReady || !socketConnected}
+                onClick={handleSyncClick}
+                title={socketConnected ? 'Resync with room' : 'Waiting for room socket connection'}
+                aria-label="Resync with room"
+                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-2.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3"
               >
-                <RefreshCw className="h-3.5 w-3.5 text-cyan-300" />
-                <span className="hidden sm:inline">Sync</span>
+                <RefreshCw
+                  className={`h-3.5 w-3.5 text-[#A78BFA] ${syncPending ? 'animate-spin' : ''}`}
+                />
+                <span className="hidden sm:inline">{syncPending ? 'Syncing...' : 'Sync'}</span>
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -488,13 +650,15 @@ export default function YouTubeSyncPlayer({
                     player?.setVolume?.(volume || 100);
                   }
                 }}
-                className="rounded-xl p-2 text-slate-300 transition hover:bg-blue-500/15 hover:text-cyan-200"
+                aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
+                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-transparent p-2 text-[#A1A1AA] transition-colors hover:border-[#383842] hover:bg-[#111118] hover:text-[#FFFFFF]"
                 title={isMuted ? 'Unmute' : 'Mute'}
               >
                 {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
               </button>
               <input
                 type="range"
+                aria-label="Volume"
                 min={0}
                 max={100}
                 step={5}
@@ -510,12 +674,13 @@ export default function YouTubeSyncPlayer({
                     player?.setVolume?.(v);
                   }
                 }}
-                className="cinema-slider hidden w-20 sm:block"
+                className="cinema-slider hidden w-20 md:block"
               />
               <button
                 type="button"
                 onClick={onToggleFullscreen}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/25 bg-blue-950/45 p-2 text-cyan-200 transition hover:border-cyan-400/60 hover:bg-blue-900/50 hover:text-white"
+                aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] p-2 text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
                 title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
               >
                 {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
