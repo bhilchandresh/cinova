@@ -21,18 +21,18 @@ import { formatRelativeTime, getInitials } from '../utils/format';
 const getNotificationMeta = (type) => {
   switch (type) {
     case 'buddy_request':
-      return { Icon: UserPlus, color: 'text-[#A78BFA] bg-[#1b1033] border-[#5A189A]' };
+      return { Icon: UserPlus, color: 'text-[#00D4FF] bg-[#0B1A33] border-[#008CFF]' };
     case 'buddy_accepted':
       return { Icon: UserCheck, color: 'text-emerald-300 bg-[#071f17] border-emerald-500/40' };
     case 'voice_call_incoming':
       return { Icon: PhoneCall, color: 'text-emerald-300 bg-[#071f17] border-emerald-500/40' };
     case 'video_call_incoming':
-      return { Icon: Video, color: 'text-[#A78BFA] bg-[#1b1033] border-[#5A189A]' };
+      return { Icon: Video, color: 'text-[#00D4FF] bg-[#0B1A33] border-[#008CFF]' };
     case 'missed_voice_call':
     case 'missed_video_call':
       return { Icon: PhoneMissed, color: 'text-red-300 bg-[#1c090c] border-red-500/40' };
     case 'room_invite':
-      return { Icon: DoorOpen, color: 'text-[#c4b5fd] bg-[#1b1033] border-[#7c3aed]' };
+      return { Icon: DoorOpen, color: 'text-[#00D4FF] bg-[#0B1A33] border-[#00B7FF]' };
     case 'rejoin_request':
       return { Icon: ShieldAlert, color: 'text-amber-200 bg-[#291b06] border-amber-500/45' };
     case 'rejoin_approved':
@@ -43,9 +43,9 @@ const getNotificationMeta = (type) => {
     case 'room_closed':
       return { Icon: DoorClosed, color: 'text-red-300 bg-[#1c090c] border-red-500/40' };
     case 'chat_message':
-      return { Icon: MessageSquare, color: 'text-[#A78BFA] bg-[#140a24] border-[#383842]' };
+      return { Icon: MessageSquare, color: 'text-[#00B7FF] bg-[#0B1A33] border-[#263449]' };
     default:
-      return { Icon: Bell, color: 'text-[#A78BFA] bg-[#111118] border-[#383842]' };
+      return { Icon: Bell, color: 'text-[#00B7FF] bg-[#131D2D] border-[#263449]' };
   }
 };
 
@@ -118,13 +118,13 @@ export default function NotificationBell() {
         aria-expanded={open}
         className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
           open
-            ? 'border-[#5A189A] bg-[#4B0082] text-[#FFFFFF]'
-            : 'border-[#383842] bg-[#0B0B10] text-[#A1A1AA] hover:border-[#5A189A] hover:text-[#FFFFFF]'
+            ? 'border-[#00B7FF] bg-[#008CFF] text-[#FFFFFF]'
+            : 'border-[#263449] bg-[#101827] text-[#A1AAB8] hover:border-[#008CFF] hover:text-[#FFFFFF]'
         }`}
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
-          <span className="absolute -right-1.5 -top-1.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#7c3aed] px-1 py-0.5 font-mono text-[10px] font-bold leading-none text-white ring-2 ring-[#050507]">
+          <span className="absolute -right-1.5 -top-1.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#008CFF] px-1 py-0.5 font-mono text-[10px] font-bold leading-none text-white ring-2 ring-[#050B18]">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -134,15 +134,15 @@ export default function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notifications panel"
-          className="animate-scale-pop fixed left-3 right-3 top-[4.25rem] z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-2xl border border-[#383842] bg-[#0B0B10] shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-[390px] sm:max-h-[520px]"
+          className="animate-scale-pop fixed left-3 right-3 top-[4.25rem] z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-2xl border border-[#263449] bg-[#101827] sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-[390px] sm:max-h-[520px]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-2 border-b border-[#27272F] bg-[#050507] px-4 py-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[#263449] bg-[#050B18] px-4 py-3">
             <div className="flex items-center gap-2">
-              <Bell className="h-4 w-4 text-[#A78BFA]" />
+              <Bell className="h-4 w-4 text-[#00B7FF]" />
               <h3 className="font-display text-sm font-bold text-white">Notifications</h3>
               {unreadCount > 0 && (
-                <span className="rounded-full bg-[#4B0082] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                <span className="rounded-full bg-[#008CFF] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
                   {unreadCount} new
                 </span>
               )}
@@ -152,7 +152,7 @@ export default function NotificationBell() {
                 <button
                   type="button"
                   onClick={markAllAsRead}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#c4b5fd] transition-colors hover:bg-[#111118] hover:text-white"
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#00D4FF] transition-colors hover:bg-[#131D2D] hover:text-white"
                   title="Mark all as read"
                 >
                   <CheckCheck className="h-3.5 w-3.5" />
@@ -163,7 +163,7 @@ export default function NotificationBell() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close notifications"
-                className="rounded-lg p-1 text-[#A1A1AA] transition-colors hover:bg-[#111118] hover:text-white"
+                className="rounded-lg p-1 text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -171,13 +171,13 @@ export default function NotificationBell() {
           </div>
 
           {/* Filter & Clear Bar */}
-          <div className="flex items-center justify-between gap-2 border-b border-[#27272F] bg-[#050507] px-4 py-2">
-            <div className="inline-flex gap-1 rounded-lg border border-[#383842] bg-[#0B0B10] p-0.5">
+          <div className="flex items-center justify-between gap-2 border-b border-[#263449] bg-[#050B18] px-4 py-2">
+            <div className="inline-flex gap-1 rounded-lg border border-[#263449] bg-[#101827] p-0.5">
               <button
                 type="button"
                 onClick={() => setFilter('all')}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  filter === 'all' ? 'bg-[#4B0082] text-white' : 'text-[#A1A1AA] hover:text-white'
+                  filter === 'all' ? 'bg-[#008CFF] text-white' : 'text-[#A1AAB8] hover:text-white'
                 }`}
               >
                 All ({notifications.length})
@@ -186,7 +186,7 @@ export default function NotificationBell() {
                 type="button"
                 onClick={() => setFilter('unread')}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  filter === 'unread' ? 'bg-[#4B0082] text-white' : 'text-[#A1A1AA] hover:text-white'
+                  filter === 'unread' ? 'bg-[#008CFF] text-white' : 'text-[#A1AAB8] hover:text-white'
                 }`}
               >
                 Unread ({unreadCount})
@@ -197,7 +197,7 @@ export default function NotificationBell() {
               <button
                 type="button"
                 onClick={clearRead}
-                className="text-[11px] font-medium text-[#71717A] transition-colors hover:text-red-300"
+                className="text-[11px] font-medium text-[#718096] transition-colors hover:text-red-300"
               >
                 Clear read
               </button>
@@ -205,29 +205,29 @@ export default function NotificationBell() {
           </div>
 
           {actionMsg && (
-            <div className="border-b border-[#383842] bg-[#140a24] px-4 py-2 text-[11px] font-semibold text-[#c4b5fd]">
+            <div className="border-b border-[#263449] bg-[#0B1A33] px-4 py-2 text-[11px] font-semibold text-[#00D4FF]">
               {actionMsg}
             </div>
           )}
 
           {/* List */}
-          <div className="flex-1 divide-y divide-[#1f1f27] overflow-y-auto">
+          <div className="flex-1 divide-y divide-[#1B263B] overflow-y-auto">
             {loading && notifications.length === 0 ? (
               <div className="space-y-2 p-4">
                 {[1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="h-16 animate-pulse rounded-xl border border-[#27272F] bg-[#111118]"
+                    className="h-16 animate-pulse rounded-xl border border-[#263449] bg-[#131D2D]"
                   />
                 ))}
               </div>
             ) : filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-                <Bell className="h-8 w-8 text-[#52525E]" />
+                <Bell className="h-8 w-8 text-[#718096]" />
                 <p className="mt-3 text-sm font-semibold text-white">
                   {filter === 'unread' ? 'All caught up!' : 'No notifications yet'}
                 </p>
-                <p className="mt-1 text-xs text-[#A1A1AA]">
+                <p className="mt-1 text-xs text-[#A1AAB8]">
                   {filter === 'unread'
                     ? 'You have no unread notifications.'
                     : 'Buddy requests, invites, calls, and room alerts appear here.'}
@@ -247,12 +247,12 @@ export default function NotificationBell() {
                       openNotification(n);
                       setOpen(false);
                     }}
-                    className={`group relative flex cursor-pointer items-start gap-3 px-4 py-3.5 transition-colors hover:bg-[#14141d] ${
-                      !n.is_read ? 'bg-[#120d22]/60' : ''
+                    className={`group relative flex cursor-pointer items-start gap-3 px-4 py-3.5 transition-colors hover:bg-[#131D2D] ${
+                      !n.is_read ? 'bg-[#0B1A33]/75' : ''
                     }`}
                   >
                     {!n.is_read && (
-                      <span className="absolute bottom-3 left-1 top-3 w-0.5 rounded-full bg-[#7c3aed]" />
+                      <span className="absolute bottom-3 left-1 top-3 w-0.5 rounded-full bg-[#00B7FF]" />
                     )}
 
                     {/* Avatar or Icon */}
@@ -261,10 +261,10 @@ export default function NotificationBell() {
                         <img
                           src={n.actor_avatar}
                           alt={n.actor_name || ''}
-                          className="h-9 w-9 rounded-full border border-[#383842] object-cover"
+                          className="h-9 w-9 rounded-full border border-[#263449] object-cover"
                         />
                       ) : n.actor_name && n.type !== 'room_deleted' ? (
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#383842] bg-[#111118] text-[11px] font-bold text-white">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#263449] bg-[#131D2D] text-[11px] font-bold text-white">
                           {getInitials(n.actor_name)}
                         </div>
                       ) : (
@@ -286,16 +286,16 @@ export default function NotificationBell() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-xs font-bold text-white">{n.title}</p>
-                        <span className="shrink-0 font-mono text-[10px] text-[#71717A]">
+                        <span className="shrink-0 font-mono text-[10px] text-[#718096]">
                           {formatRelativeTime(n.created_at)}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs leading-relaxed text-[#A1A1AA]">
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#A1AAB8]">
                         {n.message}
                       </p>
 
                       {n.metadata?.resolvedDecision && (
-                        <p className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-[#383842] bg-[#050507] px-2 py-0.5 text-[10px] font-semibold text-[#c4b5fd]">
+                        <p className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-[#263449] bg-[#050B18] px-2 py-0.5 text-[10px] font-semibold text-[#00D4FF]">
                           {n.metadata.resolvedDecision === 'approved' ? 'Approved' : 'Rejected'}
                         </p>
                       )}
@@ -306,7 +306,7 @@ export default function NotificationBell() {
                             type="button"
                             disabled={isBusy}
                             onClick={(e) => handleRejoinDecision(e, n, 'approved')}
-                            className="rounded-lg bg-[#4B0082] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#5A189A] disabled:opacity-50"
+                            className="btn-primary rounded-lg px-2.5 py-1 text-[11px] font-bold disabled:opacity-50"
                           >
                             {isBusy ? '...' : 'Accept'}
                           </button>
@@ -314,7 +314,7 @@ export default function NotificationBell() {
                             type="button"
                             disabled={isBusy}
                             onClick={(e) => handleRejoinDecision(e, n, 'rejected')}
-                            className="rounded-lg border border-[#383842] bg-[#111118] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] transition-colors hover:text-white disabled:opacity-50"
+                            className="rounded-lg border border-[#263449] bg-[#131D2D] px-2.5 py-1 text-[11px] font-medium text-[#A1AAB8] transition-colors hover:border-[#008CFF] hover:text-white disabled:opacity-50"
                           >
                             Reject
                           </button>
@@ -329,7 +329,7 @@ export default function NotificationBell() {
                               e.stopPropagation();
                               markAsRead(n.id);
                             }}
-                            className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#c4b5fd] hover:text-white"
+                            className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#00D4FF] hover:text-white"
                           >
                             <Check className="h-3 w-3" />
                             Mark read
@@ -341,7 +341,7 @@ export default function NotificationBell() {
                             e.stopPropagation();
                             deleteNotification(n.id);
                           }}
-                          className="inline-flex items-center gap-1 text-[10px] font-medium text-[#71717A] hover:text-red-300"
+                          className="inline-flex items-center gap-1 text-[10px] font-medium text-[#718096] hover:text-red-300"
                         >
                           <Trash2 className="h-3 w-3" />
                           Delete

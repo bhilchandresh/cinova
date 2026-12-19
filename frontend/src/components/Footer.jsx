@@ -8,27 +8,27 @@ export default function Footer() {
   const { user } = useAuth();
 
   const linkClass =
-    'inline-block rounded-md transition-colors duration-150 hover:text-[#A78BFA] focus-visible:text-[#A78BFA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B0082]';
+    'inline-block rounded-md transition-colors duration-150 hover:text-[#00B7FF] focus-visible:text-[#00B7FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008CFF]';
 
   return (
-    <footer className="mt-14 border-t border-[#383842] bg-[#050507] text-[#FFFFFF]">
+    <footer className="mt-14 border-t border-[#263449] bg-[#050B18] text-[#FFFFFF]">
       <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-10">
         <div className="grid gap-8 md:grid-cols-12 md:gap-6 lg:gap-10">
           {/* Brand Section */}
           <div className="md:col-span-5">
             <Link
               to={user ? '/dashboard' : '/'}
-              className="inline-flex rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4B0082]"
+              className="inline-flex rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#008CFF]"
             >
               <BrandLogo size="md" showTagline />
             </Link>
 
-            <p className="mt-3.5 max-w-sm text-sm leading-relaxed text-[#A1A1AA]">
+            <p className="mt-3.5 max-w-sm text-sm leading-relaxed text-[#A1AAB8]">
               Different screens. One shared experience. Watch together, wherever you are.
             </p>
 
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#0B0B10] px-3.5 py-1.5 text-xs text-[#FFFFFF]">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#A78BFA]" />
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#263449] bg-[#101827] px-3.5 py-1.5 text-xs text-[#FFFFFF]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#00B7FF]" />
               <span>Private 5-seat rooms · Real-time Socket.IO sync</span>
             </div>
           </div>
@@ -36,10 +36,10 @@ export default function Footer() {
           {/* Three Navigation Columns */}
           <div className="grid grid-cols-1 gap-7 sm:grid-cols-3 md:col-span-7 md:gap-6">
             <div>
-              <h4 className="font-display text-[11px] font-bold uppercase tracking-widest text-[#A78BFA]">
+              <h4 className="font-display text-[11px] font-bold uppercase tracking-widest text-[#00B7FF]">
                 Universe
               </h4>
-              <ul className="mt-3.5 space-y-2 text-sm text-[#A1A1AA]">
+              <ul className="mt-3.5 space-y-2 text-sm text-[#A1AAB8]">
                 <li>
                   <Link to="/" className={linkClass}>
                     Home Showcase
@@ -81,34 +81,34 @@ export default function Footer() {
             </div>
 
             <div>
-              <h4 className="font-display text-[11px] font-bold uppercase tracking-widest text-[#A78BFA]">
+              <h4 className="font-display text-[11px] font-bold uppercase tracking-widest text-[#00B7FF]">
                 Core Features
               </h4>
-              <ul className="mt-3.5 space-y-2 text-sm text-[#A1A1AA]">
+              <ul className="mt-3.5 space-y-2 text-sm text-[#A1AAB8]">
                 <li className="flex items-center gap-2">
-                  <AssetSvgIcon name="video" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <AssetSvgIcon name="video" className="h-3.5 w-3.5 text-[#00B7FF]" />
                   <span>Frame-Locked Sync</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5 text-[#00B7FF]" />
                   <span>One-Tap Squad Invites</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <AssetSvgIcon name="movie" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <AssetSvgIcon name="movie" className="h-3.5 w-3.5 text-[#00B7FF]" />
                   <span>Any-Member Uploads</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <AssetSvgIcon name="time" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <AssetSvgIcon name="time" className="h-3.5 w-3.5 text-[#00B7FF]" />
                   <span>7-Day Replay Vault</span>
                 </li>
               </ul>
             </div>
 
             <div>
-              <h4 className="font-display text-[11px] font-bold uppercase tracking-widest text-[#A78BFA]">
+              <h4 className="font-display text-[11px] font-bold uppercase tracking-widest text-[#00B7FF]">
                 Account
               </h4>
-              <ul className="mt-3.5 space-y-2 text-sm text-[#A1A1AA]">
+              <ul className="mt-3.5 space-y-2 text-sm text-[#A1AAB8]">
                 {user ? (
                   <>
                     <li>
@@ -142,7 +142,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-[#383842] pt-5 text-xs text-[#A1A1AA] sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-[#263449] pt-5 text-xs text-[#A1AAB8] sm:flex-row sm:items-center">
           <p>© 2026 CINOVA SyncWorld. All rights reserved.</p>
           <p>Less scrolling. More watching together.</p>
         </div>

@@ -18,7 +18,7 @@ export default function BrandLogo({
       <span className={`relative flex ${s.box} shrink-0 items-center justify-center`}>
         <span
           aria-hidden="true"
-          className="absolute inset-0 rounded-full border border-white/20 bg-[#0a0a0d]"
+          className="absolute inset-0 rounded-full border border-[#263449] bg-[#050B18]"
         />
         <img
           src={CINEMA_IMAGES.cinovaLogo}
@@ -31,11 +31,11 @@ export default function BrandLogo({
         <span className="flex flex-col leading-none">
           <span className={`font-display ${s.title} font-bold tracking-wider text-white`}>
             CIN
-            <span className="text-[#a78bfa]">OVA</span>
+            <span className="text-[#00B7FF]">OVA</span>
           </span>
           {showTagline && (
             <span
-              className={`mt-1 ${s.sub} font-semibold uppercase tracking-[0.26em] text-white/60`}
+              className={`mt-1 ${s.sub} font-semibold uppercase tracking-[0.26em] text-[#A1AAB8]`}
             >
               SyncWorld
             </span>

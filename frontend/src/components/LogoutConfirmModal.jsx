@@ -115,13 +115,13 @@ export default function LogoutConfirmModal({ open, onCancel, onConfirm }) {
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descId}
-        className="w-full max-w-sm rounded-[14px] border border-[#383842] bg-[#0B0B10] p-6 text-center"
+        className="w-full max-w-sm rounded-[14px] border border-[#263449] bg-[#101827] p-6 text-center"
       >
-        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#383842] bg-[#050507] text-[#FFFFFF]">
+        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#263449] bg-[#050B18] text-[#00B7FF]">
           <LogOut className="h-4 w-4" />
         </div>
 
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#A1A1AA]">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#A1AAB8]">
           Logout Confirmation
         </p>
 
@@ -132,7 +132,7 @@ export default function LogoutConfirmModal({ open, onCancel, onConfirm }) {
           Are you sure you want to logout?
         </h2>
 
-        <p id={descId} className="mt-2 text-sm leading-relaxed text-[#A1A1AA]">
+        <p id={descId} className="mt-2 text-sm leading-relaxed text-[#A1AAB8]">
           You will need to sign in again to access your CINOVA account.
         </p>
 
@@ -144,7 +144,7 @@ export default function LogoutConfirmModal({ open, onCancel, onConfirm }) {
               if (!submittingRef.current) onCancel();
             }}
             disabled={submitting}
-            className="w-full rounded-xl border border-white/20 bg-transparent px-5 py-2.5 text-sm font-medium text-[#FFFFFF] transition-colors duration-150 hover:border-white/35 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B0082] disabled:opacity-50 sm:w-auto sm:min-w-[112px]"
+            className="btn-ghost w-full rounded-xl px-5 py-2.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B7FF] disabled:opacity-50 sm:w-auto sm:min-w-[112px]"
           >
             Cancel
           </button>
@@ -154,7 +154,7 @@ export default function LogoutConfirmModal({ open, onCancel, onConfirm }) {
             type="button"
             onClick={handleConfirm}
             disabled={submitting}
-            className="w-full rounded-xl bg-[#4B0082] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] shadow-none transition-colors duration-150 hover:bg-[#5f0aa3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[112px]"
+            className="btn-primary w-full rounded-xl px-5 py-2.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[112px]"
           >
             {submitting ? 'Logging out...' : 'Logout'}
           </button>

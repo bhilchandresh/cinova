@@ -33,7 +33,7 @@ function PasswordInput({
     <div>
       <label
         htmlFor={id}
-        className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
+        className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#A1AAB8]"
       >
         {label}
       </label>
@@ -45,17 +45,17 @@ function PasswordInput({
           onChange={onChange}
           placeholder={placeholder}
           autoComplete={autoComplete}
-          className={`w-full rounded-xl border bg-[#050507] py-2.5 pl-4 pr-11 text-sm text-[#FFFFFF] placeholder:text-white/35 transition-colors focus:outline-none ${
+          className={`w-full rounded-xl border bg-[#050B18] py-2.5 pl-4 pr-11 text-sm text-[#FFFFFF] placeholder:text-[#718096] transition-colors focus:outline-none ${
             errorText
               ? 'border-red-500/60 focus:border-red-400'
-              : 'border-[#383842] focus:border-[#A78BFA]'
+              : 'border-[#263449] focus:border-[#00B7FF]'
           }`}
         />
         <button
           type="button"
           onClick={onToggleVisible}
           aria-label={visible ? `Hide ${label}` : `Show ${label}`}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#A1A1AA] transition-colors hover:bg-white/10 hover:text-[#FFFFFF]"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-[#FFFFFF]"
         >
           {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
@@ -254,20 +254,20 @@ export default function ProfilePage() {
   const previewInitials = getInitials(name || user?.name);
 
   return (
-    <div className="min-h-full overflow-x-clip bg-[#050507] text-[#FFFFFF]">
+    <div className="min-h-full overflow-x-clip bg-[#070B14] text-[#FFFFFF]">
       <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6">
         {/* Page Header */}
-        <header className="mb-7 rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6">
+        <header className="mb-7 rounded-2xl border border-[#263449] bg-[#101827] p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#111118] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#A78BFA]">
-                <AssetSvgIcon name="shield" className="h-3.5 w-3.5 text-[#A78BFA]" />
+              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#263449] bg-[#131D2D] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#00B7FF]">
+                <AssetSvgIcon name="shield" className="h-3.5 w-3.5 text-[#00B7FF]" />
                 Account Identity &amp; Security Center
               </div>
               <h1 className="font-display text-2xl font-bold tracking-tight text-[#FFFFFF] sm:text-3xl">
-                Identity &amp; <span className="text-[#A78BFA]">Security</span>
+                Identity &amp; <span className="text-[#00D4FF]">Security</span>
               </h1>
-              <p className="mt-1 text-sm text-[#A1A1AA]">
+              <p className="mt-1 text-sm text-[#A1AAB8]">
                 Edit your name, username, bio, or picture anytime — no password required.
               </p>
             </div>
@@ -276,9 +276,9 @@ export default function ProfilePage() {
 
         <div className="grid gap-6 md:grid-cols-12 md:items-start">
           {/* Profile Summary Card (Left Column) */}
-          <aside className="rounded-2xl border border-[#383842] bg-[#0B0B10] p-6 text-center md:col-span-5 lg:col-span-4">
+          <aside className="rounded-2xl border border-[#263449] bg-[#101827] p-6 text-center md:col-span-5 lg:col-span-4">
             <div className="relative mx-auto h-28 w-28">
-              <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-[#A78BFA] bg-[#111118] text-2xl font-bold text-[#FFFFFF]">
+              <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-[#00B7FF] bg-[#131D2D] text-2xl font-bold text-[#FFFFFF]">
                 {previewAvatar ? (
                   <img
                     src={previewAvatar}
@@ -296,7 +296,7 @@ export default function ProfilePage() {
                 onClick={() => fileInputRef.current?.click()}
                 title="Upload profile picture"
                 aria-label="Upload profile picture"
-                className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0B0B10] bg-[#6d28d9] text-white transition-colors hover:bg-[#5b21b6] disabled:opacity-60"
+                className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#101827] bg-[#008CFF] text-white transition-colors hover:bg-[#00B7FF] disabled:opacity-60"
               >
                 {uploadingPhoto ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -317,18 +317,18 @@ export default function ProfilePage() {
               {user?.name}
             </h2>
             {user?.username && (
-              <p className="mt-0.5 text-xs font-semibold text-[#c4b5fd]">@{user.username}</p>
+              <p className="mt-0.5 text-xs font-semibold text-[#00D4FF]">@{user.username}</p>
             )}
-            <p className="mt-0.5 break-all text-xs text-[#A1A1AA]">{user?.email}</p>
+            <p className="mt-0.5 break-all text-xs text-[#A1AAB8]">{user?.email}</p>
             {user?.bio && (
-              <p className="mt-2.5 rounded-xl border border-[#27272F] bg-[#050507] px-3 py-2 text-xs leading-relaxed text-[#D4D4D8]">
+              <p className="mt-2.5 rounded-xl border border-[#1B263B] bg-[#050B18] px-3 py-2 text-xs leading-relaxed text-[#E2E8F0]">
                 {user.bio}
               </p>
             )}
 
-            <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[#383842] bg-[#111118] px-4 py-3 text-left">
+            <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[#263449] bg-[#131D2D] px-4 py-3 text-left">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1AAB8]">
                   Your Buddy ID
                 </p>
                 <p className="font-mono mt-0.5 text-sm font-bold text-[#FFFFFF]">#{user?.id}</p>
@@ -339,7 +339,7 @@ export default function ProfilePage() {
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   copiedId
                     ? 'border-emerald-500/40 bg-[#071f17] text-emerald-300'
-                    : 'border-[#383842] bg-[#050507] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                    : 'border-[#263449] bg-[#050B18] text-[#FFFFFF] hover:border-[#008CFF] hover:bg-[#008CFF]'
                 }`}
               >
                 {copiedId ? (
@@ -356,8 +356,8 @@ export default function ProfilePage() {
               </button>
             </div>
 
-            <div className="mt-3 rounded-xl border border-[#383842] bg-[#050507] px-4 py-3 text-left">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+            <div className="mt-3 rounded-xl border border-[#263449] bg-[#050B18] px-4 py-3 text-left">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1AAB8]">
                 Member Since
               </p>
               <p className="mt-1 text-xs font-semibold text-[#FFFFFF]">
@@ -368,7 +368,7 @@ export default function ProfilePage() {
             <button
               type="button"
               onClick={() => setLogoutModalOpen(true)}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#383842] bg-[#111118] py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#4B0082] hover:bg-[#4B0082]"
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#263449] bg-[#131D2D] py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
             >
               <AssetSvgIcon name="logout" className="h-3.5 w-3.5 text-[#FFFFFF]" />
               Sign Out
@@ -380,15 +380,15 @@ export default function ProfilePage() {
             {/* FORM 1: Profile Information (NO password required!) */}
             <form
               onSubmit={handleSaveProfile}
-              className="space-y-5 rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6"
+              className="space-y-5 rounded-2xl border border-[#263449] bg-[#101827] p-5 sm:p-6"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#383842] pb-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#263449] pb-3.5">
                 <div>
                   <h3 className="font-display flex items-center gap-2 text-base font-bold text-[#FFFFFF]">
-                    <AssetSvgIcon name="personsingle" className="h-4 w-4 text-[#A78BFA]" />
+                    <AssetSvgIcon name="personsingle" className="h-4 w-4 text-[#00B7FF]" />
                     Profile Information
                   </h3>
-                  <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                  <p className="mt-0.5 text-xs text-[#A1AAB8]">
                     Update your display name, username, bio, or avatar without entering your password.
                   </p>
                 </div>
@@ -422,11 +422,11 @@ export default function ProfilePage() {
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <label
                       htmlFor="profile-display-name"
-                      className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
+                      className="block text-xs font-semibold uppercase tracking-wider text-[#A1AAB8]"
                     >
                       Display Name
                     </label>
-                    <span className="font-mono text-[10px] text-[#71717A]">{name.length}/100</span>
+                    <span className="font-mono text-[10px] text-[#718096]">{name.length}/100</span>
                   </div>
                   <input
                     id="profile-display-name"
@@ -439,10 +439,10 @@ export default function ProfilePage() {
                       if (profileError) setProfileError('');
                     }}
                     placeholder="Your full or display name"
-                    className={`w-full rounded-xl border bg-[#050507] px-4 py-2.5 text-sm text-[#FFFFFF] placeholder:text-white/35 focus:outline-none ${
+                    className={`w-full rounded-xl border bg-[#050B18] px-4 py-2.5 text-sm text-[#FFFFFF] placeholder:text-[#718096] focus:outline-none ${
                       isNameEmpty
                         ? 'border-red-500/60 focus:border-red-400'
-                        : 'border-[#383842] focus:border-[#A78BFA]'
+                        : 'border-[#263449] focus:border-[#00B7FF]'
                     }`}
                   />
                 </div>
@@ -450,12 +450,12 @@ export default function ProfilePage() {
                 <div>
                   <label
                     htmlFor="profile-username"
-                    className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
+                    className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#A1AAB8]"
                   >
                     Username (Optional)
                   </label>
                   <div className="relative">
-                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#71717A]">
+                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#718096]">
                       @
                     </span>
                     <input
@@ -468,10 +468,10 @@ export default function ProfilePage() {
                         if (profileError) setProfileError('');
                       }}
                       placeholder="your_username"
-                      className={`w-full rounded-xl border bg-[#050507] py-2.5 pl-8 pr-4 text-sm text-[#FFFFFF] placeholder:text-white/35 focus:outline-none ${
+                      className={`w-full rounded-xl border bg-[#050B18] py-2.5 pl-8 pr-4 text-sm text-[#FFFFFF] placeholder:text-[#718096] focus:outline-none ${
                         usernameInvalid
                           ? 'border-red-500/60 focus:border-red-400'
-                          : 'border-[#383842] focus:border-[#A78BFA]'
+                          : 'border-[#263449] focus:border-[#00B7FF]'
                       }`}
                     />
                   </div>
@@ -487,11 +487,11 @@ export default function ProfilePage() {
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label
                     htmlFor="profile-bio"
-                    className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#A1AAB8]"
                   >
                     Bio (Optional)
                   </label>
-                  <span className="font-mono text-[10px] text-[#71717A]">{bio.length}/280</span>
+                  <span className="font-mono text-[10px] text-[#718096]">{bio.length}/280</span>
                 </div>
                 <textarea
                   id="profile-bio"
@@ -500,21 +500,21 @@ export default function ProfilePage() {
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder="Tell your squad what genres or movies you love..."
-                  className="w-full resize-none rounded-xl border border-[#383842] bg-[#050507] px-4 py-2.5 text-sm text-[#FFFFFF] placeholder:text-white/35 focus:border-[#A78BFA] focus:outline-none"
+                  className="w-full resize-none rounded-xl border border-[#263449] bg-[#050B18] px-4 py-2.5 text-sm text-[#FFFFFF] placeholder:text-[#718096] focus:border-[#00B7FF] focus:outline-none"
                 />
               </div>
 
               <div>
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
-                    <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#A1AAB8]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#00B7FF]" />
                     Profile Avatar
                   </label>
                   <button
                     type="button"
                     disabled={uploadingPhoto}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#263449] bg-[#131D2D] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
                   >
                     <Camera className="h-3.5 w-3.5" />
                     {uploadingPhoto ? 'Uploading...' : 'Upload Photo'}
@@ -523,8 +523,8 @@ export default function ProfilePage() {
                 <AvatarPicker value={avatar} onChange={setAvatar} />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#27272F] pt-4">
-                <p className="text-xs text-[#A1A1AA]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1B263B] pt-4">
+                <p className="text-xs text-[#A1AAB8]">
                   {hasProfileChanges
                     ? 'You have unsaved profile changes.'
                     : 'Your profile is up to date.'}
@@ -532,7 +532,7 @@ export default function ProfilePage() {
                 <button
                   type="submit"
                   disabled={!hasProfileChanges || savingProfile || isNameEmpty || usernameInvalid}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#4B0082] px-6 py-2.5 text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                  className="btn-primary inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   <Save className="h-4 w-4" />
                   {savingProfile ? 'Saving...' : 'Save Profile'}
@@ -541,28 +541,28 @@ export default function ProfilePage() {
             </form>
 
             {/* FORM 2: Completely Separate Change Password Section */}
-            <section className="overflow-hidden rounded-2xl border border-[#383842] bg-[#0B0B10]">
+            <section className="overflow-hidden rounded-2xl border border-[#263449] bg-[#101827]">
               <button
                 type="button"
                 onClick={() => setPasswordSectionOpen((v) => !v)}
                 aria-expanded={passwordSectionOpen}
-                className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-[#111118] sm:px-6"
+                className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-[#131D2D] sm:px-6"
               >
                 <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
                     <Lock className="h-4 w-4" />
                   </span>
                   <div>
                     <h3 className="font-display text-base font-bold text-white">
                       Change Password
                     </h3>
-                    <p className="text-xs text-[#A1A1AA]">
+                    <p className="text-xs text-[#A1AAB8]">
                       Separate security section — only open this if you want to update your password.
                     </p>
                   </div>
                 </div>
                 <ChevronDown
-                  className={`h-5 w-5 shrink-0 text-[#A1A1AA] transition-transform duration-200 ${
+                  className={`h-5 w-5 shrink-0 text-[#A1AAB8] transition-transform duration-200 ${
                     passwordSectionOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -572,7 +572,7 @@ export default function ProfilePage() {
                 <form
                   onSubmit={handleChangePassword}
                   autoComplete="off"
-                  className="space-y-4 border-t border-[#27272F] px-5 py-5 sm:px-6"
+                  className="space-y-4 border-t border-[#1B263B] px-5 py-5 sm:px-6"
                 >
                   {passwordStatus && (
                     <div
@@ -642,11 +642,11 @@ export default function ProfilePage() {
                     />
                   </div>
 
-                  <div className="flex justify-end border-t border-[#27272F] pt-4">
+                  <div className="flex justify-end border-t border-[#1B263B] pt-4">
                     <button
                       type="submit"
                       disabled={!canSubmitPassword || savingPassword}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#7c3aed] bg-[#6d28d9] px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#5b21b6] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                      className="btn-primary inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                     >
                       <Lock className="h-4 w-4" />
                       {savingPassword ? 'Updating...' : 'Update Password'}

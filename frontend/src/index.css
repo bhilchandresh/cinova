@@ -6,51 +6,55 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* CINOVA Deep Purple + Pure Black Surface Tokens */
-  --color-bg-black: #000000;
-  --color-bg-surface: #0a0a0d;
-  --color-bg-card: #0a0a0d;
-  --color-bg-elevated: #121217;
-  --color-bg-inset: #000000;
+  /* CINOVA Electric Blue Dark Theme Tokens */
+  --color-cinova-bg: #070B14;
+  --color-cinova-navy: #050B18;
+  --color-cinova-card: #101827;
+  --color-cinova-elevated: #131D2D;
+  --color-cinova-inset: #050B18;
 
-  /* CINOVA Deep Purple Brand & Accent Tokens */
-  --color-purple-950: #1b1033;
-  --color-purple-900: #2e1065;
-  --color-purple-800: #4c1d95;
-  --color-purple-700: #5b21b6;
-  --color-purple-600: #6d28d9;
-  --color-purple-500: #7c3aed;
-  --color-purple-400: #a78bfa;
-  --color-purple-300: #c4b5fd;
+  /* Brand & Accent Tokens */
+  --color-cinova-blue-deep: #0066FF;
+  --color-cinova-blue: #008CFF;
+  --color-cinova-blue-neon: #00B7FF;
+  --color-cinova-blue-bright: #00D4FF;
+  --color-cinova-blue-muted: #0B1A33;
 
-  /* Off-White Border Tokens */
-  --color-border-subtle: rgba(255, 255, 255, 0.12);
-  --color-border-default: rgba(255, 255, 255, 0.16);
-  --color-border-active: #7c3aed;
+  /* Border Tokens */
+  --color-cinova-border: #263449;
+  --color-cinova-border-subtle: #1B263B;
+  --color-cinova-border-active: #008CFF;
+  --color-cinova-border-focus: #00B7FF;
 
-  /* White Text Tokens */
-  --color-text-primary: #ffffff;
-  --color-text-secondary: rgba(255, 255, 255, 0.7);
-  --color-text-muted: rgba(255, 255, 255, 0.45);
+  /* Text Tokens */
+  --color-cinova-text: #FFFFFF;
+  --color-cinova-secondary: #A1AAB8;
+  --color-cinova-muted: #718096;
 }
 
 :root {
-  --cinova-black: #000000;
-  --cinova-surface: #0a0a0d;
-  --cinova-card: #0a0a0d;
-  --cinova-elevated: #121217;
-  --cinova-inset: #000000;
-  --cinova-border-subtle: rgba(255, 255, 255, 0.12);
-  --cinova-border-default: rgba(255, 255, 255, 0.16);
-  --cinova-border-active: #7c3aed;
-  --cinova-purple: #6d28d9;
-  --cinova-purple-bright: #7c3aed;
-  --cinova-purple-deep: #4c1d95;
-  --cinova-purple-soft: #a78bfa;
-  --cinova-purple-muted: #1b1033;
-  --cinova-text: #ffffff;
-  --cinova-text-secondary: rgba(255, 255, 255, 0.72);
-  --cinova-text-muted: rgba(255, 255, 255, 0.45);
+  --cinova-bg: #070B14;
+  --cinova-navy: #050B18;
+  --cinova-surface: #101827;
+  --cinova-card: #101827;
+  --cinova-elevated: #131D2D;
+  --cinova-inset: #050B18;
+  --cinova-border-subtle: #1B263B;
+  --cinova-border-default: #263449;
+  --cinova-border-active: #008CFF;
+  --cinova-border-focus: #00B7FF;
+  --cinova-blue-deep: #0066FF;
+  --cinova-blue: #008CFF;
+  --cinova-blue-neon: #00B7FF;
+  --cinova-blue-bright: #00D4FF;
+  --cinova-blue-muted: rgba(0, 140, 255, 0.14);
+  --cinova-gradient-primary: linear-gradient(135deg, #0066FF 0%, #008CFF 55%, #00D4FF 100%);
+  --cinova-gradient-hover: linear-gradient(135deg, #0077FF 0%, #009EFF 55%, #1EE0FF 100%);
+  --cinova-shadow-accent: 0 0 0 1px rgba(0, 140, 255, 0.18), 0 10px 26px -14px rgba(0, 140, 255, 0.35);
+  --cinova-focus-ring: 0 0 0 3px rgba(0, 183, 255, 0.18);
+  --cinova-text: #FFFFFF;
+  --cinova-text-secondary: #A1AAB8;
+  --cinova-text-muted: #718096;
 }
 
 @layer base {
@@ -61,12 +65,16 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--cinova-black);
+    background-color: var(--cinova-bg);
     color: var(--cinova-text);
     overflow-x: hidden;
   }
 
-  h1, h2, h3, h4, .font-display {
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
     font-family: var(--font-display);
   }
 
@@ -76,16 +84,16 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: #000000;
+    background: var(--cinova-navy);
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.18);
+    background: var(--cinova-border-default);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #6d28d9;
+    background: var(--cinova-blue);
   }
 }
 
@@ -95,6 +103,7 @@
     opacity: 0;
     transform: translateY(12px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -106,6 +115,7 @@
     opacity: 0;
     transform: scale(0.97) translateY(6px);
   }
+
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
@@ -116,6 +126,7 @@
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -125,6 +136,7 @@
   from {
     transform: rotate(360deg);
   }
+
   to {
     transform: rotate(0deg);
   }
@@ -146,81 +158,84 @@
   animation: reelSpinReverse 3.4s linear infinite;
 }
 
-/* CINOVA Flat Matte Surfaces (Pure Black + Deep Purple) */
+/* CINOVA Electric Blue Dark Surfaces */
 .surface-panel {
   background-color: var(--cinova-surface);
-  border: 1px solid var(--cinova-border-subtle);
+  border: 1px solid var(--cinova-border-default);
 }
 
 .surface-card {
   background-color: var(--cinova-card);
-  border: 1px solid var(--cinova-border-subtle);
+  border: 1px solid var(--cinova-border-default);
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .surface-card-hover:hover {
-  border-color: rgba(255, 255, 255, 0.3);
-  background-color: #101015;
+  border-color: var(--cinova-border-active);
+  background-color: var(--cinova-elevated);
 }
 
 .surface-inset {
   background-color: var(--cinova-inset);
-  border: 1px solid var(--cinova-border-subtle);
+  border: 1px solid var(--cinova-border-default);
 }
 
-/* Shared Buttons */
+/* Shared Electric Blue Buttons */
 .btn-primary {
-  background-color: var(--cinova-purple);
-  border: 1px solid var(--cinova-purple-bright);
-  color: #ffffff;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
+  background-image: var(--cinova-gradient-primary);
+  border: 1px solid rgba(0, 212, 255, 0.45);
+  color: #FFFFFF;
+  transition: filter 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: #5b21b6;
-  border-color: var(--cinova-purple-bright);
+  background-image: var(--cinova-gradient-hover);
+  border-color: var(--cinova-blue-bright);
+  box-shadow: var(--cinova-shadow-accent);
+  transform: translateY(-1px);
 }
 
 .btn-primary:active:not(:disabled) {
-  background-color: var(--cinova-purple-deep);
+  transform: translateY(0);
+  filter: brightness(0.95);
 }
 
 .btn-secondary {
-  background-color: var(--cinova-elevated);
+  background-color: var(--cinova-navy);
   border: 1px solid var(--cinova-border-default);
-  color: #ffffff;
+  color: #FFFFFF;
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background-color: #1a1a22;
-  border-color: rgba(255, 255, 255, 0.32);
-  color: #ffffff;
+  background-color: var(--cinova-elevated);
+  border-color: var(--cinova-blue);
+  color: #FFFFFF;
 }
 
 .btn-secondary:active:not(:disabled) {
-  background-color: #14141a;
+  background-color: var(--cinova-card);
 }
 
 .btn-ghost {
   background-color: transparent;
-  border: 1px solid var(--cinova-border-subtle);
+  border: 1px solid var(--cinova-border-default);
   color: var(--cinova-text-secondary);
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .btn-ghost:hover:not(:disabled) {
   background-color: var(--cinova-elevated);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: #ffffff;
+  border-color: var(--cinova-blue);
+  color: #FFFFFF;
 }
 
 /* Shared Inputs */
 .input-field {
   background-color: var(--cinova-inset);
   border: 1px solid var(--cinova-border-default);
-  color: #ffffff;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  color: #FFFFFF;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .input-field::placeholder {
@@ -228,8 +243,9 @@
 }
 
 .input-field:focus {
-  border-color: var(--cinova-purple-bright);
-  background-color: #000000;
+  border-color: var(--cinova-border-focus);
+  box-shadow: var(--cinova-focus-ring);
+  background-color: var(--cinova-navy);
   outline: none;
 }
 
@@ -237,7 +253,7 @@
 input[type="range"].cinema-slider {
   -webkit-appearance: none;
   appearance: none;
-  background: #27272F;
+  background: var(--cinova-border-default);
   border-radius: 9999px;
   height: 6px;
   outline: none;
@@ -249,7 +265,7 @@ input[type="range"].cinema-slider::-webkit-slider-thumb {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  background: #4B0082;
+  background: var(--cinova-blue);
   border: 2px solid #FFFFFF;
   cursor: pointer;
   transition: transform 0.15s ease, background-color 0.15s ease;
@@ -257,16 +273,38 @@ input[type="range"].cinema-slider::-webkit-slider-thumb {
 
 input[type="range"].cinema-slider::-webkit-slider-thumb:hover {
   transform: scale(1.15);
-  background: #5A189A;
+  background: var(--cinova-blue-bright);
 }
 
 input[type="range"].cinema-slider::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  background: #4B0082;
+  background: var(--cinova-blue);
   border: 2px solid #FFFFFF;
   cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .animate-fade-up,
+  .animate-scale-pop,
+  .animate-reel-spin,
+  .animate-reel-spin-reverse {
+    animation: none !important;
+  }
+
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .surface-card,
+  .input-field {
+    transition: none !important;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    transform: none !important;
+  }
 }
 
 /* Full-Screen Player Rules */

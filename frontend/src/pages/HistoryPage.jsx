@@ -157,19 +157,19 @@ function HistoryConfirmModal({
         aria-modal="true"
         aria-labelledby="history-confirm-title"
         aria-describedby="history-confirm-desc"
-        className="w-full max-w-sm rounded-2xl border border-[#383842] bg-[#0B0B10] p-6 text-center"
+        className="w-full max-w-sm rounded-2xl border border-[#263449] bg-[#101827] p-6 text-center"
       >
-        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#383842] bg-[#111118] text-[#EF4444]">
+        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#263449] bg-[#131D2D] text-[#EF4444]">
           <Trash2 className="h-4 w-4" />
         </div>
         <h2 id="history-confirm-title" className="font-display text-lg font-bold text-[#FFFFFF]">
           {title}
         </h2>
-        <p id="history-confirm-desc" className="mt-2 text-sm text-[#A1A1AA]">
+        <p id="history-confirm-desc" className="mt-2 text-sm text-[#A1AAB8]">
           {description}
         </p>
         {itemSubtitle && (
-          <p className="mt-2 truncate rounded-lg border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-medium text-[#FFFFFF]">
+          <p className="mt-2 truncate rounded-lg border border-[#263449] bg-[#131D2D] px-3 py-1.5 text-xs font-medium text-[#FFFFFF]">
             {itemSubtitle}
           </p>
         )}
@@ -180,7 +180,7 @@ function HistoryConfirmModal({
             type="button"
             disabled={submitting}
             onClick={onCancel}
-            className="w-full rounded-xl border border-[#383842] bg-transparent px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#111118] disabled:opacity-50 sm:w-auto sm:min-w-[110px]"
+            className="w-full rounded-xl border border-[#263449] bg-transparent px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#131D2D] disabled:opacity-50 sm:w-auto sm:min-w-[110px]"
           >
             Cancel
           </button>
@@ -361,24 +361,24 @@ export default function HistoryPage() {
   ];
 
   return (
-    <div className="min-h-full overflow-x-clip bg-[#050507] text-[#FFFFFF]">
+    <div className="min-h-full overflow-x-clip bg-[#070B14] text-[#FFFFFF]">
       <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6">
         {/* PHASE 3 — Replay Vault Header Redesign */}
-        <header className="mb-7 rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-7">
+        <header className="mb-7 rounded-2xl border border-[#263449] bg-[#101827] p-5 sm:p-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#111118] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#A78BFA]">
-                <AssetSvgIcon name="watchhistory" className="h-3.5 w-3.5 text-[#A78BFA]" />
+              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#263449] bg-[#131D2D] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#00B7FF]">
+                <AssetSvgIcon name="watchhistory" className="h-3.5 w-3.5 text-[#00B7FF]" />
                 Personal Archive
               </div>
               <h1 className="font-display text-2xl font-bold tracking-tight text-[#FFFFFF] sm:text-3xl">
-                The <span className="text-[#A78BFA]">Replay Vault</span>
+                The <span className="text-[#00D4FF]">Replay Vault</span>
               </h1>
-              <p className="mt-1.5 max-w-2xl text-sm text-[#A1A1AA]">
+              <p className="mt-1.5 max-w-2xl text-sm text-[#A1AAB8]">
                 Your personal watch history, all in one place. Continue where you left off or
                 revisit your completed sessions.
               </p>
-              <p className="mt-1.5 text-xs text-[#71717A]">
+              <p className="mt-1.5 text-xs text-[#718096]">
                 Videos remain streamable for 7 days after a room closes. Your personal history logs
                 stay saved even after video files expire.
               </p>
@@ -389,7 +389,7 @@ export default function HistoryPage() {
                 type="button"
                 onClick={() => setClearDialogOpen(true)}
                 disabled={clearing}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-[#EF4444]/40 bg-[#111118] px-4 py-2.5 text-xs font-semibold text-red-200 transition-colors hover:border-[#EF4444]/70 hover:bg-[#1c090c] disabled:opacity-50"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-[#EF4444]/40 bg-[#131D2D] px-4 py-2.5 text-xs font-semibold text-red-200 transition-colors hover:border-[#EF4444]/70 hover:bg-[#1c090c] disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5 text-[#EF4444]" />
                 Clear All History
@@ -399,23 +399,23 @@ export default function HistoryPage() {
 
           {/* Three Compact Statistic Cards */}
           <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="flex items-center justify-between rounded-xl border border-[#383842] bg-[#111118] px-4 py-3.5">
+            <div className="flex items-center justify-between rounded-xl border border-[#263449] bg-[#131D2D] px-4 py-3.5">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1AAB8]">
                   Total Watched
                 </p>
                 <p className="font-display mt-1 text-2xl font-bold text-[#FFFFFF]">
                   {loading ? '—' : totalWatched}
                 </p>
               </div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#383842] bg-[#050507] text-[#A1A1AA]">
-                <AssetSvgIcon name="movie" className="h-4 w-4 text-[#A1A1AA]" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#263449] bg-[#050B18] text-[#A1AAB8]">
+                <AssetSvgIcon name="movie" className="h-4 w-4 text-[#A1AAB8]" />
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-[#383842] bg-[#111118] px-4 py-3.5">
+            <div className="flex items-center justify-between rounded-xl border border-[#263449] bg-[#131D2D] px-4 py-3.5">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1AAB8]">
                   Completed
                 </p>
                 <p className="font-display mt-1 text-2xl font-bold text-[#22C55E]">
@@ -427,17 +427,17 @@ export default function HistoryPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-[#383842] bg-[#111118] px-4 py-3.5">
+            <div className="flex items-center justify-between rounded-xl border border-[#263449] bg-[#131D2D] px-4 py-3.5">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1AAB8]">
                   Replayable
                 </p>
-                <p className="font-display mt-1 text-2xl font-bold text-[#A78BFA]">
+                <p className="font-display mt-1 text-2xl font-bold text-[#00D4FF]">
                   {loading ? '—' : replayableCount}
                 </p>
               </div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#4B0082] bg-[#050507] text-[#A78BFA]">
-                <AssetSvgIcon name="play" className="h-4 w-4 text-[#A78BFA]" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#008CFF] bg-[#0B1A33] text-[#00B7FF]">
+                <AssetSvgIcon name="play" className="h-4 w-4 text-[#00B7FF]" />
               </div>
             </div>
           </div>
@@ -450,7 +450,7 @@ export default function HistoryPage() {
             className={`mb-6 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
               feedback.type === 'error'
                 ? 'border-[#EF4444]/45 bg-[#1c090c] text-red-200'
-                : 'border-[#383842] bg-[#111118] text-[#FFFFFF]'
+                : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF]'
             }`}
           >
             <div className="flex items-center gap-2.5">
@@ -465,7 +465,7 @@ export default function HistoryPage() {
               type="button"
               onClick={() => setFeedback({ type: '', text: '' })}
               aria-label="Dismiss notification"
-              className="rounded-lg p-1 text-[#A1A1AA] hover:bg-white/10 hover:text-[#FFFFFF]"
+              className="rounded-lg p-1 text-[#A1AAB8] hover:bg-[#131D2D] hover:text-[#FFFFFF]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -481,7 +481,7 @@ export default function HistoryPage() {
             <button
               type="button"
               onClick={loadHistory}
-              className="rounded-lg border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#4B0082]"
+              className="rounded-lg border border-[#263449] bg-[#131D2D] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#008CFF]"
             >
               Retry
             </button>
@@ -495,7 +495,7 @@ export default function HistoryPage() {
               <h2 className="font-display text-lg font-bold text-[#FFFFFF] sm:text-xl">
                 Your Viewing History
               </h2>
-              <p className="mt-0.5 text-xs text-[#A1A1AA]">
+              <p className="mt-0.5 text-xs text-[#A1AAB8]">
                 All your recently watched videos and watch-party sessions.
               </p>
             </div>
@@ -505,7 +505,7 @@ export default function HistoryPage() {
                 <div className="relative w-full sm:w-64 md:w-72">
                   <AssetSvgIcon
                     name="search"
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#718096]"
                   />
                   <input
                     type="text"
@@ -513,14 +513,14 @@ export default function HistoryPage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search videos or room names..."
                     aria-label="Search videos or room names"
-                    className="w-full rounded-xl border border-[#383842] bg-[#0B0B10] py-2 pl-10 pr-8 text-xs text-[#FFFFFF] placeholder:text-[#71717A] transition-colors focus:border-[#A78BFA] focus:outline-none sm:text-sm"
+                    className="w-full rounded-xl border border-[#263449] bg-[#101827] py-2 pl-10 pr-8 text-xs text-[#FFFFFF] placeholder:text-[#718096] transition-colors focus:border-[#00B7FF] focus:outline-none sm:text-sm"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Clear search"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-[#A1A1AA] hover:text-[#FFFFFF]"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-[#A1AAB8] hover:text-[#FFFFFF]"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -530,13 +530,13 @@ export default function HistoryPage() {
                 <div className="relative flex items-center">
                   <AssetSvgIcon
                     name="filter"
-                    className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#A1A1AA]"
+                    className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#A1AAB8]"
                   />
                   <select
                     aria-label="Sort watch history"
                     value={sortOrder}
                     onChange={(e) => setSortOrder(e.target.value)}
-                    className="w-full rounded-xl border border-[#383842] bg-[#0B0B10] py-2 pl-8 pr-4 text-xs font-medium text-[#FFFFFF] focus:border-[#A78BFA] focus:outline-none sm:w-auto sm:text-sm"
+                    className="w-full rounded-xl border border-[#263449] bg-[#101827] py-2 pl-8 pr-4 text-xs font-medium text-[#FFFFFF] focus:border-[#00B7FF] focus:outline-none sm:w-auto sm:text-sm"
                   >
                     <option value="newest">Recently Watched</option>
                     <option value="oldest">Oldest First</option>
@@ -565,14 +565,14 @@ export default function HistoryPage() {
                       onClick={() => setActiveTab(tab.id)}
                       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                         selected
-                          ? 'border-[#4B0082] bg-[#4B0082] text-[#FFFFFF]'
-                          : 'border-[#383842] bg-[#0B0B10] text-[#A1A1AA] hover:border-[#5A189A] hover:text-[#FFFFFF]'
+                          ? 'border-[#008CFF] bg-[#008CFF] text-[#FFFFFF]'
+                          : 'border-[#263449] bg-[#101827] text-[#A1AAB8] hover:border-[#008CFF] hover:text-[#FFFFFF]'
                       }`}
                     >
                       <span>{tab.label}</span>
                       <span
                         className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none ${
-                          selected ? 'bg-black/35 text-[#FFFFFF]' : 'bg-[#111118] text-[#A1A1AA]'
+                          selected ? 'bg-black/35 text-[#FFFFFF]' : 'bg-[#131D2D] text-[#A1AAB8]'
                         }`}
                       >
                         {tab.count}
@@ -590,42 +590,42 @@ export default function HistoryPage() {
               {[1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="flex flex-col gap-4 rounded-2xl border border-[#383842] bg-[#0B0B10] p-4 sm:flex-row sm:items-center sm:p-5"
+                  className="flex flex-col gap-4 rounded-2xl border border-[#263449] bg-[#101827] p-4 sm:flex-row sm:items-center sm:p-5"
                 >
-                  <div className="aspect-video w-full animate-pulse rounded-xl bg-[#111118] sm:w-44 sm:shrink-0" />
+                  <div className="aspect-video w-full animate-pulse rounded-xl bg-[#131D2D] sm:w-44 sm:shrink-0" />
                   <div className="flex-1 space-y-2.5">
-                    <div className="h-5 w-2/3 animate-pulse rounded-lg bg-[#111118]" />
-                    <div className="h-3.5 w-1/2 animate-pulse rounded-lg bg-[#111118]" />
-                    <div className="h-2 w-full max-w-md animate-pulse rounded-full bg-[#111118]" />
+                    <div className="h-5 w-2/3 animate-pulse rounded-lg bg-[#131D2D]" />
+                    <div className="h-3.5 w-1/2 animate-pulse rounded-lg bg-[#131D2D]" />
+                    <div className="h-2 w-full max-w-md animate-pulse rounded-full bg-[#131D2D]" />
                   </div>
                 </div>
               ))}
             </div>
           ) : history.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#383842] bg-[#0B0B10] px-6 py-14 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
-                <AssetSvgIcon name="movie" className="h-6 w-6 text-[#A78BFA]" />
+            <div className="rounded-2xl border border-dashed border-[#263449] bg-[#101827] px-6 py-14 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
+                <AssetSvgIcon name="movie" className="h-6 w-6 text-[#00B7FF]" />
               </div>
               <h3 className="font-display mt-4 text-lg font-bold text-[#FFFFFF]">
                 Your watch history is empty
               </h3>
-              <p className="mx-auto mt-1.5 max-w-sm text-sm text-[#A1A1AA]">
+              <p className="mx-auto mt-1.5 max-w-sm text-sm text-[#A1AAB8]">
                 Start a watch party with your friends. Your viewing sessions will appear here.
               </p>
               <Link
                 to="/dashboard"
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#4B0082] px-5 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                className="btn-primary mt-6 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold"
               >
                 Go to Dashboard
               </Link>
             </div>
           ) : displayedHistory.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#383842] bg-[#0B0B10] px-6 py-12 text-center">
-              <AssetSvgIcon name="search" className="mx-auto block h-9 w-9 text-[#71717A]" />
+            <div className="rounded-2xl border border-dashed border-[#263449] bg-[#101827] px-6 py-12 text-center">
+              <AssetSvgIcon name="search" className="mx-auto block h-9 w-9 text-[#718096]" />
               <h3 className="font-display mt-3 text-base font-bold text-[#FFFFFF]">
                 No matching videos found
               </h3>
-              <p className="mt-1 text-xs text-[#A1A1AA]">
+              <p className="mt-1 text-xs text-[#A1AAB8]">
                 Try searching with a different video title or room name.
               </p>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
@@ -633,7 +633,7 @@ export default function HistoryPage() {
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="rounded-xl bg-[#4B0082] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                    className="btn-primary rounded-xl px-4 py-2 text-xs font-semibold"
                   >
                     Clear Search
                   </button>
@@ -642,7 +642,7 @@ export default function HistoryPage() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('all')}
-                    className="rounded-xl border border-[#383842] bg-[#111118] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A]"
+                    className="rounded-xl border border-[#263449] bg-[#131D2D] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF]"
                   >
                     Show All History
                   </button>
@@ -678,30 +678,30 @@ export default function HistoryPage() {
                 return (
                   <article
                     key={item.id}
-                    className="flex flex-col gap-4 rounded-2xl border border-[#383842] bg-[#0B0B10] p-4 transition-colors hover:border-[#5A189A] sm:p-5 lg:flex-row lg:items-center lg:justify-between"
+                    className="flex flex-col gap-4 rounded-2xl border border-[#263449] bg-[#101827] p-4 transition-colors hover:border-[#008CFF] sm:p-5 lg:flex-row lg:items-center lg:justify-between"
                   >
                     {/* LEFT: 16:9 Fallback Video Thumbnail */}
-                    <div className="relative flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#383842] bg-[#111118] sm:w-48 lg:w-44">
+                    <div className="relative flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#263449] bg-[#131D2D] sm:w-48 lg:w-44">
                       <div className="flex flex-col items-center gap-1.5 text-center">
                         {canPlay ? (
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#383842] bg-[#050507] text-[#A78BFA]">
-                            <AssetSvgIcon name="play" className="ml-0.5 h-4 w-4 text-[#A78BFA]" />
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#263449] bg-[#050B18] text-[#00B7FF]">
+                            <AssetSvgIcon name="play" className="ml-0.5 h-4 w-4 text-[#00B7FF]" />
                           </div>
                         ) : (
-                          <AssetSvgIcon name="movie" className="h-6 w-6 text-[#71717A]" />
+                          <AssetSvgIcon name="movie" className="h-6 w-6 text-[#718096]" />
                         )}
                       </div>
 
                       {dur > 0 && (
-                        <span className="font-mono absolute bottom-2 right-2 rounded-md border border-[#383842] bg-[#050507] px-1.5 py-0.5 text-[10px] font-semibold text-[#FFFFFF]">
+                        <span className="font-mono absolute bottom-2 right-2 rounded-md border border-[#263449] bg-[#050B18] px-1.5 py-0.5 text-[10px] font-semibold text-[#FFFFFF]">
                           {formatDuration(dur)}
                         </span>
                       )}
 
                       {/* Bottom Progress Strip Inside Thumbnail */}
-                      <div className="absolute inset-x-0 bottom-0 h-1 bg-white/10">
+                      <div className="absolute inset-x-0 bottom-0 h-1 bg-[#1B263B]">
                         <div
-                          className={`h-full ${item.is_completed ? 'bg-[#22C55E]' : 'bg-[#4B0082]'}`}
+                          className={`h-full ${item.is_completed ? 'bg-[#22C55E]' : 'bg-[#008CFF]'}`}
                           style={{ width: `${item.is_completed ? 100 : pct}%` }}
                         />
                       </div>
@@ -726,8 +726,8 @@ export default function HistoryPage() {
                             Completed
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#4B0082] bg-[#111118] px-2.5 py-0.5 text-[11px] font-semibold text-[#A78BFA]">
-                            <AssetSvgIcon name="time" className="h-3 w-3 text-[#A78BFA]" />
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#008CFF] bg-[#0B1A33] px-2.5 py-0.5 text-[11px] font-semibold text-[#00D4FF]">
+                            <AssetSvgIcon name="time" className="h-3 w-3 text-[#00B7FF]" />
                             In Progress
                           </span>
                         )}
@@ -737,7 +737,7 @@ export default function HistoryPage() {
                             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
                               availability.expiringSoon
                                 ? 'border-[#F59E0B]/40 bg-[#291b06] text-[#F59E0B]'
-                                : 'border-[#383842] bg-[#111118] text-[#FFFFFF]'
+                                : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF]'
                             }`}
                           >
                             <span
@@ -748,43 +748,43 @@ export default function HistoryPage() {
                             {availability.label} · {availability.detail}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#383842] bg-[#111118] px-2.5 py-0.5 text-[11px] font-medium text-[#71717A]">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#263449] bg-[#131D2D] px-2.5 py-0.5 text-[11px] font-medium text-[#718096]">
                             {availability.label}
                           </span>
                         )}
                       </div>
 
                       {/* Metadata Row */}
-                      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#A1A1AA]">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#A1AAB8]">
                         <span>
                           Room:{' '}
                           <span className="font-medium text-[#FFFFFF]">
                             {item.room_title || 'Private Room'}
                           </span>
                         </span>
-                        <span className="text-[#383842]">•</span>
+                        <span className="text-[#263449]">•</span>
                         <span>Last watched: {formatDateTime(item.last_watched_at)}</span>
                       </div>
 
                       {/* Playback Progress Details + Bar */}
                       <div className="mt-3 max-w-lg">
                         <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                          <span className="font-mono text-[#A1A1AA]">
+                          <span className="font-mono text-[#A1AAB8]">
                             <span className="text-[#FFFFFF]">{formatDuration(pos)}</span>
                             {dur > 0 ? ` / ${formatDuration(dur)}` : ''}
                           </span>
                           <span
                             className={`font-mono font-semibold ${
-                              item.is_completed ? 'text-[#22C55E]' : 'text-[#A78BFA]'
+                              item.is_completed ? 'text-[#22C55E]' : 'text-[#00D4FF]'
                             }`}
                           >
                             {item.is_completed ? '100%' : `${pct}%`}
                           </span>
                         </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-[#111118]">
+                        <div className="h-2 overflow-hidden rounded-full bg-[#131D2D]">
                           <div
                             className={`h-full rounded-full ${
-                              item.is_completed ? 'bg-[#22C55E]' : 'bg-[#4B0082]'
+                              item.is_completed ? 'bg-[#22C55E]' : 'bg-[#008CFF]'
                             }`}
                             style={{ width: `${item.is_completed ? 100 : pct || 3}%` }}
                           />
@@ -792,18 +792,18 @@ export default function HistoryPage() {
                       </div>
 
                       {!canPlay && (
-                        <p className="mt-2 text-[11px] text-[#71717A]">
+                        <p className="mt-2 text-[11px] text-[#718096]">
                           {availability.detail} — your viewing record stays saved.
                         </p>
                       )}
                     </div>
 
                     {/* RIGHT: Availability-Aware Actions & Compact Action Menu */}
-                    <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-[#383842] pt-3 lg:justify-end lg:border-t-0 lg:pt-0">
+                    <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-[#263449] pt-3 lg:justify-end lg:border-t-0 lg:pt-0">
                       {canPlay ? (
                         <Link
                           to={watchHref}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#4B0082] px-4 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] lg:flex-initial"
+                          className="btn-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold lg:flex-initial"
                         >
                           {isResume ? (
                             <>
@@ -818,7 +818,7 @@ export default function HistoryPage() {
                           )}
                         </Link>
                       ) : (
-                        <span className="inline-flex flex-1 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] px-3.5 py-2 text-xs font-medium text-[#71717A] lg:flex-initial">
+                        <span className="inline-flex flex-1 items-center justify-center rounded-xl border border-[#263449] bg-[#131D2D] px-3.5 py-2 text-xs font-medium text-[#718096] lg:flex-initial">
                           {availability.label}
                         </span>
                       )}
@@ -832,7 +832,7 @@ export default function HistoryPage() {
                           aria-haspopup="menu"
                           aria-expanded={isMenuOpen}
                           aria-label={`Actions for ${displayTitle}`}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] text-[#A1A1AA] transition-colors hover:text-[#FFFFFF]"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#263449] bg-[#131D2D] text-[#A1AAB8] transition-colors hover:text-[#FFFFFF]"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </button>
@@ -841,23 +841,23 @@ export default function HistoryPage() {
                           <div
                             role="menu"
                             aria-label={`Options for ${displayTitle}`}
-                            className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-xl border border-[#383842] bg-[#111118] py-1"
+                            className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-xl border border-[#263449] bg-[#131D2D] py-1"
                           >
                             {canPlay && (
                               <Link
                                 to={watchHref}
                                 role="menuitem"
                                 onClick={() => setOpenMenuId(null)}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#4B0082]"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#008CFF]"
                               >
                                 {isResume ? (
                                   <>
-                                    <AssetSvgIcon name="play" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                                    <AssetSvgIcon name="play" className="h-3.5 w-3.5 text-[#00B7FF]" />
                                     <span>Resume Watching</span>
                                   </>
                                 ) : (
                                   <>
-                                    <RotateCcw className="h-3.5 w-3.5 text-[#A78BFA]" />
+                                    <RotateCcw className="h-3.5 w-3.5 text-[#00B7FF]" />
                                     <span>Replay</span>
                                   </>
                                 )}
@@ -869,15 +869,15 @@ export default function HistoryPage() {
                                 to={`/room/${item.last_room_id}`}
                                 role="menuitem"
                                 onClick={() => setOpenMenuId(null)}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#4B0082]"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#008CFF]"
                               >
-                                <AssetSvgIcon name="sitenavigate" className="h-3.5 w-3.5 text-[#A1A1AA]" />
+                                <AssetSvgIcon name="sitenavigate" className="h-3.5 w-3.5 text-[#A1AAB8]" />
                                 <span>View Room Details</span>
                               </Link>
                             )}
 
                             {(canPlay || canViewRoom) && (
-                              <div className="my-1 border-t border-[#383842]" />
+                              <div className="my-1 border-t border-[#263449]" />
                             )}
 
                             <button

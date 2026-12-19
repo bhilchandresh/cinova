@@ -50,7 +50,7 @@ function AppShell() {
   }, [location.pathname, location.search]);
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-black text-white">
+    <div className="relative flex min-h-screen flex-col bg-[#070B14] text-white">
       <Navbar />
       <BuddyToastOverlay />
       <CallOverlay />

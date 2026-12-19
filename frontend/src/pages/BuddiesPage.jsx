@@ -20,7 +20,7 @@ import { copyToClipboard } from '../utils/clipboard';
 function SquadAvatar({ avatar, name, isOnline, showStatus = false, sizeClass = 'h-10 w-10' }) {
   return (
     <div
-      className={`relative flex ${sizeClass} shrink-0 items-center justify-center rounded-full border border-[#383842] bg-[#111118] text-xs font-bold text-[#FFFFFF]`}
+      className={`relative flex ${sizeClass} shrink-0 items-center justify-center rounded-full border border-[#263449] bg-[#131D2D] text-xs font-bold text-[#FFFFFF]`}
     >
       {avatar ? (
         <img src={avatar} alt={name} className="h-full w-full rounded-full object-cover" />
@@ -30,8 +30,8 @@ function SquadAvatar({ avatar, name, isOnline, showStatus = false, sizeClass = '
       {showStatus && (
         <span
           aria-label={isOnline ? 'Online' : 'Offline'}
-          className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0B0B10] ${
-            isOnline ? 'bg-emerald-400' : 'bg-[#71717A]'
+          className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#101827] ${
+            isOnline ? 'bg-emerald-400' : 'bg-[#718096]'
           }`}
         />
       )}
@@ -72,18 +72,18 @@ function RemoveFriendModal({ buddy, removing, onCancel, onConfirm }) {
         aria-modal="true"
         aria-labelledby="remove-friend-title"
         aria-describedby="remove-friend-desc"
-        className="w-full max-w-sm rounded-2xl border border-[#383842] bg-[#0B0B10] p-6 text-center"
+        className="w-full max-w-sm rounded-2xl border border-[#263449] bg-[#101827] p-6 text-center"
       >
-        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#383842] bg-[#111118] text-red-300">
+        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#263449] bg-[#131D2D] text-red-300">
           <UserMinus className="h-4 w-4" />
         </div>
         <h2 id="remove-friend-title" className="font-display text-lg font-bold text-[#FFFFFF]">
           Remove Friend
         </h2>
-        <p id="remove-friend-desc" className="mt-2 text-sm text-[#A1A1AA]">
+        <p id="remove-friend-desc" className="mt-2 text-sm text-[#A1AAB8]">
           Are you sure you want to remove this friend?
         </p>
-        <p className="mt-1 text-xs text-[#71717A]">
+        <p className="mt-1 text-xs text-[#718096]">
           {buddy.name} (#{buddy.user_id})
         </p>
 
@@ -93,7 +93,7 @@ function RemoveFriendModal({ buddy, removing, onCancel, onConfirm }) {
             type="button"
             disabled={removing}
             onClick={onCancel}
-            className="w-full rounded-xl border border-[#383842] bg-transparent px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#111118] disabled:opacity-50 sm:w-auto sm:min-w-[110px]"
+            className="w-full rounded-xl border border-[#263449] bg-transparent px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#131D2D] disabled:opacity-50 sm:w-auto sm:min-w-[110px]"
           >
             Cancel
           </button>
@@ -357,35 +357,35 @@ export default function BuddiesPage() {
   const totalRequests = incomingRequests.length + outgoingRequests.length;
 
   return (
-    <div className="min-h-full overflow-x-clip bg-[#050507] text-[#FFFFFF]">
+    <div className="min-h-full overflow-x-clip bg-[#070B14] text-[#FFFFFF]">
       <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6">
         {/* PHASE 3 — Friends Page Header */}
-        <header className="mb-7 rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-7">
+        <header className="mb-7 rounded-2xl border border-[#263449] bg-[#101827] p-5 sm:p-7">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
-              <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#111118] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#A78BFA]">
-                <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5 text-[#A78BFA]" />
+              <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#263449] bg-[#131D2D] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#00B7FF]">
+                <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5 text-[#00B7FF]" />
                 Watch Party Social Hub
               </div>
               <h1 className="font-display text-2xl font-bold tracking-tight text-[#FFFFFF] sm:text-3xl">
-                Your <span className="text-[#A78BFA]">Inner Circle</span>
+                Your <span className="text-[#00D4FF]">Inner Circle</span>
               </h1>
-              <p className="mt-1.5 max-w-xl text-sm text-[#A1A1AA]">
+              <p className="mt-1.5 max-w-xl text-sm text-[#A1AAB8]">
                 Your private squad for watching, sharing and connecting together.
               </p>
 
               {/* Real Stats Pills */}
               <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#050507] px-3.5 py-1.5 font-medium text-[#FFFFFF]">
-                  <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#263449] bg-[#050B18] px-3.5 py-1.5 font-medium text-[#FFFFFF]">
+                  <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5 text-[#00B7FF]" />
                   {buddies.length} {buddies.length === 1 ? 'Friend' : 'Friends'}
                 </span>
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#050507] px-3.5 py-1.5 font-medium text-[#FFFFFF]">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#263449] bg-[#050B18] px-3.5 py-1.5 font-medium text-[#FFFFFF]">
                   <span className="h-2 w-2 rounded-full bg-emerald-400" />
                   {onlineCount} Online
                 </span>
                 {incomingRequests.length > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#4B0082] bg-[#111118] px-3.5 py-1.5 font-medium text-[#FFFFFF]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#008CFF] bg-[#0B1A33] px-3.5 py-1.5 font-medium text-[#FFFFFF]">
                     {incomingRequests.length} Pending{' '}
                     {incomingRequests.length === 1 ? 'Request' : 'Requests'}
                   </span>
@@ -394,9 +394,9 @@ export default function BuddiesPage() {
             </div>
 
             {/* Prominent Buddy ID Card */}
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#383842] bg-[#111118] px-4 py-3.5 sm:px-5 lg:shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#263449] bg-[#131D2D] px-4 py-3.5 sm:px-5 lg:shrink-0">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1AAB8]">
                   Your Buddy ID
                 </p>
                 <p className="font-mono mt-0.5 text-lg font-bold tracking-tight text-[#FFFFFF]">
@@ -406,10 +406,10 @@ export default function BuddiesPage() {
               <button
                 type="button"
                 onClick={handleCopyBuddyId}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] ${
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B7FF] ${
                   copiedId
                     ? 'border-emerald-500/40 bg-[#071f17] text-emerald-300'
-                    : 'border-[#383842] bg-[#4B0082] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                    : 'border-[#008CFF] bg-gradient-to-r from-[#0066FF] via-[#008CFF] to-[#00D4FF] text-[#FFFFFF] hover:brightness-110'
                 }`}
               >
                 {copiedId ? (
@@ -435,14 +435,14 @@ export default function BuddiesPage() {
             className={`mb-6 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
               feedback.type === 'error'
                 ? 'border-red-500/45 bg-[#1c090c] text-red-200'
-                : 'border-[#383842] bg-[#111118] text-[#FFFFFF]'
+                : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF]'
             }`}
           >
             <div className="flex items-center gap-2.5">
               {feedback.type === 'error' ? (
                 <AssetSvgIcon name="info" className="h-4 w-4 text-red-400" />
               ) : (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#A78BFA]" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00B7FF]" />
               )}
               <span>{feedback.text}</span>
             </div>
@@ -450,7 +450,7 @@ export default function BuddiesPage() {
               type="button"
               onClick={() => setFeedback({ type: '', text: '' })}
               aria-label="Dismiss message"
-              className="rounded-lg p-1 text-[#A1A1AA] transition-colors hover:bg-white/10 hover:text-[#FFFFFF]"
+              className="rounded-lg p-1 text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-[#FFFFFF]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -461,7 +461,7 @@ export default function BuddiesPage() {
         {roomInvites.length > 0 && (
           <section className="mb-7">
             <h2 className="font-display mb-3.5 flex items-center gap-2 text-base font-bold text-[#FFFFFF] sm:text-lg">
-              <AssetSvgIcon name="video" className="h-5 w-5 text-[#A78BFA]" />
+              <AssetSvgIcon name="video" className="h-5 w-5 text-[#00B7FF]" />
               Direct Room Invites ({roomInvites.length})
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -470,7 +470,7 @@ export default function BuddiesPage() {
                 return (
                   <div
                     key={inv.id}
-                    className="flex flex-col justify-between gap-4 rounded-2xl border border-[#383842] bg-[#0B0B10] p-5"
+                    className="flex flex-col justify-between gap-4 rounded-2xl border border-[#263449] bg-[#101827] p-5"
                   >
                     <div className="flex items-start gap-3">
                       <SquadAvatar
@@ -479,18 +479,18 @@ export default function BuddiesPage() {
                         sizeClass="h-11 w-11"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs text-[#A78BFA]">
+                        <p className="text-xs text-[#00B7FF]">
                           <span className="font-semibold">{inv.sender_name}</span> invited you
                         </p>
                         <h3 className="mt-0.5 truncate text-base font-bold text-[#FFFFFF]">
                           {inv.room_title}
                         </h3>
-                        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#A1A1AA]">
+                        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#A1AAB8]">
                           <span className="inline-flex items-center gap-1">
                             <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5" />
                             {inv.active_member_count}/{inv.max_members} seats
                           </span>
-                          <span className="text-[#71717A]">•</span>
+                          <span className="text-[#718096]">•</span>
                           <span>{formatDateTime(inv.created_at)}</span>
                         </p>
                       </div>
@@ -501,7 +501,7 @@ export default function BuddiesPage() {
                         type="button"
                         onClick={() => handleRespondInvite(inv.id, 'accept')}
                         disabled={isBusy}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#4B0082] px-4 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:opacity-50"
+                        className="btn-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-50"
                       >
                         <Check className="h-4 w-4" />
                         {isBusy ? 'Joining...' : 'Join Room'}
@@ -510,7 +510,7 @@ export default function BuddiesPage() {
                         type="button"
                         onClick={() => handleRespondInvite(inv.id, 'decline')}
                         disabled={isBusy}
-                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#383842] bg-[#111118] px-4 py-2.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FFFFFF] disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#263449] bg-[#131D2D] px-4 py-2.5 text-xs font-medium text-[#A1AAB8] transition-colors hover:text-[#FFFFFF] disabled:opacity-50"
                       >
                         <X className="h-4 w-4" />
                         Decline
@@ -528,10 +528,10 @@ export default function BuddiesPage() {
           {/* Left Column: Find & Add Friends + Friend Requests */}
           <div className="space-y-6 lg:col-span-5">
             {/* PHASE 4 — Find & Add Friends */}
-            <section className="rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6">
+            <section className="rounded-2xl border border-[#263449] bg-[#101827] p-5 sm:p-6">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
-                  <AssetSvgIcon name="addfriend" className="h-4 w-4 text-[#A78BFA]" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
+                  <AssetSvgIcon name="addfriend" className="h-4 w-4 text-[#00B7FF]" />
                 </div>
                 <div>
                   <h2 className="font-display text-base font-bold text-[#FFFFFF]">
@@ -539,14 +539,14 @@ export default function BuddiesPage() {
                   </h2>
                 </div>
               </div>
-              <p className="mt-2 text-xs text-[#A1A1AA]">
+              <p className="mt-2 text-xs text-[#A1AAB8]">
                 Search for people using their name, email or Buddy ID.
               </p>
 
               <div className="relative mt-4">
                 <AssetSvgIcon
                   name="search"
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#718096]"
                 />
                 <input
                   ref={searchInputRef}
@@ -555,14 +555,14 @@ export default function BuddiesPage() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search username, email or Buddy ID..."
                   aria-label="Search username, email or Buddy ID"
-                  className="w-full rounded-xl border border-[#383842] bg-[#050507] py-2.5 pl-10 pr-9 text-sm text-[#FFFFFF] placeholder:text-[#71717A] transition-colors focus:border-[#A78BFA] focus:outline-none"
+                  className="w-full rounded-xl border border-[#263449] bg-[#050B18] py-2.5 pl-10 pr-9 text-sm text-[#FFFFFF] placeholder:text-[#718096] transition-colors focus:border-[#00B7FF] focus:outline-none"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-[#A1A1AA] transition-colors hover:text-[#FFFFFF]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-[#A1AAB8] transition-colors hover:text-[#FFFFFF]"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -582,13 +582,13 @@ export default function BuddiesPage() {
                     {[1, 2].map((i) => (
                       <div
                         key={i}
-                        className="h-14 animate-pulse rounded-xl border border-[#27272F] bg-[#111118]"
+                        className="h-14 animate-pulse rounded-xl border border-[#1B263B] bg-[#131D2D]"
                       />
                     ))}
                   </div>
                 ) : hasSearched && searchResults.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#27272F] bg-[#050507] px-4 py-6 text-center">
-                    <p className="text-xs font-medium text-[#A1A1AA]">
+                  <div className="rounded-xl border border-dashed border-[#1B263B] bg-[#050B18] px-4 py-6 text-center">
+                    <p className="text-xs font-medium text-[#A1AAB8]">
                       No users matched &ldquo;{searchQuery.trim()}&rdquo;.
                     </p>
                   </div>
@@ -601,7 +601,7 @@ export default function BuddiesPage() {
                     return (
                       <div
                         key={result.id}
-                        className="flex flex-col gap-3 rounded-xl border border-[#27272F] bg-[#050507] p-3 transition-colors hover:border-[#383842] sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-3 rounded-xl border border-[#1B263B] bg-[#050B18] p-3 transition-colors hover:border-[#263449] sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           <SquadAvatar
@@ -617,19 +617,19 @@ export default function BuddiesPage() {
                                 {result.name}
                               </p>
                               {result.username && (
-                                <span className="text-[11px] text-[#c4b5fd]">
+                                <span className="text-[11px] text-[#00D4FF]">
                                   @{result.username}
                                 </span>
                               )}
-                              <span className="font-mono text-[11px] text-[#71717A]">
+                              <span className="font-mono text-[11px] text-[#718096]">
                                 #{result.id}
                               </span>
                             </div>
-                            <p className="truncate text-[11px] text-[#A1A1AA]">
-                              <span className={result.is_online ? 'text-emerald-400' : 'text-[#71717A]'}>
+                            <p className="truncate text-[11px] text-[#A1AAB8]">
+                              <span className={result.is_online ? 'text-emerald-400' : 'text-[#718096]'}>
                                 {formatLastSeen(result.last_seen_at, Boolean(result.is_online))}
                               </span>
-                              <span className="mx-1.5 text-[#383842]">•</span>
+                              <span className="mx-1.5 text-[#263449]">•</span>
                               <span>{result.email}</span>
                             </p>
                           </div>
@@ -637,20 +637,20 @@ export default function BuddiesPage() {
 
                         <div className="flex shrink-0 items-center gap-1.5">
                           {status === 'accepted' ? (
-                            <span className="inline-flex items-center gap-1 rounded-lg border border-[#383842] bg-[#111118] px-2.5 py-1.5 text-[11px] font-semibold text-[#FFFFFF]">
-                              <UserCheck className="h-3.5 w-3.5 text-[#A78BFA]" />
+                            <span className="inline-flex items-center gap-1 rounded-lg border border-[#263449] bg-[#131D2D] px-2.5 py-1.5 text-[11px] font-semibold text-[#FFFFFF]">
+                              <UserCheck className="h-3.5 w-3.5 text-[#00B7FF]" />
                               Friends
                             </span>
                           ) : status === 'pending_outgoing' ? (
                             <>
-                              <span className="inline-flex items-center rounded-lg border border-[#383842] bg-[#111118] px-2.5 py-1.5 text-[11px] font-medium text-[#A1A1AA]">
+                              <span className="inline-flex items-center rounded-lg border border-[#263449] bg-[#131D2D] px-2.5 py-1.5 text-[11px] font-medium text-[#A1AAB8]">
                                 Request Sent
                               </span>
                               <button
                                 type="button"
                                 onClick={() => handleCancelRequest(friendshipId)}
                                 disabled={busyKey === `cancel-${friendshipId}`}
-                                className="rounded-lg border border-[#383842] bg-transparent px-2.5 py-1.5 text-[11px] font-medium text-[#A1A1AA] transition-colors hover:bg-[#111118] hover:text-[#FFFFFF] disabled:opacity-50"
+                                className="rounded-lg border border-[#263449] bg-transparent px-2.5 py-1.5 text-[11px] font-medium text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-[#FFFFFF] disabled:opacity-50"
                               >
                                 Cancel
                               </button>
@@ -661,7 +661,7 @@ export default function BuddiesPage() {
                                 type="button"
                                 onClick={() => handleRespondRequest(friendshipId, 'accept')}
                                 disabled={busyKey === `resp-${friendshipId}`}
-                                className="rounded-lg bg-[#4B0082] px-2.5 py-1.5 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:opacity-50"
+                                className="rounded-lg bg-[#008CFF] px-2.5 py-1.5 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#00B7FF] disabled:opacity-50"
                               >
                                 Accept Request
                               </button>
@@ -669,7 +669,7 @@ export default function BuddiesPage() {
                                 type="button"
                                 onClick={() => handleRespondRequest(friendshipId, 'decline')}
                                 disabled={busyKey === `resp-${friendshipId}`}
-                                className="rounded-lg border border-[#383842] bg-transparent px-2.5 py-1.5 text-[11px] text-[#A1A1AA] transition-colors hover:bg-[#111118] hover:text-[#FFFFFF] disabled:opacity-50"
+                                className="rounded-lg border border-[#263449] bg-transparent px-2.5 py-1.5 text-[11px] text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-[#FFFFFF] disabled:opacity-50"
                               >
                                 Reject
                               </button>
@@ -679,7 +679,7 @@ export default function BuddiesPage() {
                               type="button"
                               onClick={() => handleSendRequest(result)}
                               disabled={busyKey === `req-${result.id}`}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#4B0082] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:opacity-50"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#008CFF] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#00B7FF] disabled:opacity-50"
                             >
                               <AssetSvgIcon name="addfriend" className="h-3.5 w-3.5 text-[#FFFFFF]" />
                               {busyKey === `req-${result.id}` ? 'Sending...' : 'Add Buddy'}
@@ -694,18 +694,18 @@ export default function BuddiesPage() {
             </section>
 
             {/* PHASE 5 — Friend Requests */}
-            <section className="rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6">
+            <section className="rounded-2xl border border-[#263449] bg-[#101827] p-5 sm:p-6">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
-                    <AssetSvgIcon name="time" className="h-4 w-4 text-[#A78BFA]" />
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
+                    <AssetSvgIcon name="time" className="h-4 w-4 text-[#00B7FF]" />
                   </div>
                   <h2 className="font-display text-base font-bold text-[#FFFFFF]">
                     Friend Requests
                   </h2>
                 </div>
                 {totalRequests > 0 && (
-                  <span className="rounded-full bg-[#4B0082] px-2.5 py-0.5 text-[11px] font-semibold text-[#FFFFFF]">
+                  <span className="rounded-full bg-[#008CFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#FFFFFF]">
                     {incomingRequests.length > 0
                       ? `${incomingRequests.length} incoming`
                       : `${outgoingRequests.length} sent`}
@@ -718,17 +718,17 @@ export default function BuddiesPage() {
                   {[1, 2].map((i) => (
                     <div
                       key={i}
-                      className="h-14 animate-pulse rounded-xl border border-[#27272F] bg-[#111118]"
+                      className="h-14 animate-pulse rounded-xl border border-[#1B263B] bg-[#131D2D]"
                     />
                   ))}
                 </div>
               ) : totalRequests === 0 ? (
-                <div className="mt-4 rounded-xl border border-dashed border-[#27272F] bg-[#050507] px-4 py-8 text-center">
-                  <Inbox className="mx-auto h-7 w-7 text-[#71717A]" />
+                <div className="mt-4 rounded-xl border border-dashed border-[#1B263B] bg-[#050B18] px-4 py-8 text-center">
+                  <Inbox className="mx-auto h-7 w-7 text-[#718096]" />
                   <p className="mt-2.5 text-sm font-semibold text-[#FFFFFF]">
                     No pending friend requests
                   </p>
-                  <p className="mt-1 text-xs text-[#A1A1AA]">
+                  <p className="mt-1 text-xs text-[#A1AAB8]">
                     When someone sends you a friend request, it will appear here.
                   </p>
                 </div>
@@ -736,13 +736,13 @@ export default function BuddiesPage() {
                 <div className="mt-4 space-y-5">
                   {incomingRequests.length > 0 && (
                     <div className="space-y-2.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1AAB8]">
                         Incoming Requests ({incomingRequests.length})
                       </p>
                       {incomingRequests.map((req) => (
                         <div
                           key={req.friendship_id}
-                          className="flex flex-col gap-3 rounded-xl border border-[#27272F] bg-[#050507] p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                          className="flex flex-col gap-3 rounded-xl border border-[#1B263B] bg-[#050B18] p-3.5 sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <SquadAvatar
@@ -755,11 +755,11 @@ export default function BuddiesPage() {
                                 <p className="truncate text-xs font-semibold text-[#FFFFFF]">
                                   {req.name}
                                 </p>
-                                <span className="font-mono text-[11px] text-[#71717A]">
+                                <span className="font-mono text-[11px] text-[#718096]">
                                   #{req.user_id}
                                 </span>
                               </div>
-                              <p className="truncate text-[11px] text-[#A1A1AA]">
+                              <p className="truncate text-[11px] text-[#A1AAB8]">
                                 {req.created_at ? formatDateTime(req.created_at) : req.email}
                               </p>
                             </div>
@@ -770,7 +770,7 @@ export default function BuddiesPage() {
                               type="button"
                               onClick={() => handleRespondRequest(req.friendship_id, 'accept')}
                               disabled={busyKey === `resp-${req.friendship_id}`}
-                              className="flex-1 rounded-lg bg-[#4B0082] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:opacity-50 sm:flex-initial"
+                              className="flex-1 rounded-lg bg-[#008CFF] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#00B7FF] disabled:opacity-50 sm:flex-initial"
                             >
                               Accept
                             </button>
@@ -778,7 +778,7 @@ export default function BuddiesPage() {
                               type="button"
                               onClick={() => handleRespondRequest(req.friendship_id, 'decline')}
                               disabled={busyKey === `resp-${req.friendship_id}`}
-                              className="flex-1 rounded-lg border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FFFFFF] disabled:opacity-50 sm:flex-initial"
+                              className="flex-1 rounded-lg border border-[#263449] bg-[#131D2D] px-3 py-1.5 text-xs font-medium text-[#A1AAB8] transition-colors hover:text-[#FFFFFF] disabled:opacity-50 sm:flex-initial"
                             >
                               Decline
                             </button>
@@ -790,13 +790,13 @@ export default function BuddiesPage() {
 
                   {outgoingRequests.length > 0 && (
                     <div className="space-y-2.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A1AAB8]">
                         Outgoing Requests ({outgoingRequests.length})
                       </p>
                       {outgoingRequests.map((req) => (
                         <div
                           key={req.friendship_id}
-                          className="flex flex-col gap-3 rounded-xl border border-[#27272F] bg-[#050507] p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                          className="flex flex-col gap-3 rounded-xl border border-[#1B263B] bg-[#050B18] p-3.5 sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <SquadAvatar
@@ -809,14 +809,14 @@ export default function BuddiesPage() {
                                 <p className="truncate text-xs font-semibold text-[#FFFFFF]">
                                   {req.name}
                                 </p>
-                                <span className="font-mono text-[11px] text-[#71717A]">
+                                <span className="font-mono text-[11px] text-[#718096]">
                                   #{req.user_id}
                                 </span>
-                                <span className="rounded-full border border-[#383842] bg-[#111118] px-2 py-0.5 text-[10px] font-medium text-[#A1A1AA]">
+                                <span className="rounded-full border border-[#263449] bg-[#131D2D] px-2 py-0.5 text-[10px] font-medium text-[#A1AAB8]">
                                   Pending
                                 </span>
                               </div>
-                              <p className="truncate text-[11px] text-[#71717A]">
+                              <p className="truncate text-[11px] text-[#718096]">
                                 {req.created_at
                                   ? `Sent ${formatDateTime(req.created_at)}`
                                   : 'Awaiting acceptance'}
@@ -828,7 +828,7 @@ export default function BuddiesPage() {
                             type="button"
                             onClick={() => handleCancelRequest(req.friendship_id)}
                             disabled={busyKey === `cancel-${req.friendship_id}`}
-                            className="shrink-0 rounded-lg border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FFFFFF] disabled:opacity-50"
+                            className="shrink-0 rounded-lg border border-[#263449] bg-[#131D2D] px-3 py-1.5 text-xs font-medium text-[#A1AAB8] transition-colors hover:text-[#FFFFFF] disabled:opacity-50"
                           >
                             {busyKey === `cancel-${req.friendship_id}`
                               ? 'Cancelling...'
@@ -846,14 +846,14 @@ export default function BuddiesPage() {
           {/* PHASE 6 — Right Column: My Squad */}
           <section
             ref={squadSectionRef}
-            className="rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6 lg:col-span-7"
+            className="rounded-2xl border border-[#263449] bg-[#101827] p-5 sm:p-6 lg:col-span-7"
           >
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#27272F] pb-4">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#1B263B] pb-4">
               <h2 className="font-display flex items-center gap-2.5 text-lg font-bold text-[#FFFFFF]">
-                <AssetSvgIcon name="twopeople" className="h-5 w-5 text-[#A78BFA]" />
+                <AssetSvgIcon name="twopeople" className="h-5 w-5 text-[#00B7FF]" />
                 My Squad ({buddies.length})
               </h2>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#050507] px-3.5 py-1 text-xs font-semibold text-[#FFFFFF]">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#263449] bg-[#050B18] px-3.5 py-1 text-xs font-semibold text-[#FFFFFF]">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" />
                 {onlineCount} Online
               </span>
@@ -864,25 +864,25 @@ export default function BuddiesPage() {
                 {[1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="h-20 animate-pulse rounded-xl border border-[#27272F] bg-[#111118]"
+                    className="h-20 animate-pulse rounded-xl border border-[#1B263B] bg-[#131D2D]"
                   />
                 ))}
               </div>
             ) : buddies.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#383842] bg-[#050507] px-6 py-12 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
-                  <AssetSvgIcon name="twopeople" className="h-6 w-6 text-[#A78BFA]" />
+              <div className="rounded-2xl border border-dashed border-[#263449] bg-[#050B18] px-6 py-12 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
+                  <AssetSvgIcon name="twopeople" className="h-6 w-6 text-[#00B7FF]" />
                 </div>
                 <p className="font-display mt-4 text-base font-bold text-[#FFFFFF]">
                   Your squad is waiting!
                 </p>
-                <p className="mx-auto mt-1.5 max-w-sm text-xs text-[#A1A1AA]">
+                <p className="mx-auto mt-1.5 max-w-sm text-xs text-[#A1AAB8]">
                   Find and add friends to start watching together.
                 </p>
                 <button
                   type="button"
                   onClick={focusSearchInput}
-                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#4B0082] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                  className="btn-primary mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold"
                 >
                   <AssetSvgIcon name="search" className="h-3.5 w-3.5 text-[#FFFFFF]" />
                   Find &amp; Add Friends
@@ -898,7 +898,7 @@ export default function BuddiesPage() {
                   return (
                     <div
                       key={buddy.user_id}
-                      className="rounded-2xl border border-[#27272F] bg-[#050507] p-4 transition-colors hover:border-[#383842]"
+                      className="rounded-2xl border border-[#1B263B] bg-[#050B18] p-4 transition-colors hover:border-[#263449]"
                     >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex min-w-0 items-center gap-3.5">
@@ -915,21 +915,21 @@ export default function BuddiesPage() {
                                 {buddy.name}
                               </p>
                               {buddy.username && (
-                                <span className="text-xs text-[#c4b5fd]">@{buddy.username}</span>
+                                <span className="text-xs text-[#00D4FF]">@{buddy.username}</span>
                               )}
-                              <span className="font-mono rounded-md border border-[#27272F] bg-[#111118] px-1.5 py-0.5 text-[11px] text-[#A1A1AA]">
+                              <span className="font-mono rounded-md border border-[#1B263B] bg-[#131D2D] px-1.5 py-0.5 text-[11px] text-[#A1AAB8]">
                                 #{buddy.user_id}
                               </span>
                             </div>
-                            <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
+                            <p className="mt-0.5 truncate text-xs text-[#A1AAB8]">
                               <span
                                 className={
-                                  buddy.is_online ? 'font-medium text-emerald-400' : 'text-[#71717A]'
+                                  buddy.is_online ? 'font-medium text-emerald-400' : 'text-[#718096]'
                                 }
                               >
                                 {formatLastSeen(buddy.last_seen_at, Boolean(buddy.is_online))}
                               </span>
-                              <span className="mx-1.5 text-[#383842]">•</span>
+                              <span className="mx-1.5 text-[#263449]">•</span>
                               <span>{buddy.email}</span>
                             </p>
                           </div>
@@ -942,8 +942,8 @@ export default function BuddiesPage() {
                             aria-expanded={isInviteOpen}
                             className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors sm:flex-initial ${
                               isInviteOpen
-                                ? 'border-[#5A189A] bg-[#5A189A] text-[#FFFFFF]'
-                                : 'border-[#4B0082] bg-[#4B0082] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                                ? 'border-[#00B7FF] bg-[#0B1A33] text-[#FFFFFF]'
+                                : 'border-[#008CFF] bg-[#008CFF] text-[#FFFFFF] hover:border-[#00B7FF] hover:bg-[#00B7FF]'
                             }`}
                           >
                             <AssetSvgIcon name="tv" className="h-3.5 w-3.5 text-[#FFFFFF]" />
@@ -961,7 +961,7 @@ export default function BuddiesPage() {
                               aria-haspopup="menu"
                               aria-expanded={isMenuOpen}
                               aria-label={`More options for ${buddy.name}`}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] text-[#A1A1AA] transition-colors hover:text-[#FFFFFF]"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#263449] bg-[#131D2D] text-[#A1AAB8] transition-colors hover:text-[#FFFFFF]"
                             >
                               <MoreHorizontal className="h-4 w-4" />
                             </button>
@@ -970,27 +970,27 @@ export default function BuddiesPage() {
                               <div
                                 role="menu"
                                 aria-label={`Actions for ${buddy.name}`}
-                                className="absolute right-0 top-full z-30 mt-1.5 w-44 rounded-xl border border-[#383842] bg-[#111118] py-1"
+                                className="absolute right-0 top-full z-30 mt-1.5 w-44 rounded-xl border border-[#263449] bg-[#131D2D] py-1"
                               >
                                 <button
                                   type="button"
                                   role="menuitem"
                                   onClick={() => handleToggleInvitePanel(buddy.user_id)}
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#4B0082]"
+                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#008CFF]"
                                 >
-                                  <AssetSvgIcon name="tv" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                                  <AssetSvgIcon name="tv" className="h-3.5 w-3.5 text-[#00B7FF]" />
                                   <span>Invite to Room</span>
                                 </button>
                                 <button
                                   type="button"
                                   role="menuitem"
                                   onClick={() => handleCopySpecificId(buddy.user_id, buddy.name)}
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#4B0082]"
+                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#008CFF]"
                                 >
-                                  <AssetSvgIcon name="paste" className="h-3.5 w-3.5 text-[#A1A1AA]" />
+                                  <AssetSvgIcon name="paste" className="h-3.5 w-3.5 text-[#A1AAB8]" />
                                   <span>Copy Buddy ID</span>
                                 </button>
-                                <div className="my-1 border-t border-[#27272F]" />
+                                <div className="my-1 border-t border-[#1B263B]" />
                                 <button
                                   type="button"
                                   role="menuitem"
@@ -1011,17 +1011,17 @@ export default function BuddiesPage() {
 
                       {/* Inline Active Room Picker */}
                       {isInviteOpen && (
-                        <div className="mt-3 border-t border-[#27272F] pt-3">
+                        <div className="mt-3 border-t border-[#1B263B] pt-3">
                           {roomsLoading && activeRooms.length === 0 ? (
-                            <p className="text-xs text-[#A1A1AA]">Loading your active rooms...</p>
+                            <p className="text-xs text-[#A1AAB8]">Loading your active rooms...</p>
                           ) : activeRooms.length === 0 ? (
-                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#27272F] bg-[#111118] px-3.5 py-2.5 text-xs">
-                              <span className="text-[#A1A1AA]">
+                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1B263B] bg-[#131D2D] px-3.5 py-2.5 text-xs">
+                              <span className="text-[#A1AAB8]">
                                 No active watch rooms available right now.
                               </span>
                               <Link
                                 to="/dashboard"
-                                className="font-semibold text-[#A78BFA] hover:text-[#FFFFFF]"
+                                className="font-semibold text-[#00B7FF] hover:text-[#FFFFFF]"
                               >
                                 Create a Room →
                               </Link>
@@ -1039,7 +1039,7 @@ export default function BuddiesPage() {
                                     [buddy.user_id]: e.target.value,
                                   }))
                                 }
-                                className="flex-1 rounded-xl border border-[#383842] bg-[#111118] px-3 py-2 text-xs text-[#FFFFFF] focus:border-[#A78BFA] focus:outline-none"
+                                className="flex-1 rounded-xl border border-[#263449] bg-[#131D2D] px-3 py-2 text-xs text-[#FFFFFF] focus:border-[#00B7FF] focus:outline-none"
                               >
                                 {activeRooms.map((room) => (
                                   <option key={room.id} value={String(room.id)}>
@@ -1053,7 +1053,7 @@ export default function BuddiesPage() {
                                   type="button"
                                   disabled={isInviting}
                                   onClick={() => handleSendRoomInvite(buddy)}
-                                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#4B0082] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:opacity-50 sm:flex-initial"
+                                  className="btn-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-50 sm:flex-initial"
                                 >
                                   <Send className="h-3.5 w-3.5" />
                                   <span>{isInviting ? 'Sending...' : 'Send Invite'}</span>
@@ -1062,7 +1062,7 @@ export default function BuddiesPage() {
                                   type="button"
                                   onClick={() => setInviteOpenForId(null)}
                                   aria-label="Cancel invite"
-                                  className="rounded-xl border border-[#383842] bg-[#111118] p-2 text-[#A1A1AA] transition-colors hover:text-[#FFFFFF]"
+                                  className="rounded-xl border border-[#263449] bg-[#131D2D] p-2 text-[#A1AAB8] transition-colors hover:text-[#FFFFFF]"
                                 >
                                   <X className="h-3.5 w-3.5" />
                                 </button>

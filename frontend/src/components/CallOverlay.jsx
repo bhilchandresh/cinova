@@ -102,7 +102,7 @@ function RemoteAudioPlayer({
 function AvatarBadge({ src, name, sizeClass = 'h-16 w-16 text-lg' }) {
   return (
     <div
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#383842] bg-[#111118] font-bold text-[#FFFFFF] ${sizeClass}`}
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#263449] bg-[#131D2D] font-bold text-[#FFFFFF] ${sizeClass}`}
     >
       {src ? (
         <img src={src} alt={name} className="h-full w-full object-cover" />
@@ -125,16 +125,16 @@ function AudioControlsPanel({
   onClose,
 }) {
   return (
-    <div className="animate-scale-pop absolute bottom-20 left-1/2 z-30 w-[calc(100%-1.5rem)] max-w-xs -translate-x-1/2 rounded-2xl border border-[#5A189A] bg-[#0B0B10]/95 p-4 shadow-2xl">
-      <div className="mb-3 flex items-center justify-between border-b border-[#27272F] pb-2">
+    <div className="animate-scale-pop absolute bottom-20 left-1/2 z-30 w-[calc(100%-1.5rem)] max-w-xs -translate-x-1/2 rounded-2xl border border-[#008CFF] bg-[#101827] p-4 shadow-xl">
+      <div className="mb-3 flex items-center justify-between border-b border-[#263449] pb-2">
         <span className="flex items-center gap-1.5 text-xs font-bold text-white">
-          <Headphones className="h-3.5 w-3.5 text-[#A78BFA]" />
+          <Headphones className="h-3.5 w-3.5 text-[#00B7FF]" />
           Audio &amp; Speaker
         </span>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md p-1 text-[#A1A1AA] hover:bg-[#111118] hover:text-white"
+          className="rounded-md p-1 text-[#A1AAB8] hover:bg-[#131D2D] hover:text-white"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -147,7 +147,7 @@ function AudioControlsPanel({
           className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
             isSpeakerOff
               ? 'border-red-500/50 bg-[#1c090c] text-red-200'
-              : 'border-[#383842] bg-[#050507] text-white hover:border-[#5A189A]'
+              : 'border-[#263449] bg-[#050B18] text-white hover:border-[#008CFF]'
           }`}
         >
           <span className="flex items-center gap-2">
@@ -159,7 +159,7 @@ function AudioControlsPanel({
 
         <div>
           <div className="mb-1 flex items-center justify-between text-[11px]">
-            <span className="text-[#A1A1AA]">Call Volume</span>
+            <span className="text-[#A1AAB8]">Call Volume</span>
             <span className="font-mono text-white">
               {isSpeakerOff ? '0%' : `${Math.round(remoteVolume * 100)}%`}
             </span>
@@ -181,11 +181,11 @@ function AudioControlsPanel({
 
         {audioOutputSupported && audioOutputDevices.length > 0 && (
           <div>
-            <label className="mb-1 block text-[11px] text-[#A1A1AA]">Output Device</label>
+            <label className="mb-1 block text-[11px] text-[#A1AAB8]">Output Device</label>
             <select
               value={selectedAudioOutputId}
               onChange={(e) => onSelectAudioOutput(e.target.value)}
-              className="w-full rounded-xl border border-[#383842] bg-[#050507] px-2.5 py-2 text-[11px] text-white focus:border-[#7c3aed] focus:outline-none"
+              className="input-field w-full rounded-xl px-2.5 py-2 text-[11px]"
             >
               <option value="">Default Speaker / Headphones</option>
               {audioOutputDevices.map((dev, idx) => (
@@ -209,12 +209,12 @@ function FilterPickerPanel({
   onClose,
 }) {
   return (
-    <div className="animate-scale-pop border-t border-[#383842] bg-[#08080e] px-3 py-3 sm:px-5">
+    <div className="animate-scale-pop border-t border-[#263449] bg-[#050B18] px-3 py-3 sm:px-5">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" />
+          <Sparkles className="h-3.5 w-3.5 text-[#00B7FF]" />
           <span className="text-xs font-bold text-white">Filters &amp; Face Effects</span>
-          <span className="rounded-full border border-[#383842] bg-[#111118] px-2 py-0.5 text-[10px] text-[#A1A1AA]">
+          <span className="rounded-full border border-[#263449] bg-[#131D2D] px-2 py-0.5 text-[10px] text-[#A1AAB8]">
             Live on your stream
           </span>
         </div>
@@ -222,7 +222,7 @@ function FilterPickerPanel({
         <div className="flex items-center gap-3">
           {activeFilter !== 'none' && (
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-[#A1A1AA]">Intensity</span>
+              <span className="text-[10px] text-[#A1AAB8]">Intensity</span>
               <input
                 type="range"
                 min={0.2}
@@ -238,7 +238,7 @@ function FilterPickerPanel({
             type="button"
             onClick={onClose}
             aria-label="Close filters"
-            className="rounded-lg p-1 text-[#A1A1AA] hover:bg-[#111118] hover:text-white"
+            className="rounded-lg p-1 text-[#A1AAB8] hover:bg-[#131D2D] hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -256,8 +256,8 @@ function FilterPickerPanel({
               title={f.description}
               className={`flex shrink-0 flex-col items-center justify-center rounded-xl border px-3 py-2 text-center transition-colors ${
                 selected
-                  ? 'border-[#7c3aed] bg-[#4B0082] text-white'
-                  : 'border-[#383842] bg-[#111118] text-[#A1A1AA] hover:border-[#5A189A] hover:text-white'
+                  ? 'border-[#00B7FF] bg-[#008CFF] text-white'
+                  : 'border-[#263449] bg-[#131D2D] text-[#A1AAB8] hover:border-[#008CFF] hover:text-white'
               }`}
             >
               <span className="text-lg leading-none">{f.emoji}</span>
@@ -436,10 +436,10 @@ export default function CallOverlay() {
       {/* Incoming Call Modal */}
       {incomingCall && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4">
-          <div className="animate-scale-pop relative w-full max-w-sm overflow-hidden rounded-2xl border border-[#383842] bg-[#0B0B10] p-7 text-center">
-            <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#383842] bg-[#111118] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#FFFFFF]">
+          <div className="animate-scale-pop relative w-full max-w-sm overflow-hidden rounded-2xl border border-[#263449] bg-[#101827] p-7 text-center">
+            <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#263449] bg-[#131D2D] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#FFFFFF]">
               {incomingCall.callType === 'video' ? (
-                <Video className="h-3.5 w-3.5 text-[#A78BFA]" />
+                <Video className="h-3.5 w-3.5 text-[#00B7FF]" />
               ) : (
                 <PhoneIncoming className="h-3.5 w-3.5 animate-pulse text-emerald-300" />
               )}
@@ -447,7 +447,7 @@ export default function CallOverlay() {
             </div>
 
             <div className="relative mx-auto my-4 flex h-24 w-24 items-center justify-center">
-              <span className="absolute inset-0 animate-ping rounded-full bg-[#4B0082]/35" />
+              <span className="absolute inset-0 animate-ping rounded-full bg-[#008CFF]/30" />
               <AvatarBadge
                 src={incomingCall.caller?.avatar}
                 name={incomingCall.caller?.name}
@@ -458,7 +458,7 @@ export default function CallOverlay() {
             <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
               {incomingCall.caller?.name || 'Room Member'}
             </h2>
-            <p className="mt-1 text-xs text-[#A1A1AA]">
+            <p className="mt-1 text-xs text-[#A1AAB8]">
               In <span className="text-[#FFFFFF]">{incomingCall.roomTitle || 'Watch Room'}</span>
             </p>
 
@@ -495,20 +495,20 @@ export default function CallOverlay() {
       {(callState === 'error' || callState === 'disconnected') && (
         <div className="fixed bottom-4 right-4 z-[65] w-[calc(100%-2rem)] max-w-sm pb-[env(safe-area-inset-bottom)]">
           <div
-            className={`animate-scale-pop flex items-start gap-3 rounded-2xl border bg-[#0B0B10] p-4 ${
-              callState === 'error' ? 'border-red-500/50' : 'border-[#5A189A]'
+            className={`animate-scale-pop flex items-start gap-3 rounded-2xl border bg-[#101827] p-4 ${
+              callState === 'error' ? 'border-red-500/50' : 'border-[#008CFF]'
             }`}
           >
             {callState === 'error' ? (
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
             ) : (
-              <PhoneOff className="mt-0.5 h-5 w-5 shrink-0 text-[#A78BFA]" />
+              <PhoneOff className="mt-0.5 h-5 w-5 shrink-0 text-[#00B7FF]" />
             )}
             <div className="flex-1 text-xs">
               <p className="font-bold text-[#FFFFFF]">
                 {callState === 'error' ? 'Call Unavailable' : 'Call Disconnected'}
               </p>
-              <p className="mt-0.5 leading-relaxed text-[#A1A1AA]">
+              <p className="mt-0.5 leading-relaxed text-[#A1AAB8]">
                 {callError || statusNote || 'The call has ended.'}
               </p>
             </div>
@@ -516,7 +516,7 @@ export default function CallOverlay() {
               type="button"
               onClick={onDismissBanner}
               aria-label="Dismiss call status"
-              className="rounded-lg p-1 text-[#A1A1AA] transition-colors hover:bg-[#111118] hover:text-[#FFFFFF]"
+              className="rounded-lg p-1 text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-[#FFFFFF]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -528,38 +528,38 @@ export default function CallOverlay() {
       {showTheaterModal && (
         <div
           ref={videoModalRef}
-          className={`fixed inset-0 z-[65] flex flex-col bg-[#050507] ${
+          className={`fixed inset-0 z-[65] flex flex-col bg-[#070B14] ${
             isFullscreen ? 'p-0' : 'p-2 sm:p-5'
           }`}
         >
           <div
-            className={`relative flex flex-1 flex-col overflow-hidden border border-[#383842] bg-[#0B0B10] ${
+            className={`relative flex flex-1 flex-col overflow-hidden border border-[#263449] bg-[#101827] ${
               isFullscreen ? 'rounded-none border-0' : 'mx-auto w-full max-w-5xl rounded-2xl'
             }`}
           >
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#383842] bg-[#050507] px-4 py-3 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#263449] bg-[#050B18] px-4 py-3 sm:px-6">
               <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
                   <Video className="h-4 w-4" />
                 </span>
                 <div>
                   <p className="font-display text-sm font-bold text-[#FFFFFF]">
                     {activeCallRoomTitle || 'Live Video Call'}
                   </p>
-                  <p className="flex items-center gap-2 text-[11px] text-[#A1A1AA]">
+                  <p className="flex items-center gap-2 text-[11px] text-[#A1AAB8]">
                     <span
                       className={`inline-block h-2 w-2 rounded-full ${
                         effectiveStatus === 'connected'
                           ? 'bg-emerald-400'
                           : effectiveStatus === 'reconnecting'
                           ? 'animate-ping bg-amber-400'
-                          : 'animate-pulse bg-[#A78BFA]'
+                          : 'animate-pulse bg-[#00B7FF]'
                       }`}
                     />
                     <span className="font-mono text-[#FFFFFF]">{statusLabel}</span>
                     {activeFilter !== 'none' && !isScreenSharing && (
-                      <span className="rounded bg-[#1b1033] px-1.5 py-0.5 text-[10px] font-semibold text-[#c4b5fd]">
+                      <span className="rounded bg-[#0B1A33] px-1.5 py-0.5 text-[10px] font-semibold text-[#00D4FF]">
                         Filter: {VIDEO_FILTERS.find((f) => f.id === activeFilter)?.label || activeFilter}
                       </span>
                     )}
@@ -579,7 +579,7 @@ export default function CallOverlay() {
                     setWidgetCollapsed(false);
                     setTheaterMinimized(true);
                   }}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#263449] bg-[#131D2D] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#0B1A33]"
                 >
                   <Minimize2 className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Minimize</span>
@@ -588,7 +588,7 @@ export default function CallOverlay() {
                   type="button"
                   onClick={toggleFullscreen}
                   aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                  className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-[#383842] bg-[#111118] p-2 text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                  className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-[#263449] bg-[#131D2D] p-2 text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#0B1A33]"
                 >
                   {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
                 </button>
@@ -618,7 +618,7 @@ export default function CallOverlay() {
               {remoteParticipants.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
                   <div className="relative flex h-24 w-24 items-center justify-center">
-                    <span className="absolute inset-0 animate-ping rounded-full bg-[#4B0082]/30" />
+                    <span className="absolute inset-0 animate-ping rounded-full bg-[#008CFF]/30" />
                     <AvatarBadge
                       src={user?.avatar}
                       name={user?.name}
@@ -628,7 +628,7 @@ export default function CallOverlay() {
                   <p className="font-display mt-4 text-base font-bold text-[#FFFFFF]">
                     {statusNote || 'Waiting for participant to answer...'}
                   </p>
-                  <p className="mt-1 text-xs text-[#A1A1AA]">
+                  <p className="mt-1 text-xs text-[#A1AAB8]">
                     Preview filters below while ringing!
                   </p>
                 </div>
@@ -650,7 +650,7 @@ export default function CallOverlay() {
                     return (
                       <div
                         key={peer.id}
-                        className="relative flex h-full min-h-[220px] items-center justify-center overflow-hidden rounded-2xl border border-[#383842] bg-[#050507]"
+                        className="relative flex h-full min-h-[220px] items-center justify-center overflow-hidden rounded-2xl border border-[#263449] bg-[#050B18]"
                       >
                         {hasLiveVideo ? (
                           <StreamVideo
@@ -666,13 +666,13 @@ export default function CallOverlay() {
                               sizeClass="h-24 w-24 text-2xl"
                             />
                             <p className="mt-3 text-sm font-bold text-[#FFFFFF]">{peer.name}</p>
-                            <p className="mt-1 text-xs text-[#A1A1AA]">
+                            <p className="mt-1 text-xs text-[#A1AAB8]">
                               {peer.videoOff ? 'Camera Off' : 'Connecting video...'}
                             </p>
                           </div>
                         )}
 
-                        <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-xl border border-[#383842] bg-[#0B0B10]/95 px-3 py-1.5 text-xs font-semibold text-[#FFFFFF]">
+                        <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-xl border border-[#263449] bg-[#101827]/95 px-3 py-1.5 text-xs font-semibold text-[#FFFFFF]">
                           <AvatarBadge
                             src={peer.avatar}
                             name={peer.name}
@@ -693,7 +693,7 @@ export default function CallOverlay() {
               )}
 
               {/* Local Self-Preview PiP */}
-              <div className="absolute bottom-4 right-4 z-20 h-32 w-24 overflow-hidden rounded-2xl border-2 border-[#5A189A] bg-[#050507] shadow-xl sm:h-40 sm:w-56">
+              <div className="absolute bottom-4 right-4 z-20 h-32 w-24 overflow-hidden rounded-2xl border-2 border-[#008CFF] bg-[#050B18] shadow-xl sm:h-40 sm:w-56">
                 {localStream && (!isVideoOff || isScreenSharing) ? (
                   <StreamVideo
                     stream={localStream}
@@ -702,18 +702,18 @@ export default function CallOverlay() {
                     className={`h-full w-full ${isScreenSharing ? 'object-contain' : 'object-cover'}`}
                   />
                 ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center bg-[#0B0B10] p-2 text-center">
+                  <div className="flex h-full w-full flex-col items-center justify-center bg-[#101827] p-2 text-center">
                     <AvatarBadge
                       src={user?.avatar}
                       name={user?.name}
                       sizeClass="h-11 w-11 text-xs"
                     />
-                    <span className="mt-1.5 text-[10px] font-semibold text-[#A1A1AA]">
+                    <span className="mt-1.5 text-[10px] font-semibold text-[#A1AAB8]">
                       Camera Off
                     </span>
                   </div>
                 )}
-                <div className="absolute bottom-1.5 left-2 flex items-center gap-1 rounded-md border border-[#383842] bg-[#050507]/95 px-1.5 py-0.5 text-[10px] font-semibold text-[#FFFFFF]">
+                <div className="absolute bottom-1.5 left-2 flex items-center gap-1 rounded-md border border-[#263449] bg-[#050B18]/95 px-1.5 py-0.5 text-[10px] font-semibold text-[#FFFFFF]">
                   <span>{isScreenSharing ? 'Screen' : 'You'}</span>
                   {isMuted && <MicOff className="h-2.5 w-2.5 text-red-400" />}
                 </div>
@@ -746,14 +746,14 @@ export default function CallOverlay() {
             )}
 
             {/* Bottom Call Controls */}
-            <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#383842] bg-[#050507] px-3 py-3 sm:gap-2.5 sm:py-3.5">
+            <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#263449] bg-[#050B18] px-3 py-3 sm:gap-2.5 sm:py-3.5">
               <button
                 type="button"
                 onClick={onToggleMute}
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
                   isMuted
                     ? 'border-red-500/50 bg-[#1c090c] text-red-200'
-                    : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                    : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF] hover:border-[#008CFF] hover:bg-[#0B1A33]'
                 }`}
               >
                 {isMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -766,7 +766,7 @@ export default function CallOverlay() {
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
                   isVideoOff
                     ? 'border-red-500/50 bg-[#1c090c] text-red-200'
-                    : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                    : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF] hover:border-[#008CFF] hover:bg-[#0B1A33]'
                 }`}
               >
                 {isVideoOff ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}
@@ -779,12 +779,12 @@ export default function CallOverlay() {
                 disabled={isScreenSharing}
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors disabled:opacity-40 ${
                   filterPanelOpen || activeFilter !== 'none'
-                    ? 'border-[#7c3aed] bg-[#4B0082] text-white'
-                    : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                    ? 'border-[#00B7FF] bg-[#008CFF] text-white'
+                    : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF] hover:border-[#008CFF] hover:bg-[#0B1A33]'
                 }`}
                 title="Video filters & face effects"
               >
-                <Sparkles className="h-4 w-4 text-[#c4b5fd]" />
+                <Sparkles className="h-4 w-4 text-[#00D4FF]" />
                 <span className="hidden sm:inline">Filters</span>
               </button>
 
@@ -794,7 +794,7 @@ export default function CallOverlay() {
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
                   isScreenSharing
                     ? 'border-emerald-500/50 bg-[#071f17] text-emerald-200'
-                    : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                    : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF] hover:border-[#008CFF] hover:bg-[#0B1A33]'
                 }`}
                 title={isScreenSharing ? 'Stop Sharing Screen' : 'Share Screen'}
               >
@@ -814,7 +814,7 @@ export default function CallOverlay() {
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
                   isSpeakerOff
                     ? 'border-red-500/50 bg-[#1c090c] text-red-200'
-                    : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                    : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF] hover:border-[#008CFF] hover:bg-[#0B1A33]'
                 }`}
                 title={isSpeakerOff ? 'Turn Speaker On' : 'Mute Speaker'}
               >
@@ -826,8 +826,8 @@ export default function CallOverlay() {
                 onClick={() => setAudioSettingsOpen((v) => !v)}
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
                   audioSettingsOpen
-                    ? 'border-[#7c3aed] bg-[#4B0082] text-white'
-                    : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                    ? 'border-[#00B7FF] bg-[#008CFF] text-white'
+                    : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF] hover:border-[#008CFF] hover:bg-[#0B1A33]'
                 }`}
                 title="Audio device & volume controls"
               >
@@ -838,7 +838,7 @@ export default function CallOverlay() {
                 <button
                   type="button"
                   onClick={onSwitchCamera}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-3 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#263449] bg-[#131D2D] px-3 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#0B1A33]"
                   title="Switch Front/Back Camera"
                 >
                   <SwitchCamera className="h-4 w-4" />
@@ -862,14 +862,14 @@ export default function CallOverlay() {
       {showFloatingWidget && (
         <div className="fixed bottom-3 right-3 z-[65] max-w-[calc(100vw-1.5rem)] pb-[env(safe-area-inset-bottom)] sm:bottom-4 sm:right-4 sm:max-w-sm">
           {widgetCollapsed ? (
-            <div className="animate-scale-pop flex items-center gap-2 rounded-2xl border border-[#5A189A] bg-[#0B0B10] px-3 py-2.5">
+            <div className="animate-scale-pop flex items-center gap-2 rounded-2xl border border-[#008CFF] bg-[#101827] px-3 py-2.5">
               <span
                 className={`h-2.5 w-2.5 shrink-0 rounded-full ${
                   effectiveStatus === 'connected'
                     ? 'bg-emerald-400'
                     : effectiveStatus === 'reconnecting'
                     ? 'animate-ping bg-amber-400'
-                    : 'animate-pulse bg-[#A78BFA]'
+                    : 'animate-pulse bg-[#00B7FF]'
                 }`}
               />
               <button
@@ -880,7 +880,7 @@ export default function CallOverlay() {
                 <p className="truncate text-[11px] font-bold text-[#FFFFFF]">
                   {callType === 'video' ? 'Video' : 'Voice'} · {statusLabel}
                 </p>
-                <p className="truncate text-[10px] text-[#A1A1AA]">
+                <p className="truncate text-[10px] text-[#A1AAB8]">
                   {activeCallRoomTitle || 'Active Call'}
                 </p>
               </button>
@@ -892,7 +892,7 @@ export default function CallOverlay() {
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${
                     isMuted
                       ? 'border-red-500/50 bg-[#1c090c] text-red-200'
-                      : 'border-[#383842] bg-[#111118] text-[#FFFFFF]'
+                      : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF]'
                   }`}
                 >
                   {isMuted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
@@ -903,7 +903,7 @@ export default function CallOverlay() {
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${
                     isSpeakerOff
                       ? 'border-red-500/50 bg-[#1c090c] text-red-200'
-                      : 'border-[#383842] bg-[#111118] text-[#FFFFFF]'
+                      : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF]'
                   }`}
                 >
                   {isSpeakerOff ? (
@@ -916,7 +916,7 @@ export default function CallOverlay() {
                   <button
                     type="button"
                     onClick={handleReturnToCall}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#4B0082] px-2 text-[11px] font-bold text-white"
+                    className="btn-primary inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold"
                   >
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
@@ -924,7 +924,7 @@ export default function CallOverlay() {
                 <button
                   type="button"
                   onClick={() => setWidgetCollapsed(false)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#383842] bg-[#111118] text-[#A1A1AA]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#263449] bg-[#131D2D] text-[#A1AAB8]"
                 >
                   <Maximize2 className="h-3.5 w-3.5" />
                 </button>
@@ -938,7 +938,7 @@ export default function CallOverlay() {
               </div>
             </div>
           ) : (
-            <div className="animate-scale-pop relative w-[308px] max-w-full overflow-hidden rounded-2xl border border-[#5A189A] bg-[#0B0B10] p-3.5 sm:w-[348px] sm:p-4">
+            <div className="animate-scale-pop relative w-[308px] max-w-full overflow-hidden rounded-2xl border border-[#008CFF] bg-[#101827] p-3.5 sm:w-[348px] sm:p-4">
               <div className="flex items-start justify-between gap-2.5">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <div className="relative flex shrink-0 items-center -space-x-2">
@@ -949,7 +949,7 @@ export default function CallOverlay() {
                           key={p?.id || 'me'}
                           src={p?.avatar}
                           name={p?.name}
-                          sizeClass="h-9 w-9 text-xs ring-2 ring-[#0B0B10]"
+                          sizeClass="h-9 w-9 text-xs ring-2 ring-[#101827]"
                         />
                       ))}
                   </div>
@@ -961,7 +961,7 @@ export default function CallOverlay() {
                             ? 'bg-emerald-400'
                             : effectiveStatus === 'reconnecting'
                             ? 'animate-ping bg-amber-400'
-                            : 'animate-pulse bg-[#A78BFA]'
+                            : 'animate-pulse bg-[#00B7FF]'
                         }`}
                       />
                       <p className="truncate text-xs font-bold text-[#FFFFFF]">
@@ -970,13 +970,13 @@ export default function CallOverlay() {
                           : 'Calling squad...'}
                       </p>
                     </div>
-                    <p className="mt-0.5 flex items-center gap-1.5 truncate font-mono text-[11px] text-[#A78BFA]">
+                    <p className="mt-0.5 flex items-center gap-1.5 truncate font-mono text-[11px] text-[#00B7FF]">
                       {effectiveStatus === 'reconnecting' && (
                         <RefreshCw className="h-3 w-3 shrink-0 animate-spin text-amber-300" />
                       )}
                       <span>{statusLabel}</span>
                       {activeCallRoomTitle && (
-                        <span className="truncate font-sans text-[#A1A1AA]">
+                        <span className="truncate font-sans text-[#A1AAB8]">
                           · {activeCallRoomTitle}
                         </span>
                       )}
@@ -990,7 +990,7 @@ export default function CallOverlay() {
                       type="button"
                       onClick={handleReturnToCall}
                       title="Expand Video Call"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#383842] bg-[#111118] text-[#c4b5fd] hover:border-[#5A189A] hover:text-white"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#263449] bg-[#131D2D] text-[#00D4FF] hover:border-[#008CFF] hover:text-white"
                     >
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </button>
@@ -998,7 +998,7 @@ export default function CallOverlay() {
                   <button
                     type="button"
                     onClick={() => setWidgetCollapsed(true)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#383842] bg-[#111118] text-[#A1A1AA] hover:border-[#5A189A] hover:text-white"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#263449] bg-[#131D2D] text-[#A1AAB8] hover:border-[#008CFF] hover:text-white"
                   >
                     <Minimize2 className="h-3.5 w-3.5" />
                   </button>
@@ -1017,7 +1017,7 @@ export default function CallOverlay() {
               )}
 
               {callType === 'video' && (
-                <div className="relative mt-3 aspect-video w-full overflow-hidden rounded-xl border border-[#383842] bg-[#050507]">
+                <div className="relative mt-3 aspect-video w-full overflow-hidden rounded-xl border border-[#263449] bg-[#050B18]">
                   {primaryRemoteHasVideo ? (
                     <StreamVideo
                       stream={primaryRemoteStream}
@@ -1045,12 +1045,12 @@ export default function CallOverlay() {
 
               {/* Voice Call Volume & Audio Device Controls */}
               {callType === 'voice' && (
-                <div className="mt-3 space-y-2 rounded-xl border border-[#27272F] bg-[#050507] p-2.5">
+                <div className="mt-3 space-y-2 rounded-xl border border-[#1B263B] bg-[#050B18] p-2.5">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={onToggleSpeaker}
-                      className="text-[#A1A1AA] hover:text-white"
+                      className="text-[#A1AAB8] hover:text-white"
                       title={isSpeakerOff ? 'Unmute speaker' : 'Mute speaker'}
                     >
                       {isSpeakerOff ? (
@@ -1073,7 +1073,7 @@ export default function CallOverlay() {
                       }}
                       className="cinema-slider flex-1 cursor-pointer"
                     />
-                    <span className="w-8 text-right font-mono text-[10px] text-[#A1A1AA]">
+                    <span className="w-8 text-right font-mono text-[10px] text-[#A1AAB8]">
                       {isSpeakerOff ? '0%' : `${Math.round(remoteVolume * 100)}%`}
                     </span>
                   </div>
@@ -1083,7 +1083,7 @@ export default function CallOverlay() {
                       aria-label="Select audio output device"
                       value={selectedAudioOutputId}
                       onChange={(e) => setSelectedAudioOutputId(e.target.value)}
-                      className="w-full rounded-lg border border-[#383842] bg-[#0B0B10] px-2 py-1.5 text-[10px] text-white focus:border-[#7c3aed] focus:outline-none"
+                      className="input-field w-full rounded-lg px-2 py-1.5 text-[10px]"
                     >
                       <option value="">Default Audio Output</option>
                       {audioOutputDevices.map((dev, idx) => (
@@ -1097,7 +1097,7 @@ export default function CallOverlay() {
               )}
 
               {(callError || (statusNote && effectiveStatus !== 'connected')) && (
-                <p className="mt-2.5 rounded-lg border border-[#383842] bg-[#050507] px-2.5 py-1.5 text-[11px] text-[#A1A1AA]">
+                <p className="mt-2.5 rounded-lg border border-[#263449] bg-[#050B18] px-2.5 py-1.5 text-[11px] text-[#A1AAB8]">
                   {callError || statusNote}
                 </p>
               )}
@@ -1109,7 +1109,7 @@ export default function CallOverlay() {
                   className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
                     isMuted
                       ? 'border-red-500/50 bg-[#1c090c] text-red-200'
-                      : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A]'
+                      : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF] hover:border-[#008CFF]'
                   }`}
                 >
                   {isMuted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
@@ -1122,7 +1122,7 @@ export default function CallOverlay() {
                   className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
                     isSpeakerOff
                       ? 'border-red-500/50 bg-[#1c090c] text-red-200'
-                      : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A]'
+                      : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF] hover:border-[#008CFF]'
                   }`}
                 >
                   {isSpeakerOff ? (
@@ -1140,7 +1140,7 @@ export default function CallOverlay() {
                     className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
                       isVideoOff
                         ? 'border-red-500/50 bg-[#1c090c] text-red-200'
-                        : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A]'
+                        : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF] hover:border-[#008CFF]'
                     }`}
                   >
                     {isVideoOff ? (

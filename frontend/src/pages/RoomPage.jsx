@@ -97,14 +97,14 @@ function RoomActionConfirmModal({
         aria-modal="true"
         aria-labelledby="room-confirm-modal-title"
         aria-describedby="room-confirm-modal-desc"
-        className="w-full max-w-md rounded-2xl border border-[#383842] bg-[#0B0B10] p-6"
+        className="w-full max-w-md rounded-2xl border border-[#263449] bg-[#101827] p-6"
       >
         <div className="flex items-start gap-3">
           <div
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
               danger
                 ? 'border-red-500/45 bg-[#1c090c] text-red-300'
-                : 'border-[#383842] bg-[#111118] text-[#A78BFA]'
+                : 'border-[#263449] bg-[#131D2D] text-[#00B7FF]'
             }`}
           >
             {svgName ? (
@@ -122,7 +122,7 @@ function RoomActionConfirmModal({
             </h2>
             <p
               id="room-confirm-modal-desc"
-              className="mt-1 text-xs leading-relaxed text-[#A1A1AA]"
+              className="mt-1 text-xs leading-relaxed text-[#A1AAB8]"
             >
               {description}
             </p>
@@ -135,7 +135,7 @@ function RoomActionConfirmModal({
             type="button"
             onClick={onCancel}
             disabled={submitting}
-            className="min-h-[40px] w-full rounded-xl border border-[#383842] bg-transparent px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#111118] disabled:opacity-50 sm:w-auto"
+            className="min-h-[40px] w-full rounded-xl border border-[#263449] bg-transparent px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#131D2D] disabled:opacity-50 sm:w-auto"
           >
             {cancelLabel}
           </button>
@@ -146,7 +146,7 @@ function RoomActionConfirmModal({
             className={`min-h-[40px] w-full rounded-xl px-4 py-2 text-xs font-bold text-[#FFFFFF] transition-colors disabled:opacity-60 sm:w-auto ${
               danger
                 ? 'border border-red-500/50 bg-red-700 hover:bg-red-600'
-                : 'bg-[#4B0082] hover:bg-[#5A189A]'
+                : 'bg-[#008CFF] hover:bg-[#00B7FF]'
             }`}
           >
             {submitting ? submittingLabel : confirmLabel}
@@ -1375,15 +1375,15 @@ export default function RoomPage({ getFallbackBackRoute }) {
 
   if (pageError || !room) {
     return (
-      <div className="min-h-full bg-[#050507] text-[#FFFFFF]">
+      <div className="min-h-full bg-[#070B14] text-[#FFFFFF]">
         <div className="mx-auto max-w-lg px-4 py-16">
-          <div className="rounded-2xl border border-[#383842] bg-[#0B0B10] p-8 text-center">
-            <AssetSvgIcon name="shield" className="mx-auto block h-11 w-11 text-[#A78BFA]" />
+          <div className="rounded-2xl border border-[#263449] bg-[#101827] p-8 text-center">
+            <AssetSvgIcon name="shield" className="mx-auto block h-11 w-11 text-[#00B7FF]" />
             <h1 className="font-display mt-4 text-xl font-bold text-[#FFFFFF]">Room Access Restricted</h1>
-            <p className="mt-2 text-sm text-[#A1A1AA]">{pageError || 'Room could not be opened.'}</p>
+            <p className="mt-2 text-sm text-[#A1AAB8]">{pageError || 'Room could not be opened.'}</p>
             <Link
               to="/dashboard"
-              className="mt-6 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#4B0082] px-6 py-2.5 text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+              className="btn-primary mt-6 inline-flex min-h-[40px] items-center justify-center rounded-xl px-6 py-2.5 text-sm font-bold"
             >
               Back to Dashboard
             </Link>
@@ -1398,7 +1398,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
   ).length;
 
   return (
-    <div className="relative min-h-full overflow-x-clip bg-black text-white">
+    <div className="relative min-h-full overflow-x-clip bg-[#070B14] text-white">
       <div className="mx-auto w-full max-w-[1440px] px-3 py-4 sm:px-5 sm:py-5 xl:px-6">
         {/* Termination Modal */}
         {terminationModal && (
@@ -1406,19 +1406,19 @@ export default function RoomPage({ getFallbackBackRoute }) {
             <div
               role="dialog"
               aria-modal="true"
-              className="w-full max-w-md rounded-2xl border border-[#383842] bg-[#0B0B10] p-7 text-center"
+              className="w-full max-w-md rounded-2xl border border-[#263449] bg-[#101827] p-7 text-center"
             >
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
-                <AssetSvgIcon name="shield" className="h-6 w-6 text-[#A78BFA]" />
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
+                <AssetSvgIcon name="shield" className="h-6 w-6 text-[#00B7FF]" />
               </div>
               <h2 className="font-display mt-4 text-xl font-bold text-[#FFFFFF]">
                 {terminationModal.title}
               </h2>
-              <p className="mt-2 text-sm text-[#A1A1AA]">{terminationModal.message}</p>
+              <p className="mt-2 text-sm text-[#A1AAB8]">{terminationModal.message}</p>
               <button
                 type="button"
                 onClick={() => navigate(terminationModal.actionTo, { replace: true })}
-                className="mt-6 min-h-[42px] w-full rounded-xl bg-[#4B0082] py-3 text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                className="btn-primary mt-6 min-h-[42px] w-full rounded-xl py-3 text-sm font-bold"
               >
                 {terminationModal.actionLabel}
               </button>
@@ -1519,15 +1519,15 @@ export default function RoomPage({ getFallbackBackRoute }) {
             <div
               role="dialog"
               aria-modal="true"
-              className="w-full max-w-md rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6"
+              className="w-full max-w-md rounded-2xl border border-[#263449] bg-[#101827] p-5 sm:p-6"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-[#27272F] pb-3.5">
+              <div className="flex items-center justify-between gap-3 border-b border-[#1B263B] pb-3.5">
                 <div>
                   <h2 className="font-display flex items-center gap-2 text-base font-bold text-[#FFFFFF]">
-                    <AssetSvgIcon name="addfriend" className="h-4 w-4 text-[#A78BFA]" />
+                    <AssetSvgIcon name="addfriend" className="h-4 w-4 text-[#00B7FF]" />
                     Summon Squad Directly
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                  <p className="mt-0.5 text-xs text-[#A1AAB8]">
                     They get an instant pop-in join prompt—zero codes needed.
                   </p>
                 </div>
@@ -1538,7 +1538,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     setInviteBuddyFeedback({ type: '', text: '' });
                   }}
                   aria-label="Close invite modal"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-[#A1A1AA] transition-colors hover:border-[#383842] hover:bg-[#111118] hover:text-[#FFFFFF]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-[#A1AAB8] transition-colors hover:border-[#263449] hover:bg-[#131D2D] hover:text-[#FFFFFF]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1558,17 +1558,17 @@ export default function RoomPage({ getFallbackBackRoute }) {
 
               <div className="mt-4 max-h-80 space-y-2.5 overflow-y-auto pr-1">
                 {buddies.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#383842] bg-[#050507] p-6 text-center">
-                    <AssetSvgIcon name="twopeople" className="mx-auto block h-7 w-7 text-[#A78BFA]" />
+                  <div className="rounded-xl border border-dashed border-[#263449] bg-[#050B18] p-6 text-center">
+                    <AssetSvgIcon name="twopeople" className="mx-auto block h-7 w-7 text-[#00B7FF]" />
                     <p className="mt-2 text-xs font-semibold text-[#FFFFFF]">
                       No squad members added yet
                     </p>
-                    <p className="mt-1 text-[11px] text-[#A1A1AA]">
+                    <p className="mt-1 text-[11px] text-[#A1AAB8]">
                       Add friends on the Squad page first to invite them with one click.
                     </p>
                     <Link
                       to="/buddies"
-                      className="mt-3 inline-flex min-h-[36px] items-center justify-center rounded-xl bg-[#4B0082] px-4 py-1.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                      className="btn-primary mt-3 inline-flex min-h-[36px] items-center justify-center rounded-xl px-4 py-1.5 text-xs font-bold"
                     >
                       Go to Squad
                     </Link>
@@ -1584,10 +1584,10 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     return (
                       <div
                         key={buddy.user_id}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-[#383842] bg-[#050507] p-3"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[#263449] bg-[#050B18] p-3"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#383842] bg-[#111118] text-xs font-bold text-[#FFFFFF]">
+                          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#263449] bg-[#131D2D] text-xs font-bold text-[#FFFFFF]">
                             {buddy.avatar ? (
                               <img
                                 src={buddy.avatar}
@@ -1598,8 +1598,8 @@ export default function RoomPage({ getFallbackBackRoute }) {
                               getInitials(buddy.name)
                             )}
                             <span
-                              className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#050507] ${
-                                buddy.is_online ? 'bg-emerald-400' : 'bg-[#71717A]'
+                              className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#050B18] ${
+                                buddy.is_online ? 'bg-emerald-400' : 'bg-[#718096]'
                               }`}
                             />
                           </div>
@@ -1609,7 +1609,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                             </p>
                             <p
                               className={`text-[11px] ${
-                                buddy.is_online ? 'text-emerald-300' : 'text-[#71717A]'
+                                buddy.is_online ? 'text-emerald-300' : 'text-[#718096]'
                               }`}
                             >
                               {buddy.is_online ? 'Online' : 'Offline'}
@@ -1629,7 +1629,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                             className={`min-h-[34px] shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-bold transition-colors ${
                               alreadyInvited
                                 ? 'border border-emerald-500/40 bg-[#071f17] text-emerald-300 hover:bg-[#0b2e22]'
-                                : 'bg-[#4B0082] text-[#FFFFFF] hover:bg-[#5A189A]'
+                                : 'bg-[#008CFF] text-[#FFFFFF] hover:bg-[#00B7FF]'
                             } disabled:opacity-50`}
                           >
                             {isInviting ? 'Sending...' : alreadyInvited ? 'Invited ✓' : 'Invite'}
@@ -1645,7 +1645,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
         )}
 
         {/* Room Header Control Bar */}
-        <header className="mb-4 rounded-2xl border border-[#383842] bg-[#0B0B10] px-4 py-3.5 sm:mb-5 sm:px-6 sm:py-4">
+        <header className="mb-4 rounded-2xl border border-[#263449] bg-[#101827] px-4 py-3.5 sm:mb-5 sm:px-6 sm:py-4">
           <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
             {/* Left: Back Button, Title, Actual Sync Status, Host & Participant Metadata */}
             <div className="min-w-0">
@@ -1655,9 +1655,9 @@ export default function RoomPage({ getFallbackBackRoute }) {
                   onClick={handleBackNavigation}
                   aria-label="Back to previous page"
                   title="Back"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#383842] bg-[#111118] text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#263449] bg-[#131D2D] text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
                 >
-                  <ArrowLeft className="h-4 w-4 text-[#A78BFA]" />
+                  <ArrowLeft className="h-4 w-4 text-[#00B7FF]" />
                 </button>
                 <h1
                   title={room.title}
@@ -1668,7 +1668,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                 <span
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                     socketConnected
-                      ? 'border-[#383842] bg-[#111118] text-[#FFFFFF]'
+                      ? 'border-[#263449] bg-[#131D2D] text-[#FFFFFF]'
                       : 'border-amber-500/45 bg-[#291b06] text-amber-200'
                   }`}
                 >
@@ -1688,8 +1688,8 @@ export default function RoomPage({ getFallbackBackRoute }) {
               </div>
 
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#383842] bg-[#050507] px-2.5 py-1 text-[#A1A1AA]">
-                  <AssetSvgIcon name="host" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#263449] bg-[#050B18] px-2.5 py-1 text-[#A1AAB8]">
+                  <AssetSvgIcon name="host" className="h-3.5 w-3.5 text-[#00B7FF]" />
                   Host:{' '}
                   <span className="font-semibold text-[#FFFFFF]">
                     {room.creator_name}
@@ -1697,13 +1697,13 @@ export default function RoomPage({ getFallbackBackRoute }) {
                   </span>
                 </span>
 
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#383842] bg-[#050507] px-2.5 py-1 text-[#FFFFFF]">
-                  <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#263449] bg-[#050B18] px-2.5 py-1 text-[#FFFFFF]">
+                  <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5 text-[#00B7FF]" />
                   <span>
                     {members.length}/{room.max_members} seats
                   </span>
-                  <span className="text-[#383842]">•</span>
-                  <span className="text-[#A1A1AA]">
+                  <span className="text-[#263449]">•</span>
+                  <span className="text-[#A1AAB8]">
                     {connectedMemberCount} online
                   </span>
                 </span>
@@ -1726,16 +1726,16 @@ export default function RoomPage({ getFallbackBackRoute }) {
                 type="button"
                 onClick={handleCopyCode}
                 title="Copy Room Code"
-                className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-[#383842] bg-[#050507] px-3 py-2 text-xs transition-colors hover:border-[#5A189A]"
+                className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-[#263449] bg-[#050B18] px-3 py-2 text-xs transition-colors hover:border-[#008CFF]"
               >
-                <span className="text-[#A1A1AA]">Code:</span>
+                <span className="text-[#A1AAB8]">Code:</span>
                 <span className="font-mono font-bold text-[#FFFFFF]">
                   {copiedCode ? 'Copied!' : room.room_code}
                 </span>
                 {copiedCode ? (
                   <Check className="h-3.5 w-3.5 text-emerald-400" />
                 ) : (
-                  <AssetSvgIcon name="copy" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <AssetSvgIcon name="copy" className="h-3.5 w-3.5 text-[#00B7FF]" />
                 )}
               </button>
 
@@ -1745,7 +1745,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                   setInviteBuddyFeedback({ type: '', text: '' });
                   setInviteModalOpen(true);
                 }}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#4B0082] px-3.5 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                className="btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
               >
                 <AssetSvgIcon name="addfriend" className="h-3.5 w-3.5 text-[#FFFFFF]" />
                 Invite Friend
@@ -1754,7 +1754,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
               <button
                 type="button"
                 onClick={() => setShareModalOpen(true)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#7c3aed] bg-[#6d28d9] px-3.5 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5b21b6]"
+                className="btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 Share Room
@@ -1763,12 +1763,12 @@ export default function RoomPage({ getFallbackBackRoute }) {
               <button
                 type="button"
                 onClick={handleCopyInvite}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#263449] bg-[#131D2D] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
               >
                 {copiedInvite ? (
                   <Check className="h-3.5 w-3.5 text-emerald-400" />
                 ) : (
-                  <AssetSvgIcon name="copy" className="h-3.5 w-3.5 text-[#A1A1AA]" />
+                  <AssetSvgIcon name="copy" className="h-3.5 w-3.5 text-[#A1AAB8]" />
                 )}
                 {copiedInvite ? 'Link Copied!' : 'Copy Link'}
               </button>
@@ -1776,7 +1776,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
               <button
                 type="button"
                 onClick={() => setLeaveConfirmOpen(true)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#383842] bg-transparent px-3.5 py-2 text-xs font-semibold text-[#A1A1AA] transition-colors hover:bg-[#111118] hover:text-[#FFFFFF]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#263449] bg-transparent px-3.5 py-2 text-xs font-semibold text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-[#FFFFFF]"
               >
                 <AssetSvgIcon name="logout" className="h-3.5 w-3.5" />
                 Leave
@@ -1836,7 +1836,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
               className={`cinema-player-container overflow-hidden ${
                 isFullscreen
                   ? 'fixed inset-0 z-[100] m-0 flex h-[100dvh] w-screen items-center justify-center rounded-none border-0 bg-black'
-                  : 'rounded-2xl border border-[#383842] bg-[#0B0B10]'
+                  : 'rounded-2xl border border-[#263449] bg-[#101827]'
               }`}
             >
               {playbackState?.source_type === 'external' &&
@@ -1862,9 +1862,9 @@ export default function RoomPage({ getFallbackBackRoute }) {
                 (() => {
                   const extPlatform = PLATFORM_BY_ID[playbackState.platform_id];
                   return (
-                    <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden bg-[#050507] p-6 text-center sm:p-10">
+                    <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden bg-[#050B18] p-6 text-center sm:p-10">
                       <div className="relative flex max-w-xl flex-col items-center">
-                        <div className="mb-3 rounded-2xl border border-[#383842] bg-[#0B0B10] px-5 py-3">
+                        <div className="mb-3 rounded-2xl border border-[#263449] bg-[#101827] px-5 py-3">
                           <PlatformLogo platformId={playbackState.platform_id} />
                         </div>
 
@@ -1873,7 +1873,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                             `${playbackState.platform_name || 'Streaming'} Watch Link Shared`}
                         </h2>
 
-                        <p className="mt-2 max-w-full truncate rounded-xl border border-[#383842] bg-[#0B0B10] px-3.5 py-1.5 font-mono text-[11px] text-[#A1A1AA]">
+                        <p className="mt-2 max-w-full truncate rounded-xl border border-[#263449] bg-[#101827] px-3.5 py-1.5 font-mono text-[11px] text-[#A1AAB8]">
                           {playbackState.external_url}
                         </p>
 
@@ -1892,7 +1892,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                             href={playbackState.external_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 rounded-xl bg-[#4B0082] px-6 py-3 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                            className="btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 text-xs font-bold"
                           >
                             <AssetSvgIcon name="sitenavigate" className="h-4 w-4 text-[#FFFFFF]" />
                             Open {playbackState.platform_name || 'Platform'}
@@ -1900,12 +1900,12 @@ export default function RoomPage({ getFallbackBackRoute }) {
                           <button
                             type="button"
                             onClick={() => handleCopyExternalUrl(playbackState.external_url)}
-                            className="inline-flex items-center gap-2 rounded-xl border border-[#383842] bg-[#111118] px-5 py-3 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                            className="inline-flex items-center gap-2 rounded-xl border border-[#263449] bg-[#131D2D] px-5 py-3 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
                           >
                             {copiedExternalUrl ? (
                               <Check className="h-4 w-4 text-emerald-400" />
                             ) : (
-                              <AssetSvgIcon name="copy" className="h-4 w-4 text-[#A1A1AA]" />
+                              <AssetSvgIcon name="copy" className="h-4 w-4 text-[#A1AAB8]" />
                             )}
                             {copiedExternalUrl ? 'Copied Successfully!' : 'Copy Link'}
                           </button>
@@ -1918,10 +1918,10 @@ export default function RoomPage({ getFallbackBackRoute }) {
                 <div className={isFullscreen ? 'relative flex h-full w-full flex-col bg-black' : 'w-full'}>
                   {/* Non-fullscreen Top Media & Sync Header */}
                   {!isFullscreen && (
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#383842] bg-[#0B0B10] px-4 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#263449] bg-[#101827] px-4 py-2.5">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
-                          <AssetSvgIcon name="movie" className="h-4 w-4 text-[#A78BFA]" />
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
+                          <AssetSvgIcon name="movie" className="h-4 w-4 text-[#00B7FF]" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1936,7 +1936,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                               labelOverride={videoSyncBadgeOverride}
                             />
                           </div>
-                          <p className="mt-0.5 truncate text-[11px] text-[#A1A1AA]">
+                          <p className="mt-0.5 truncate text-[11px] text-[#A1AAB8]">
                             Uploaded by {currentVideo.uploader_name}
                             {duration > 0 ? ` · ${formatDuration(duration)}` : ''}
                             {currentVideo.file_size ? ` · ${formatFileSize(currentVideo.file_size)}` : ''}
@@ -1944,7 +1944,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                         </div>
                       </div>
 
-                      <div className="text-[11px] font-medium text-[#A1A1AA]">
+                      <div className="text-[11px] font-medium text-[#A1AAB8]">
                         {readyCount}/{readiness.length} Ready
                       </div>
                     </div>
@@ -2075,7 +2075,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     {/* Fullscreen Top Bar (Title + Live Sync Status + Chat + Exit Full Screen) */}
                     {isFullscreen && (
                       <div
-                        className={`absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 border-b border-[#383842] bg-[#0B0B10]/95 px-4 py-3 transition-opacity duration-300 ${
+                        className={`absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 border-b border-[#263449] bg-[#101827]/95 px-4 py-3 transition-opacity duration-300 ${
                           controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
                         }`}
                       >
@@ -2084,7 +2084,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                             <p className="truncate text-sm font-bold text-[#FFFFFF]">
                               {currentVideo.title}
                             </p>
-                            <p className="truncate text-[11px] text-[#A1A1AA]">{room.title}</p>
+                            <p className="truncate text-[11px] text-[#A1AAB8]">{room.title}</p>
                           </div>
                           <PlayerSyncBadge
                             status={videoSyncStatus}
@@ -2100,14 +2100,14 @@ export default function RoomPage({ getFallbackBackRoute }) {
                             }}
                             className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                               fullscreenChatOpen
-                                ? 'border-[#5A189A] bg-[#4B0082] text-[#FFFFFF]'
-                                : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                                ? 'border-[#00B7FF] bg-[#008CFF] text-[#FFFFFF]'
+                                : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF] hover:border-[#008CFF] hover:bg-[#008CFF]'
                             }`}
                           >
-                            <AssetSvgIcon name="chat" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                            <AssetSvgIcon name="chat" className="h-3.5 w-3.5 text-[#00B7FF]" />
                             <span>Chat</span>
                             {unreadChat > 0 && !fullscreenChatOpen && (
-                              <span className="rounded-full bg-[#4B0082] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#FFFFFF]">
+                              <span className="rounded-full bg-[#008CFF] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#FFFFFF]">
                                 {unreadChat}
                               </span>
                             )}
@@ -2115,7 +2115,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                           <button
                             type="button"
                             onClick={toggleFullscreen}
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#263449] bg-[#131D2D] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
                           >
                             <Minimize className="h-3.5 w-3.5" />
                             <span>Exit Full Screen</span>
@@ -2126,14 +2126,14 @@ export default function RoomPage({ getFallbackBackRoute }) {
 
                     {/* Initial Media Loading Overlay */}
                     {videoLoading && !videoError && (
-                      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#050507] p-6 text-center">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+                      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#050B18] p-6 text-center">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
                           <Loader2 className="h-6 w-6 animate-spin" />
                         </div>
                         <p className="font-display mt-4 text-sm font-bold text-[#FFFFFF]">
                           Loading Video Stream...
                         </p>
-                        <p className="mt-1 max-w-sm truncate text-xs text-[#A1A1AA]">
+                        <p className="mt-1 max-w-sm truncate text-xs text-[#A1AAB8]">
                           {currentVideo.title}
                         </p>
                       </div>
@@ -2142,32 +2142,32 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     {/* Non-blocking Buffering Pill */}
                     {!videoLoading && !videoError && !autoplayBlocked && videoBuffering && (
                       <div
-                        className={`pointer-events-none absolute right-4 z-20 inline-flex items-center gap-2 rounded-full border border-[#5A189A] bg-[#0B0B10] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF] ${
+                        className={`pointer-events-none absolute right-4 z-20 inline-flex items-center gap-2 rounded-full border border-[#008CFF] bg-[#101827] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF] ${
                           isFullscreen ? 'top-16' : 'top-4'
                         }`}
                       >
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A78BFA]" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#00B7FF]" />
                         <span>Buffering stream...</span>
                       </div>
                     )}
 
                     {/* Stream Error State Overlay */}
                     {videoError && (
-                      <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0B0B10] p-6 text-center">
+                      <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#101827] p-6 text-center">
                         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/45 bg-[#1c090c] text-red-300">
                           <AssetSvgIcon name="info" className="h-6 w-6 text-red-300" />
                         </div>
                         <h3 className="font-display text-base font-bold text-[#FFFFFF]">
                           Unable to Play Video
                         </h3>
-                        <p className="mt-2 max-w-md text-xs leading-relaxed text-[#A1A1AA]">
+                        <p className="mt-2 max-w-md text-xs leading-relaxed text-[#A1AAB8]">
                           {videoError}
                         </p>
                         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                           <button
                             type="button"
                             onClick={handleRetryVideoStream}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#4B0082] px-5 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                            className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold"
                           >
                             <AssetSvgIcon name="sync" className="h-3.5 w-3.5 text-[#FFFFFF]" />
                             Retry Stream
@@ -2175,9 +2175,9 @@ export default function RoomPage({ getFallbackBackRoute }) {
                           <button
                             type="button"
                             onClick={() => jumpToMediaTab('queue')}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#263449] bg-[#131D2D] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
                           >
-                            <AssetSvgIcon name="movie" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                            <AssetSvgIcon name="movie" className="h-3.5 w-3.5 text-[#00B7FF]" />
                             Choose Another Video
                           </button>
                         </div>
@@ -2187,7 +2187,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     {/* Sync Notification Toast */}
                     {syncNotice && (
                       <div
-                        className={`pointer-events-none absolute left-4 z-20 rounded-full border border-[#383842] bg-[#0B0B10] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF] ${
+                        className={`pointer-events-none absolute left-4 z-20 rounded-full border border-[#263449] bg-[#101827] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF] ${
                           isFullscreen ? 'top-16' : 'top-4'
                         }`}
                       >
@@ -2198,17 +2198,17 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     {/* Browser Blocked Autoplay Fallback Overlay */}
                     {autoplayBlocked && !videoError && (
                       <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/90 p-5 text-center">
-                        <div className="max-w-sm rounded-2xl border border-[#383842] bg-[#0B0B10] p-6">
+                        <div className="max-w-sm rounded-2xl border border-[#263449] bg-[#101827] p-6">
                           <p className="font-display text-sm font-bold text-[#FFFFFF]">
                             Browser Paused Autoplay
                           </p>
-                          <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
+                          <p className="mt-1.5 text-xs leading-relaxed text-[#A1AAB8]">
                             Tap below to start playback and lock sync with the room.
                           </p>
                           <button
                             type="button"
                             onClick={handleManualPlay}
-                            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#4B0082] px-5 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                            className="btn-primary mt-4 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold"
                           >
                             <AssetSvgIcon name="playbold" className="h-4 w-4 text-[#FFFFFF]" />
                             Manual Play &amp; Sync
@@ -2226,7 +2226,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                           showControlsTemporarily();
                         }}
                         onClick={(e) => e.stopPropagation()}
-                        className={`absolute inset-x-0 bottom-0 z-20 border-t border-[#383842] bg-[#050507]/95 px-2.5 pb-2 pt-2 transition-opacity duration-300 sm:px-5 sm:pb-3.5 sm:pt-3 ${
+                        className={`absolute inset-x-0 bottom-0 z-20 border-t border-[#263449] bg-[#050B18]/95 px-2.5 pb-2 pt-2 transition-opacity duration-300 sm:px-5 sm:pb-3.5 sm:pt-3 ${
                           controlsVisible || !playbackState?.is_playing
                             ? 'opacity-100'
                             : 'pointer-events-none opacity-0'
@@ -2253,7 +2253,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                 disabled={videoLoading}
                                 value={Math.min(currentTime, duration || 100)}
                                 style={{
-                                  background: `linear-gradient(to right, #4B0082 0%, #4B0082 ${playedPct}%, #52525E ${playedPct}%, #52525E ${safeBufPct}%, #27272F ${safeBufPct}%, #27272F 100%)`,
+                                  background: `linear-gradient(to right, #008CFF 0%, #00B7FF ${playedPct}%, #475569 ${playedPct}%, #475569 ${safeBufPct}%, #1B263B ${safeBufPct}%, #1B263B 100%)`,
                                 }}
                                 onChange={(e) => {
                                   showControlsTemporarily();
@@ -2269,7 +2269,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                 }
                                 className="cinema-slider flex-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                               />
-                              <span className="w-10 font-mono text-[11px] text-[#A1A1AA] sm:w-12 sm:text-xs">
+                              <span className="w-10 font-mono text-[11px] text-[#A1AAB8] sm:w-12 sm:text-xs">
                                 {formatDuration(duration)}
                               </span>
                             </div>
@@ -2285,7 +2285,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                 showControlsTemporarily();
                                 handlePlaybackAction(playbackState?.is_playing ? 'pause' : 'play');
                               }}
-                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#4B0082] px-2.5 py-1.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:px-4 sm:py-2"
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#008CFF] px-2.5 py-1.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#00B7FF] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:px-4 sm:py-2"
                             >
                               {playbackState?.is_playing ? (
                                 <>
@@ -2311,9 +2311,9 @@ export default function RoomPage({ getFallbackBackRoute }) {
                               }}
                               title="Backward 10 seconds for all"
                               aria-label="Rewind 10 seconds"
-                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-xl border border-[#383842] bg-[#111118] px-2 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:px-2.5 sm:py-2"
+                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-xl border border-[#263449] bg-[#131D2D] px-2 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:px-2.5 sm:py-2"
                             >
-                              <AssetSvgIcon name="backword" className="h-4 w-4 text-[#A78BFA]" />
+                              <AssetSvgIcon name="backword" className="h-4 w-4 text-[#00B7FF]" />
                               <span className="hidden sm:inline">-10s</span>
                             </button>
 
@@ -2326,10 +2326,10 @@ export default function RoomPage({ getFallbackBackRoute }) {
                               }}
                               title="Forward 10 seconds for all"
                               aria-label="Forward 10 seconds"
-                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-xl border border-[#383842] bg-[#111118] px-2 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:px-2.5 sm:py-2"
+                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-xl border border-[#263449] bg-[#131D2D] px-2 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:px-2.5 sm:py-2"
                             >
                               <span className="hidden sm:inline">+10s</span>
-                              <AssetSvgIcon name="forword" className="h-4 w-4 text-[#A78BFA]" />
+                              <AssetSvgIcon name="forword" className="h-4 w-4 text-[#00B7FF]" />
                             </button>
 
                             <button
@@ -2345,11 +2345,11 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                   : 'Waiting for room socket connection'
                               }
                               aria-label="Resync with room"
-                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-2 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:px-3 sm:py-2"
+                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1.5 rounded-xl border border-[#263449] bg-[#131D2D] px-2 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:px-3 sm:py-2"
                             >
                               <AssetSvgIcon
                                 name="sync"
-                                className={`h-3.5 w-3.5 text-[#A78BFA] ${
+                                className={`h-3.5 w-3.5 text-[#00B7FF] ${
                                   syncPending ? 'animate-spin' : ''
                                 }`}
                               />
@@ -2365,7 +2365,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                 setIsMuted((m) => !m);
                               }}
                               aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
-                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-transparent p-2 text-[#A1A1AA] transition-colors hover:border-[#383842] hover:bg-[#111118] hover:text-[#FFFFFF] sm:min-h-[38px]"
+                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-transparent p-2 text-[#A1AAB8] transition-colors hover:border-[#263449] hover:bg-[#131D2D] hover:text-[#FFFFFF] sm:min-h-[38px]"
                               title={isMuted ? 'Unmute' : 'Mute'}
                             >
                               {isMuted ? (
@@ -2404,7 +2404,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                               className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors sm:min-h-[38px] sm:px-3.5 sm:py-2 ${
                                 myReadiness?.is_ready
                                   ? 'border-emerald-500/50 bg-[#071f17] text-emerald-300'
-                                  : 'border-[#383842] bg-[#111118] text-[#FFFFFF] hover:border-[#5A189A] hover:bg-[#5A189A]'
+                                  : 'border-[#263449] bg-[#131D2D] text-[#FFFFFF] hover:border-[#008CFF] hover:bg-[#008CFF]'
                               }`}
                             >
                               <AssetSvgIcon name="done" className="h-3.5 w-3.5" />
@@ -2419,7 +2419,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                             <button
                               type="button"
                               onClick={toggleFullscreen}
-                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-[#383842] bg-[#111118] p-2 text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] sm:min-h-[38px]"
+                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-[#263449] bg-[#131D2D] p-2 text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF] sm:min-h-[38px]"
                               title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Full Screen'}
                               aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
                             >
@@ -2437,20 +2437,20 @@ export default function RoomPage({ getFallbackBackRoute }) {
                 </div>
               ) : (
                 <div className="w-full">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#383842] bg-[#0B0B10] px-4 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#263449] bg-[#101827] px-4 py-2.5">
                     <span className="font-display text-xs font-bold text-[#FFFFFF]">
                       Theater Screen
                     </span>
                     <PlayerSyncBadge status={socketConnected ? 'idle' : 'reconnecting'} />
                   </div>
-                  <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden bg-[#050507] p-6 text-center sm:p-8">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA] sm:h-16 sm:w-16">
-                      <AssetSvgIcon name="movie" className="h-7 w-7 text-[#A78BFA] sm:h-8 sm:w-8" />
+                  <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden bg-[#050B18] p-6 text-center sm:p-8">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#263449] bg-[#131D2D] text-[#00B7FF] sm:h-16 sm:w-16">
+                      <AssetSvgIcon name="movie" className="h-7 w-7 text-[#00B7FF] sm:h-8 sm:w-8" />
                     </div>
                     <h2 className="font-display mt-4 text-base font-bold text-[#FFFFFF] sm:text-lg">
                       Theater Screen Ready — Pick Something to Watch
                     </h2>
-                    <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#A1A1AA]">
+                    <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#A1AAB8]">
                       Upload a video file from your device or paste a YouTube link below to start
                       synchronized playback together.
                     </p>
@@ -2458,7 +2458,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                       <button
                         type="button"
                         onClick={() => jumpToMediaTab('queue')}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#4B0082] px-4 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                        className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold"
                       >
                         <AssetSvgIcon name="upload" className="h-3.5 w-3.5 text-[#FFFFFF]" />
                         Upload Video
@@ -2466,9 +2466,9 @@ export default function RoomPage({ getFallbackBackRoute }) {
                       <button
                         type="button"
                         onClick={() => jumpToMediaTab('platforms')}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-4 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#263449] bg-[#131D2D] px-4 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
                       >
-                        <AssetSvgIcon name="tv" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                        <AssetSvgIcon name="tv" className="h-3.5 w-3.5 text-[#00B7FF]" />
                         Watch YouTube
                       </button>
                     </div>
@@ -2498,12 +2498,12 @@ export default function RoomPage({ getFallbackBackRoute }) {
 
             {/* Playback Readiness Strip */}
             {currentVideo && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#383842] bg-[#0B0B10] px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#263449] bg-[#101827] px-5 py-3.5">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold text-[#FFFFFF]">
                     Now Loaded: {currentVideo.title}
                   </p>
-                  <p className="text-xs text-[#A1A1AA]">
+                  <p className="text-xs text-[#A1AAB8]">
                     Playback Readiness: {readyCount} of {readiness.length} member(s) ready
                   </p>
                 </div>
@@ -2514,12 +2514,12 @@ export default function RoomPage({ getFallbackBackRoute }) {
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${
                         r.is_ready
                           ? 'border border-emerald-500/45 bg-[#071f17] text-emerald-300'
-                          : 'border border-[#383842] bg-[#050507] text-[#A1A1AA]'
+                          : 'border border-[#263449] bg-[#050B18] text-[#A1AAB8]'
                       }`}
                     >
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
-                          r.is_ready ? 'bg-emerald-400' : 'bg-[#71717A]'
+                          r.is_ready ? 'bg-emerald-400' : 'bg-[#718096]'
                         }`}
                       />
                       {r.name}
@@ -2532,14 +2532,14 @@ export default function RoomPage({ getFallbackBackRoute }) {
             {/* Media Source Switcher: Upload & Queue vs Streaming Platforms */}
             <div ref={mediaSectionRef} className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="inline-flex w-full flex-wrap gap-1.5 rounded-2xl border border-[#383842] bg-[#0B0B10] p-1.5 sm:w-auto">
+                <div className="inline-flex w-full flex-wrap gap-1.5 rounded-2xl border border-[#263449] bg-[#101827] p-1.5 sm:w-auto">
                   <button
                     type="button"
                     onClick={() => setActiveMediaTab('queue')}
                     className={`flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors sm:flex-initial sm:px-4 ${
                       activeMediaTab === 'queue'
-                        ? 'bg-[#4B0082] text-[#FFFFFF]'
-                        : 'border border-transparent text-[#A1A1AA] hover:bg-[#111118] hover:text-[#FFFFFF]'
+                        ? 'bg-[#008CFF] text-[#FFFFFF]'
+                        : 'border border-transparent text-[#A1AAB8] hover:bg-[#131D2D] hover:text-[#FFFFFF]'
                     }`}
                   >
                     <AssetSvgIcon name="upload" className="h-3.5 w-3.5" />
@@ -2550,8 +2550,8 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     onClick={() => setActiveMediaTab('platforms')}
                     className={`flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors sm:flex-initial sm:px-4 ${
                       activeMediaTab === 'platforms'
-                        ? 'bg-[#4B0082] text-[#FFFFFF]'
-                        : 'border border-transparent text-[#A1A1AA] hover:bg-[#111118] hover:text-[#FFFFFF]'
+                        ? 'bg-[#008CFF] text-[#FFFFFF]'
+                        : 'border border-transparent text-[#A1AAB8] hover:bg-[#131D2D] hover:text-[#FFFFFF]'
                     }`}
                   >
                     <AssetSvgIcon name="tv" className="h-3.5 w-3.5" />
@@ -2565,12 +2565,12 @@ export default function RoomPage({ getFallbackBackRoute }) {
                   onClick={() =>
                     commsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                   }
-                  className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[#383842] bg-[#0B0B10] px-4 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#111118] sm:w-auto lg:hidden"
+                  className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[#263449] bg-[#101827] px-4 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#131D2D] sm:w-auto lg:hidden"
                 >
-                  <AssetSvgIcon name="chat" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <AssetSvgIcon name="chat" className="h-3.5 w-3.5 text-[#00B7FF]" />
                   <span>Squad Comms</span>
                   {unreadChat > 0 && (
-                    <span className="rounded-full bg-[#4B0082] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#FFFFFF]">
+                    <span className="rounded-full bg-[#008CFF] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#FFFFFF]">
                       {unreadChat}
                     </span>
                   )}
@@ -2596,37 +2596,37 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     success={uploadSuccess}
                     onDismissSuccess={() => setUploadSuccess('')}
                     heading="Upload Video to Room"
-                    className="rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6"
+                    className="rounded-2xl border border-[#263449] bg-[#101827] p-5 sm:p-6"
                   />
 
                   {/* Room Videos Queue Card */}
-                  <div className="flex flex-col rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 sm:p-6">
-                    <div className="mb-4 flex flex-wrap items-start justify-between gap-2.5 border-b border-[#27272F] pb-3.5">
+                  <div className="flex flex-col rounded-2xl border border-[#263449] bg-[#101827] p-5 sm:p-6">
+                    <div className="mb-4 flex flex-wrap items-start justify-between gap-2.5 border-b border-[#1B263B] pb-3.5">
                       <div>
                         <h3 className="font-display flex items-center gap-2 text-sm font-bold text-[#FFFFFF]">
-                          <AssetSvgIcon name="queue" className="h-4 w-4 text-[#A78BFA]" />
+                          <AssetSvgIcon name="queue" className="h-4 w-4 text-[#00B7FF]" />
                           Room Queue
                         </h3>
-                        <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                        <p className="mt-0.5 text-xs text-[#A1AAB8]">
                           Click any uploaded video to load and sync it for everyone.
                         </p>
                       </div>
 
-                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#383842] bg-[#050507] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#FFFFFF]">
-                        <AssetSvgIcon name="movie" className="h-3 w-3 text-[#A78BFA]" />
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#263449] bg-[#050B18] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#FFFFFF]">
+                        <AssetSvgIcon name="movie" className="h-3 w-3 text-[#00B7FF]" />
                         {videos.length} {videos.length === 1 ? 'Item' : 'Items'}
                       </span>
                     </div>
 
                     {videos.length === 0 ? (
-                      <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#383842] bg-[#050507] px-5 py-12 text-center">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
-                          <AssetSvgIcon name="queue" className="h-5 w-5 text-[#A78BFA]" />
+                      <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#263449] bg-[#050B18] px-5 py-12 text-center">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
+                          <AssetSvgIcon name="queue" className="h-5 w-5 text-[#00B7FF]" />
                         </div>
                         <p className="font-display mt-3.5 text-sm font-bold text-[#FFFFFF]">
                           Your Room Queue is Empty
                         </p>
-                        <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#A1A1AA]">
+                        <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#A1AAB8]">
                           Upload a video file using the uploader alongside to queue it for
                           synchronized playback.
                         </p>
@@ -2647,8 +2647,8 @@ export default function RoomPage({ getFallbackBackRoute }) {
                               key={v.id}
                               className={`flex flex-wrap items-center justify-between gap-2.5 rounded-xl border p-3 transition-colors ${
                                 isSelected
-                                  ? 'border-[#5A189A] bg-[#140a24]'
-                                  : 'border-[#383842] bg-[#050507] hover:border-[#5A189A]'
+                                  ? 'border-[#008CFF] bg-[#0B1A33]'
+                                  : 'border-[#263449] bg-[#050B18] hover:border-[#008CFF]'
                               }`}
                             >
                               <div className="flex min-w-0 flex-1 basis-[210px] items-center gap-2.5 sm:gap-3">
@@ -2656,8 +2656,8 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                 <span
                                   className={`inline-flex h-6 w-7 shrink-0 items-center justify-center rounded-lg border font-mono text-[11px] font-bold ${
                                     isSelected
-                                      ? 'border-[#A78BFA]/50 bg-[#4B0082] text-[#FFFFFF]'
-                                      : 'border-[#383842] bg-[#111118] text-[#A1A1AA]'
+                                      ? 'border-[#00B7FF]/60 bg-[#008CFF] text-[#FFFFFF]'
+                                      : 'border-[#263449] bg-[#131D2D] text-[#A1AAB8]'
                                   }`}
                                 >
                                   #{idx + 1}
@@ -2667,12 +2667,12 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                 <div
                                   className={`relative flex aspect-video w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border sm:w-24 ${
                                     isSelected
-                                      ? 'border-[#A78BFA]/50 bg-[#0B0B10]'
-                                      : 'border-[#383842] bg-[#111118]'
+                                      ? 'border-[#00B7FF]/60 bg-[#101827]'
+                                      : 'border-[#263449] bg-[#131D2D]'
                                   }`}
                                 >
                                   {extLabel && (
-                                    <span className="absolute left-1.5 top-1 rounded border border-[#383842] bg-[#050507] px-1 py-0.5 font-mono text-[9px] font-bold text-[#A1A1AA]">
+                                    <span className="absolute left-1.5 top-1 rounded border border-[#263449] bg-[#050B18] px-1 py-0.5 font-mono text-[9px] font-bold text-[#A1AAB8]">
                                       {extLabel}
                                     </span>
                                   )}
@@ -2680,8 +2680,8 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                   <div
                                     className={`flex h-7 w-7 items-center justify-center rounded-full border ${
                                       isSelected
-                                        ? 'border-[#A78BFA]/50 bg-[#4B0082] text-[#FFFFFF]'
-                                        : 'border-[#383842] bg-[#050507] text-[#A78BFA]'
+                                        ? 'border-[#00B7FF]/60 bg-[#008CFF] text-[#FFFFFF]'
+                                        : 'border-[#263449] bg-[#050B18] text-[#00B7FF]'
                                     }`}
                                   >
                                     {isActivelyPlaying ? (
@@ -2692,7 +2692,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                   </div>
 
                                   {v.duration_seconds > 0 && (
-                                    <span className="absolute bottom-1 right-1 rounded border border-[#383842] bg-[#050507] px-1 py-0.5 font-mono text-[9px] font-semibold text-[#FFFFFF]">
+                                    <span className="absolute bottom-1 right-1 rounded border border-[#263449] bg-[#050B18] px-1 py-0.5 font-mono text-[9px] font-semibold text-[#FFFFFF]">
                                       {formatDuration(v.duration_seconds)}
                                     </span>
                                   )}
@@ -2712,12 +2712,12 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                         className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                                           isActivelyPlaying
                                             ? 'border-emerald-500/45 bg-[#071f17] text-emerald-300'
-                                            : 'border-[#5A189A] bg-[#0B0B10] text-[#A78BFA]'
+                                            : 'border-[#008CFF] bg-[#101827] text-[#00D4FF]'
                                         }`}
                                       >
                                         <span
                                           className={`h-1.5 w-1.5 rounded-full ${
-                                            isActivelyPlaying ? 'bg-emerald-400' : 'bg-[#A78BFA]'
+                                            isActivelyPlaying ? 'bg-emerald-400' : 'bg-[#00B7FF]'
                                           }`}
                                         />
                                         {isActivelyPlaying ? 'Playing Now' : 'Loaded'}
@@ -2725,16 +2725,16 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                     )}
                                   </div>
 
-                                  <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[#A1A1AA]">
+                                  <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[#A1AAB8]">
                                     <span className="inline-flex items-center gap-1">
-                                      <AssetSvgIcon name="personsingle" className="h-3 w-3 text-[#71717A]" />
+                                      <AssetSvgIcon name="personsingle" className="h-3 w-3 text-[#718096]" />
                                       {v.uploader_name}
                                     </span>
-                                    <span className="text-[#383842]">•</span>
+                                    <span className="text-[#263449]">•</span>
                                     <span>{formatFileSize(v.file_size)}</span>
-                                    <span className="text-[#383842]">•</span>
+                                    <span className="text-[#263449]">•</span>
                                     <span className="inline-flex items-center gap-1">
-                                      <AssetSvgIcon name="time" className="h-3 w-3 text-[#71717A]" />
+                                      <AssetSvgIcon name="time" className="h-3 w-3 text-[#718096]" />
                                       {v.duration_seconds
                                         ? formatDuration(v.duration_seconds)
                                         : 'Duration pending'}
@@ -2751,8 +2751,8 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                   disabled={isSelected}
                                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold transition-colors ${
                                     isSelected
-                                      ? 'cursor-default border border-[#5A189A] bg-[#0B0B10] text-[#A78BFA]'
-                                      : 'bg-[#4B0082] text-[#FFFFFF] hover:bg-[#5A189A]'
+                                      ? 'cursor-default border border-[#008CFF] bg-[#101827] text-[#00D4FF]'
+                                      : 'bg-[#008CFF] text-[#FFFFFF] hover:bg-[#00B7FF]'
                                   }`}
                                 >
                                   {isSelected ? (
@@ -2818,10 +2818,10 @@ export default function RoomPage({ getFallbackBackRoute }) {
             return (
               <aside
                 ref={commsSectionRef}
-                className="flex h-[500px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[#383842] bg-[#0B0B10] sm:h-[560px] lg:sticky lg:top-20 lg:col-span-4 lg:h-[calc(100vh-6.5rem)] lg:max-h-[720px] lg:min-h-[560px]"
+                className="flex h-[500px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[#263449] bg-[#101827] sm:h-[560px] lg:sticky lg:top-20 lg:col-span-4 lg:h-[calc(100vh-6.5rem)] lg:max-h-[720px] lg:min-h-[560px]"
               >
                 {/* Call Controls Bar inside Squad Comms Header */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#383842] bg-[#050507] px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#263449] bg-[#050B18] px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span
                       className={`h-2 w-2 shrink-0 rounded-full ${
@@ -2832,7 +2832,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                       <h2 className="font-display truncate text-xs font-bold tracking-wide text-[#FFFFFF]">
                         Squad Comms
                       </h2>
-                      <p className="text-[10px] text-[#A1A1AA]">
+                      <p className="text-[10px] text-[#A1AAB8]">
                         {socketConnected
                           ? `${connectedMemberCount} online`
                           : 'Reconnecting socket...'}
@@ -2860,9 +2860,9 @@ export default function RoomPage({ getFallbackBackRoute }) {
                       }
                       disabled={callBusy}
                       title="Start Video Call with room participants"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-2.5 py-1.5 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#263449] bg-[#131D2D] px-2.5 py-1.5 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF] disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      <AssetSvgIcon name="vcall" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                      <AssetSvgIcon name="vcall" className="h-3.5 w-3.5 text-[#00B7FF]" />
                       <span>Video Call</span>
                     </button>
                   </div>
@@ -2894,7 +2894,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                   )}
 
                 {/* Chatboard & Members Tabs */}
-                <div className="grid grid-cols-2 gap-1.5 border-b border-[#383842] bg-[#050507] p-2">
+                <div className="grid grid-cols-2 gap-1.5 border-b border-[#263449] bg-[#050B18] p-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -2903,19 +2903,19 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     }}
                     className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-colors ${
                       activeTab === 'chat'
-                        ? 'bg-[#4B0082] text-[#FFFFFF]'
-                        : 'border border-transparent text-[#A1A1AA] hover:bg-[#111118] hover:text-[#FFFFFF]'
+                        ? 'bg-[#008CFF] text-[#FFFFFF]'
+                        : 'border border-transparent text-[#A1AAB8] hover:bg-[#131D2D] hover:text-[#FFFFFF]'
                     }`}
                   >
                     <AssetSvgIcon
                       name="chat"
                       className={`h-3.5 w-3.5 ${
-                        activeTab === 'chat' ? 'text-[#FFFFFF]' : 'text-[#A78BFA]'
+                        activeTab === 'chat' ? 'text-[#FFFFFF]' : 'text-[#00B7FF]'
                       }`}
                     />
                     <span>Chatboard</span>
                     {unreadChat > 0 && (
-                      <span className="rounded-full border border-[#A78BFA]/40 bg-[#140a24] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#FFFFFF]">
+                      <span className="rounded-full border border-[#00B7FF]/40 bg-[#0B1A33] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#FFFFFF]">
                         {unreadChat}
                       </span>
                     )}
@@ -2926,22 +2926,22 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     onClick={() => setActiveTab('members')}
                     className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-colors ${
                       activeTab === 'members'
-                        ? 'bg-[#4B0082] text-[#FFFFFF]'
-                        : 'border border-transparent text-[#A1A1AA] hover:bg-[#111118] hover:text-[#FFFFFF]'
+                        ? 'bg-[#008CFF] text-[#FFFFFF]'
+                        : 'border border-transparent text-[#A1AAB8] hover:bg-[#131D2D] hover:text-[#FFFFFF]'
                     }`}
                   >
                     <AssetSvgIcon
                       name="twopeople"
                       className={`h-3.5 w-3.5 ${
-                        activeTab === 'members' ? 'text-[#FFFFFF]' : 'text-[#A78BFA]'
+                        activeTab === 'members' ? 'text-[#FFFFFF]' : 'text-[#00B7FF]'
                       }`}
                     />
                     <span>Members</span>
                     <span
                       className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold ${
                         activeTab === 'members'
-                          ? 'bg-[#050507]/40 text-[#FFFFFF]'
-                          : 'border border-[#383842] bg-[#111118] text-[#A1A1AA]'
+                          ? 'bg-[#050B18]/40 text-[#FFFFFF]'
+                          : 'border border-[#263449] bg-[#131D2D] text-[#A1AAB8]'
                       }`}
                     >
                       {members.length}/{room.max_members}
@@ -2957,7 +2957,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                 {activeTab === 'chat' ? (
                   <>
                     {/* Chat Messages (independent scrolling — never moves the video player!) */}
-                    <div className="relative flex flex-1 flex-col overflow-hidden bg-[#0B0B10]">
+                    <div className="relative flex flex-1 flex-col overflow-hidden bg-[#101827]">
                       <div
                         ref={chatScrollContainerRef}
                         onScroll={handleChatScroll}
@@ -2968,13 +2968,13 @@ export default function RoomPage({ getFallbackBackRoute }) {
                       >
                         {chatMessages.length === 0 ? (
                           <div className="flex h-full flex-col items-center justify-center px-4 py-10 text-center">
-                            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
-                              <AssetSvgIcon name="chat" className="h-5 w-5 text-[#A78BFA]" />
+                            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
+                              <AssetSvgIcon name="chat" className="h-5 w-5 text-[#00B7FF]" />
                             </div>
                             <p className="font-display mt-3 text-xs font-bold text-[#FFFFFF]">
                               No messages yet
                             </p>
-                            <p className="mt-1 max-w-[220px] text-[11px] leading-relaxed text-[#A1A1AA]">
+                            <p className="mt-1 max-w-[220px] text-[11px] leading-relaxed text-[#A1AAB8]">
                               Say hello to the squad, reply to messages, or react with emojis.
                             </p>
                           </div>
@@ -2983,7 +2983,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                             if (msg.message_type === 'system') {
                               return (
                                 <div key={msg.id} className="flex justify-center">
-                                  <span className="rounded-full border border-[#383842] bg-[#050507] px-3 py-1 text-center text-[11px] text-[#A1A1AA]">
+                                  <span className="rounded-full border border-[#263449] bg-[#050B18] px-3 py-1 text-center text-[11px] text-[#A1AAB8]">
                                     {msg.message}
                                   </span>
                                 </div>
@@ -3022,9 +3022,9 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                 id={`chat-msg-${msg.id}`}
                                 className={`group relative flex items-end gap-2.5 rounded-xl px-1 py-0.5 transition-colors duration-300 ${
                                   isMe ? 'flex-row-reverse' : 'flex-row'
-                                } ${isHighlighted ? 'bg-[#4B0082]/35 ring-1 ring-[#A78BFA]/60' : ''}`}
+                                } ${isHighlighted ? 'bg-[#0B1A33] ring-1 ring-[#00B7FF]/70' : ''}`}
                               >
-                                <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#383842] bg-[#111118] text-[10px] font-bold text-[#FFFFFF]">
+                                <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#263449] bg-[#131D2D] text-[10px] font-bold text-[#FFFFFF]">
                                   {senderAvatar ? (
                                     <img
                                       src={senderAvatar}
@@ -3046,11 +3046,11 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                       {senderName}
                                     </span>
                                     {isSenderHost && (
-                                      <span className="inline-flex items-center gap-0.5 rounded border border-[#5A189A] bg-[#140a24] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#A78BFA]">
+                                      <span className="inline-flex items-center gap-0.5 rounded border border-[#008CFF] bg-[#0B1A33] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#00D4FF]">
                                         Host
                                       </span>
                                     )}
-                                    <span className="font-mono text-[10px] text-[#71717A]">
+                                    <span className="font-mono text-[10px] text-[#718096]">
                                       {formatTimeOnly(msg.created_at)}
                                     </span>
                                   </div>
@@ -3063,8 +3063,8 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                     <div
                                       className={`max-w-full break-words rounded-2xl border px-3.5 py-2 text-xs leading-relaxed text-[#FFFFFF] ${
                                         isMe
-                                          ? 'rounded-tr-sm border-[#5A189A] bg-[#4B0082]'
-                                          : 'rounded-tl-sm border-[#383842] bg-[#111118]'
+                                          ? 'rounded-tr-sm border-[#008CFF] bg-[#008CFF]'
+                                          : 'rounded-tl-sm border-[#263449] bg-[#131D2D]'
                                       }`}
                                     >
                                       {/* Quoted Reply Preview (click jumps & highlights original message) */}
@@ -3074,12 +3074,12 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                           onClick={() => jumpToMessage(msg.reply_to.id)}
                                           className={`mb-2 block w-full rounded-lg border-l-2 px-2.5 py-1.5 text-left text-[11px] transition-colors ${
                                             isMe
-                                              ? 'border-[#c4b5fd] bg-black/30 hover:bg-black/45'
-                                              : 'border-[#7c3aed] bg-[#050507] hover:bg-[#1a1a24]'
+                                              ? 'border-[#00D4FF] bg-black/30 hover:bg-black/45'
+                                              : 'border-[#008CFF] bg-[#050B18] hover:bg-[#131D2D]'
                                           }`}
                                           title="Jump to original message"
                                         >
-                                          <p className="font-semibold text-[#c4b5fd]">
+                                          <p className="font-semibold text-[#00D4FF]">
                                             {Number(msg.reply_to.sender_id) === Number(user?.id)
                                               ? 'You'
                                               : msg.reply_to.sender_name || 'Member'}
@@ -3129,7 +3129,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                         }}
                                         aria-label="React to message"
                                         title="React"
-                                        className="rounded-lg p-1 text-[#A1A1AA] transition-colors hover:bg-[#1a1a24] hover:text-white"
+                                        className="rounded-lg p-1 text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-white"
                                       >
                                         <SmilePlus className="h-3.5 w-3.5" />
                                       </button>
@@ -3141,7 +3141,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                         }}
                                         aria-label="Reply to message"
                                         title="Reply"
-                                        className="rounded-lg p-1 text-[#A1A1AA] transition-colors hover:bg-[#1a1a24] hover:text-white"
+                                        className="rounded-lg p-1 text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-white"
                                       >
                                         <CornerUpLeft className="h-3.5 w-3.5" />
                                       </button>
@@ -3151,7 +3151,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                     {isPickerOpen && (
                                       <div
                                         onClick={(e) => e.stopPropagation()}
-                                        className={`animate-scale-pop absolute bottom-full z-20 mb-1.5 flex items-center gap-1 rounded-full border border-[#5A189A] bg-[#0B0B10] px-2 py-1 shadow-xl ${
+                                        className={`animate-scale-pop absolute bottom-full z-20 mb-1.5 flex items-center gap-1 rounded-full border border-[#008CFF] bg-[#101827] px-2 py-1 shadow-xl ${
                                           isMe ? 'right-0' : 'left-0'
                                         }`}
                                       >
@@ -3167,7 +3167,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                               type="button"
                                               onClick={() => handleToggleReaction(msg.id, emoji)}
                                               className={`flex h-7 w-7 items-center justify-center rounded-full text-sm transition-transform hover:scale-125 ${
-                                                myReacted ? 'bg-[#4B0082]' : 'hover:bg-[#1a1a24]'
+                                                myReacted ? 'bg-[#008CFF]' : 'hover:bg-[#131D2D]'
                                               }`}
                                               title={`React with ${emoji}`}
                                             >
@@ -3203,8 +3203,8 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                             onClick={() => handleToggleReaction(msg.id, r.emoji)}
                                             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
                                               iReacted
-                                                ? 'border-[#7c3aed] bg-[#2e1065] text-white'
-                                                : 'border-[#383842] bg-[#111118] text-[#A1A1AA] hover:border-[#5A189A] hover:text-white'
+                                                ? 'border-[#00B7FF] bg-[#0B1A33] text-white'
+                                                : 'border-[#263449] bg-[#131D2D] text-[#A1AAB8] hover:border-[#008CFF] hover:text-white'
                                             }`}
                                           >
                                             <span>{r.emoji}</span>
@@ -3227,7 +3227,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                         <button
                           type="button"
                           onClick={() => scrollChatToBottom(true)}
-                          className="animate-scale-pop absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#7c3aed] bg-[#4B0082] px-3.5 py-1.5 text-xs font-bold text-white shadow-lg transition-colors hover:bg-[#5A189A]"
+                          className="animate-scale-pop absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#00B7FF] bg-[#008CFF] px-3.5 py-1.5 text-xs font-bold text-white shadow-lg transition-colors hover:bg-[#00B7FF]"
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
                           <span>
@@ -3279,9 +3279,9 @@ export default function RoomPage({ getFallbackBackRoute }) {
 
                     {/* Reply Preview Bar above Input */}
                     {replyingTo && (
-                      <div className="flex items-center justify-between gap-2 border-t border-[#5A189A]/60 bg-[#140a24] px-3 py-2">
-                        <div className="min-w-0 border-l-2 border-[#A78BFA] pl-2.5">
-                          <p className="text-[10px] font-bold text-[#c4b5fd]">
+                      <div className="flex items-center justify-between gap-2 border-t border-[#008CFF]/60 bg-[#0B1A33] px-3 py-2">
+                        <div className="min-w-0 border-l-2 border-[#00B7FF] pl-2.5">
+                          <p className="text-[10px] font-bold text-[#00D4FF]">
                             Replying to{' '}
                             {Number(replyingTo.sender_id) === Number(user?.id)
                               ? 'yourself'
@@ -3293,7 +3293,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                           type="button"
                           onClick={() => setReplyingTo(null)}
                           aria-label="Cancel reply"
-                          className="rounded-md p-1 text-[#A1A1AA] hover:bg-white/10 hover:text-white"
+                          className="rounded-md p-1 text-[#A1AAB8] hover:bg-[#131D2D] hover:text-white"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -3301,7 +3301,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     )}
 
                     {/* Quick Emoji Reactions */}
-                    <div className="flex items-center justify-between gap-2 border-t border-[#383842] bg-[#050507] px-3 pt-2.5">
+                    <div className="flex items-center justify-between gap-2 border-t border-[#263449] bg-[#050B18] px-3 pt-2.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {REACTION_EMOJIS.map((emoji) => (
                           <button
@@ -3309,7 +3309,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                             type="button"
                             disabled={sendingChat || !socketConnected}
                             onClick={() => sendChatText(emoji)}
-                            className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-[#383842] bg-[#111118] px-2 py-1 text-sm transition-colors hover:border-[#5A189A] hover:bg-[#4B0082] disabled:cursor-not-allowed disabled:opacity-45"
+                            className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-[#263449] bg-[#131D2D] px-2 py-1 text-sm transition-colors hover:border-[#008CFF] hover:bg-[#008CFF] disabled:cursor-not-allowed disabled:opacity-45"
                             title={`Send ${emoji}`}
                             aria-label={`Send ${emoji}`}
                           >
@@ -3318,7 +3318,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                         ))}
                       </div>
                       {chatInput.length > 1700 && (
-                        <span className="font-mono text-[10px] text-[#A1A1AA]">
+                        <span className="font-mono text-[10px] text-[#A1AAB8]">
                           {chatInput.length}/2000
                         </span>
                       )}
@@ -3327,7 +3327,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     {/* Chat Input & Send */}
                     <form
                       onSubmit={handleSendChat}
-                      className="flex items-center gap-2 bg-[#050507] p-3 pt-2"
+                      className="flex items-center gap-2 bg-[#050B18] p-3 pt-2"
                     >
                       <input
                         ref={chatInputRef}
@@ -3344,12 +3344,12 @@ export default function RoomPage({ getFallbackBackRoute }) {
                         }
                         maxLength={2000}
                         aria-label="Chat message"
-                        className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-[#383842] bg-[#0B0B10] px-3.5 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#71717A] transition-colors focus:border-[#4B0082] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55"
+                        className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-[#263449] bg-[#101827] px-3.5 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#718096] transition-colors focus:border-[#00B7FF] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55"
                       />
                       <button
                         type="submit"
                         disabled={sendingChat || !chatInput.trim() || !socketConnected}
-                        className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#4B0082] text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#008CFF] text-[#FFFFFF] transition-colors hover:bg-[#00B7FF] disabled:cursor-not-allowed disabled:opacity-45"
                         title="Send message"
                         aria-label="Send message"
                       >
@@ -3362,9 +3362,9 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     </form>
                   </>
                 ) : (
-                  <div className="flex-1 space-y-4 overflow-y-auto bg-[#0B0B10] p-4">
+                  <div className="flex-1 space-y-4 overflow-y-auto bg-[#101827] p-4">
                     {/* Live Presence Summary */}
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#27272F] bg-[#050507] px-3.5 py-2 text-[11px]">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#1B263B] bg-[#050B18] px-3.5 py-2 text-[11px]">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-[#FFFFFF]">
                         <span
                           className={`h-2 w-2 rounded-full ${
@@ -3375,7 +3375,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                           ? `${connectedMemberCount} online now`
                           : 'Waiting for connection...'}
                       </span>
-                      <span className="font-mono text-[#A1A1AA]">
+                      <span className="font-mono text-[#A1AAB8]">
                         {members.length}/{room.max_members} seats
                       </span>
                     </div>
@@ -3392,10 +3392,10 @@ export default function RoomPage({ getFallbackBackRoute }) {
                         return (
                           <div
                             key={m.user_id}
-                            className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#383842] bg-[#050507] p-3 transition-colors hover:border-[#5A189A]"
+                            className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#263449] bg-[#050B18] p-3 transition-colors hover:border-[#008CFF]"
                           >
                             <div className="flex min-w-0 items-center gap-3">
-                              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#383842] bg-[#111118] text-xs font-bold text-[#FFFFFF]">
+                              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#263449] bg-[#131D2D] text-xs font-bold text-[#FFFFFF]">
                                 {m.avatar ? (
                                   <img
                                     src={m.avatar}
@@ -3407,8 +3407,8 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                 )}
                                 <span
                                   title={isMemberOnline ? 'Online' : 'Offline'}
-                                  className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-[#050507] ${
-                                    isMemberOnline ? 'bg-emerald-400' : 'bg-[#71717A]'
+                                  className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-[#050B18] ${
+                                    isMemberOnline ? 'bg-emerald-400' : 'bg-[#718096]'
                                   }`}
                                 />
                               </div>
@@ -3418,8 +3418,8 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                     {m.name} {isMe && '(You)'}
                                   </span>
                                   {isHostMember && (
-                                    <span className="inline-flex items-center gap-0.5 rounded-md border border-[#5A189A] bg-[#140a24] px-1.5 py-0.5 text-[10px] font-semibold text-[#A78BFA]">
-                                      <AssetSvgIcon name="host" className="h-2.5 w-2.5 text-[#A78BFA]" />
+                                    <span className="inline-flex items-center gap-0.5 rounded-md border border-[#008CFF] bg-[#0B1A33] px-1.5 py-0.5 text-[10px] font-semibold text-[#00D4FF]">
+                                      <AssetSvgIcon name="host" className="h-2.5 w-2.5 text-[#00B7FF]" />
                                       Host
                                     </span>
                                   )}
@@ -3435,7 +3435,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                 </div>
                                 <p
                                   className={`mt-0.5 text-[11px] ${
-                                    isMemberOnline ? 'text-emerald-300' : 'text-[#71717A]'
+                                    isMemberOnline ? 'text-emerald-300' : 'text-[#718096]'
                                   }`}
                                 >
                                   {isMemberOnline
@@ -3478,7 +3478,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                     disabled={callBusy}
                                     title={`Video call ${m.name}`}
                                     aria-label={`Video call ${m.name}`}
-                                    className="rounded-lg border border-[#383842] bg-[#111118] p-1.5 text-[#A78BFA] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] hover:text-[#FFFFFF] disabled:cursor-not-allowed disabled:opacity-40"
+                                    className="rounded-lg border border-[#263449] bg-[#131D2D] p-1.5 text-[#00B7FF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF] hover:text-[#FFFFFF] disabled:cursor-not-allowed disabled:opacity-40"
                                   >
                                     <AssetSvgIcon name="vcall" className="h-3.5 w-3.5" />
                                   </button>
@@ -3490,9 +3490,9 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                   onClick={() => handleMemberBuddyAction(m.user_id, rel)}
                                   disabled={buddyBusy}
                                   title="Send buddy request"
-                                  className="inline-flex items-center gap-1 rounded-lg border border-[#383842] bg-[#111118] px-2 py-1.5 text-[11px] font-medium text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A] disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[#263449] bg-[#131D2D] px-2 py-1.5 text-[11px] font-medium text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF] disabled:opacity-50"
                                 >
-                                  <AssetSvgIcon name="addfriend" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                                  <AssetSvgIcon name="addfriend" className="h-3.5 w-3.5 text-[#00B7FF]" />
                                   <span className="hidden sm:inline">Add Buddy</span>
                                 </button>
                               )}
@@ -3502,7 +3502,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                   onClick={() => handleMemberBuddyAction(m.user_id, rel)}
                                   disabled={buddyBusy}
                                   title="Click to cancel sent request"
-                                  className="rounded-lg border border-[#383842] bg-[#111118] px-2 py-1 text-[10px] text-[#A1A1AA] transition-colors hover:border-red-500/40 hover:text-red-200 disabled:opacity-50"
+                                  className="rounded-lg border border-[#263449] bg-[#131D2D] px-2 py-1 text-[10px] text-[#A1AAB8] transition-colors hover:border-red-500/40 hover:text-red-200 disabled:opacity-50"
                                 >
                                   Request Sent
                                 </button>
@@ -3512,7 +3512,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                   type="button"
                                   onClick={() => handleMemberBuddyAction(m.user_id, rel)}
                                   disabled={buddyBusy}
-                                  className="rounded-lg bg-[#4B0082] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:opacity-50"
+                                  className="rounded-lg bg-[#008CFF] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#00B7FF] disabled:opacity-50"
                                 >
                                   Accept Request
                                 </button>
@@ -3536,7 +3536,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                     </div>
 
                     {/* Invite Friends Info */}
-                    <div className="rounded-xl border border-[#383842] bg-[#050507] p-4 text-xs">
+                    <div className="rounded-xl border border-[#263449] bg-[#050B18] p-4 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-bold text-[#FFFFFF]">
                           Invite Squad (Max {room.max_members})
@@ -3547,13 +3547,13 @@ export default function RoomPage({ getFallbackBackRoute }) {
                             setInviteBuddyFeedback({ type: '', text: '' });
                             setInviteModalOpen(true);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#383842] bg-[#111118] px-2.5 py-1.5 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#263449] bg-[#131D2D] px-2.5 py-1.5 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
                         >
-                          <AssetSvgIcon name="addfriend" className="h-3 w-3 text-[#A78BFA]" />
+                          <AssetSvgIcon name="addfriend" className="h-3 w-3 text-[#00B7FF]" />
                           Invite Buddy
                         </button>
                       </div>
-                      <p className="mt-2 text-[#A1A1AA]">
+                      <p className="mt-2 text-[#A1AAB8]">
                         Summon accepted buddies with one click, or share room code{' '}
                         <span className="font-mono font-semibold text-[#FFFFFF]">
                           {room.room_code}
@@ -3561,7 +3561,7 @@ export default function RoomPage({ getFallbackBackRoute }) {
                         .
                       </p>
                       {['localhost', '127.0.0.1'].includes(window.location.hostname) && (
-                        <p className="mt-2.5 rounded-xl border border-[#383842] bg-[#111118] p-2.5 text-[11px] text-[#A1A1AA]">
+                        <p className="mt-2.5 rounded-xl border border-[#263449] bg-[#131D2D] p-2.5 text-[11px] text-[#A1AAB8]">
                           You are on <span className="font-mono text-[#FFFFFF]">localhost</span>,
                           which only opens on this computer. To invite someone on another device,
                           open the app via your Wi-Fi IP, a public tunnel, or your deployed URL
@@ -3572,15 +3572,15 @@ export default function RoomPage({ getFallbackBackRoute }) {
 
                     {/* Pending Rejoin Requests (Host Only) */}
                     {isCreator && rejoinRequests.length > 0 && (
-                      <div className="border-t border-[#27272F] pt-4">
-                        <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">
+                      <div className="border-t border-[#1B263B] pt-4">
+                        <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#A1AAB8]">
                           Rejoin Requests ({rejoinRequests.length})
                         </h4>
                         <div className="space-y-2">
                           {rejoinRequests.map((req) => (
                             <div
                               key={req.id}
-                              className="flex items-center justify-between gap-2 rounded-xl border border-[#383842] bg-[#050507] p-3"
+                              className="flex items-center justify-between gap-2 rounded-xl border border-[#263449] bg-[#050B18] p-3"
                             >
                               <span className="truncate text-xs font-semibold text-[#FFFFFF]">
                                 {req.name}
@@ -3589,14 +3589,14 @@ export default function RoomPage({ getFallbackBackRoute }) {
                                 <button
                                   type="button"
                                   onClick={() => handleReviewRejoin(req.id, 'approved')}
-                                  className="rounded-lg bg-[#4B0082] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#5A189A]"
+                                  className="rounded-lg bg-[#008CFF] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#00B7FF]"
                                 >
                                   Approve
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleReviewRejoin(req.id, 'rejected')}
-                                  className="rounded-lg border border-[#383842] bg-[#111118] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] transition-colors hover:text-[#FFFFFF]"
+                                  className="rounded-lg border border-[#263449] bg-[#131D2D] px-2.5 py-1 text-[11px] font-medium text-[#A1AAB8] transition-colors hover:text-[#FFFFFF]"
                                 >
                                   Reject
                                 </button>

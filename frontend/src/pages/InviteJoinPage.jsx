@@ -71,9 +71,9 @@ export default function InviteJoinPage() {
   }
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden bg-black px-4 py-12">
+    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden bg-[#070B14] px-4 py-12">
       <div className="surface-panel animate-scale-pop relative w-full max-w-lg overflow-hidden rounded-3xl p-8 text-center">
-        <div className="absolute inset-x-0 top-0 h-1 bg-[#6d28d9]" />
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#0066FF] via-[#008CFF] to-[#00D4FF]" />
 
         <div className="mb-5 flex justify-center">
           <BrandLogo size="lg" showWordmark={false} />
@@ -92,26 +92,26 @@ export default function InviteJoinPage() {
           </>
         ) : (
           <>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#121217] px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-white/85">
-              <Ticket className="h-3.5 w-3.5 text-[#a78bfa]" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#263449] bg-[#131D2D] px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-white">
+              <Ticket className="h-3.5 w-3.5 text-[#00B7FF]" />
               Private Room Pass
             </span>
 
             <h1 className="font-display mt-3 text-2xl font-bold text-white sm:text-3xl">
               {roomPreview.title}
             </h1>
-            <p className="mt-2 text-sm text-white/60">
+            <p className="mt-2 text-sm text-[#A1AAB8]">
               Hosted by{' '}
               <span className="font-semibold text-white">{roomPreview.creator_name}</span>
             </p>
 
-            <div className="surface-inset mt-6 inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-xs text-white/85">
-              <Users className="h-3.5 w-3.5 text-[#a78bfa]" />
+            <div className="surface-inset mt-6 inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-xs text-white">
+              <Users className="h-3.5 w-3.5 text-[#00B7FF]" />
               <span className="font-medium">
                 {roomPreview.active_member_count} / {roomPreview.max_members} Seats
               </span>
-              <span className="text-white/30">•</span>
-              <span className="font-mono font-bold text-[#c4b5fd]">{roomPreview.room_code}</span>
+              <span className="text-[#718096]">•</span>
+              <span className="font-mono font-bold text-[#00D4FF]">{roomPreview.room_code}</span>
             </div>
 
             {error && (
@@ -122,7 +122,7 @@ export default function InviteJoinPage() {
             )}
 
             {removedInfo ? (
-              <div className="mt-6 rounded-2xl border border-[#7c3aed]/50 bg-[#121217] p-4 text-sm text-white/90">
+              <div className="mt-6 rounded-2xl border border-[#008CFF]/60 bg-[#0B1A33] p-4 text-sm text-white">
                 <p>{removedInfo.message}</p>
                 {rejoinSent ? (
                   <p className="mt-2 font-semibold text-emerald-300">
@@ -139,7 +139,7 @@ export default function InviteJoinPage() {
                 )}
               </div>
             ) : roomPreview.status !== 'active' ? (
-              <p className="mt-6 rounded-2xl border border-white/12 bg-[#0a0a0d] p-3.5 text-sm text-white/60">
+              <p className="mt-6 rounded-2xl border border-[#263449] bg-[#101827] p-3.5 text-sm text-[#A1AAB8]">
                 This room is {roomPreview.status} and is no longer accepting joins.
               </p>
             ) : (
@@ -160,7 +160,7 @@ export default function InviteJoinPage() {
                   <Link
                     to="/register"
                     state={{ from: `/join/${inviteToken}` }}
-                    className="text-xs font-medium text-white/60 transition hover:text-white"
+                    className="text-xs font-medium text-[#A1AAB8] transition hover:text-white"
                   >
                     Need an account? Register here
                   </Link>

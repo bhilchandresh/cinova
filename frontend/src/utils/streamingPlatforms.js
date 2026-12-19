@@ -10,8 +10,8 @@ export const STREAMING_PLATFORMS = [
     limitationMessage:
       'YouTube supports synchronized in-room playback (play, pause, seek, and ±10s skip when the video creator allows embedding).',
     domains: ['youtube.com', 'youtu.be', 'youtube-nocookie.com'],
-    accentRing: 'hover:border-[#5A189A] hover:bg-[#0B0B10]',
-    selectedRing: 'border-[#4B0082] bg-[#050507]',
+    accentRing: 'hover:border-[#008CFF] hover:bg-[#101827]',
+    selectedRing: 'border-[#008CFF] bg-[#050B18]',
     badgeClass: 'border-emerald-500/40 bg-[#071f17] text-emerald-300',
   },
   {
@@ -25,9 +25,9 @@ export const STREAMING_PLATFORMS = [
     limitationMessage:
       'Other streaming services open separately on their official websites and cannot be synchronized by CINOVA.',
     domains: ['hotstar.com', 'jiohotstar.com', 'jiocinema.com'],
-    accentRing: 'hover:border-[#5A189A] hover:bg-[#0B0B10]',
-    selectedRing: 'border-[#383842] bg-[#050507]',
-    badgeClass: 'border-[#383842] bg-[#0B0B10] text-[#A1A1AA]',
+    accentRing: 'hover:border-[#008CFF] hover:bg-[#101827]',
+    selectedRing: 'border-[#263449] bg-[#050B18]',
+    badgeClass: 'border-[#263449] bg-[#101827] text-[#A1AAB8]',
   },
   {
     id: 'primevideo',
@@ -40,9 +40,9 @@ export const STREAMING_PLATFORMS = [
     limitationMessage:
       'Other streaming services open separately on their official websites and cannot be synchronized by CINOVA.',
     domains: ['primevideo.com', 'amazon.com', 'amazon.in', 'amazon.co.uk', 'amazon.de', 'amazon.co.jp'],
-    accentRing: 'hover:border-[#5A189A] hover:bg-[#0B0B10]',
-    selectedRing: 'border-[#383842] bg-[#050507]',
-    badgeClass: 'border-[#383842] bg-[#0B0B10] text-[#A1A1AA]',
+    accentRing: 'hover:border-[#008CFF] hover:bg-[#101827]',
+    selectedRing: 'border-[#263449] bg-[#050B18]',
+    badgeClass: 'border-[#263449] bg-[#101827] text-[#A1AAB8]',
   },
   {
     id: 'disneyplus',
@@ -55,9 +55,9 @@ export const STREAMING_PLATFORMS = [
     limitationMessage:
       'Other streaming services open separately on their official websites and cannot be synchronized by CINOVA.',
     domains: ['disneyplus.com'],
-    accentRing: 'hover:border-[#5A189A] hover:bg-[#0B0B10]',
-    selectedRing: 'border-[#383842] bg-[#050507]',
-    badgeClass: 'border-[#383842] bg-[#0B0B10] text-[#A1A1AA]',
+    accentRing: 'hover:border-[#008CFF] hover:bg-[#101827]',
+    selectedRing: 'border-[#263449] bg-[#050B18]',
+    badgeClass: 'border-[#263449] bg-[#101827] text-[#A1AAB8]',
   },
   {
     id: 'sonyliv',
@@ -70,9 +70,9 @@ export const STREAMING_PLATFORMS = [
     limitationMessage:
       'Other streaming services open separately on their official websites and cannot be synchronized by CINOVA.',
     domains: ['sonyliv.com'],
-    accentRing: 'hover:border-[#5A189A] hover:bg-[#0B0B10]',
-    selectedRing: 'border-[#383842] bg-[#050507]',
-    badgeClass: 'border-[#383842] bg-[#0B0B10] text-[#A1A1AA]',
+    accentRing: 'hover:border-[#008CFF] hover:bg-[#101827]',
+    selectedRing: 'border-[#263449] bg-[#050B18]',
+    badgeClass: 'border-[#263449] bg-[#101827] text-[#A1AAB8]',
   },
   {
     id: 'zee5',
@@ -85,9 +85,9 @@ export const STREAMING_PLATFORMS = [
     limitationMessage:
       'Other streaming services open separately on their official websites and cannot be synchronized by CINOVA.',
     domains: ['zee5.com'],
-    accentRing: 'hover:border-[#5A189A] hover:bg-[#0B0B10]',
-    selectedRing: 'border-[#383842] bg-[#050507]',
-    badgeClass: 'border-[#383842] bg-[#0B0B10] text-[#A1A1AA]',
+    accentRing: 'hover:border-[#008CFF] hover:bg-[#101827]',
+    selectedRing: 'border-[#263449] bg-[#050B18]',
+    badgeClass: 'border-[#263449] bg-[#101827] text-[#A1AAB8]',
   },
 ];
 

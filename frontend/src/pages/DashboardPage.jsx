@@ -338,52 +338,52 @@ export default function DashboardPage() {
     });
 
   return (
-    <div className="min-h-full overflow-x-clip bg-black text-white">
+    <div className="min-h-full overflow-x-clip bg-[#070B14] text-white">
       <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
         {/* Command Lounge Hero Banner */}
-        <section className="mb-7 overflow-visible rounded-2xl border border-[#383842] bg-[#0B0B10] px-5 py-4 sm:px-8 sm:py-4">
+        <section className="mb-7 overflow-visible rounded-2xl border border-[#263449] bg-[#101827] px-5 py-4 sm:px-8 sm:py-4">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
             {/* Left Section */}
             <div className="min-w-0 flex-1">
-              <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#050507] px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-[#FFFFFF]">
-                <Zap className="h-3 w-3 fill-current text-[#a78bfa]" />
+              <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#263449] bg-[#050B18] px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-[#FFFFFF]">
+                <Zap className="h-3 w-3 fill-current text-[#00D4FF]" />
                 CINOVA Command Lounge
               </div>
               <h1 className="font-display text-2xl font-bold tracking-tight text-[#FFFFFF] sm:text-4xl">
-                Welcome back, <span className="text-[#c4b5fd]">{user?.name}</span>
+                Welcome back, <span className="text-[#00D4FF]">{user?.name}</span>
               </h1>
-              <p className="mt-2 max-w-xl text-sm text-[#A1A1AA]">
+              <p className="mt-2 max-w-xl text-sm text-[#A1AAB8]">
                 Create a private watch room, join a friend with a room code, or continue watching
                 where you left off.
               </p>
 
               {/* Quick Stats & Action Buttons Row */}
               <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#050507] px-3.5 py-1.5 font-medium text-[#FFFFFF]">
-                  <span className="h-2 w-2 rounded-full bg-[#4B0082]" />
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#263449] bg-[#050B18] px-3.5 py-1.5 font-medium text-[#FFFFFF]">
+                  <span className="h-2 w-2 rounded-full bg-[#008CFF]" />
                   {activeRoomsCount} Active Room{activeRoomsCount === 1 ? '' : 's'}
                 </span>
                 {continueWatching.length > 0 && (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[#383842] bg-[#050507] px-3.5 py-1.5 font-medium text-[#FFFFFF]">
-                    <AssetSvgIcon name="play" className="h-3.5 w-3.5 text-[#A1A1AA]" />
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#263449] bg-[#050B18] px-3.5 py-1.5 font-medium text-[#FFFFFF]">
+                    <AssetSvgIcon name="play" className="h-3.5 w-3.5 text-[#00B7FF]" />
                     {continueWatching.length} To Resume
                   </span>
                 )}
                 <Link
                   to="/buddies"
-                  className="group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#383842] bg-[#050507] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] shadow-none transition-colors hover:border-[#4B0082] hover:bg-[#4B0082]"
+                  className="group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#263449] bg-[#050B18] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] shadow-none transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
                 >
                   <AssetSvgIcon name="addfriend" className="h-3.5 w-3.5 text-[#FFFFFF]" />
                   <span>Friends ({onlineBuddyCount} online)</span>
                   {incomingRequests.length > 0 && (
-                    <span className="rounded-full bg-[#4B0082] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#FFFFFF] group-hover:bg-[#050507]">
+                    <span className="rounded-full bg-[#008CFF] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#FFFFFF] group-hover:bg-[#050B18]">
                       {incomingRequests.length}
                     </span>
                   )}
                 </Link>
                 <Link
                   to="/history"
-                  className="group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#383842] bg-[#050507] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] shadow-none transition-colors hover:border-[#4B0082] hover:bg-[#4B0082]"
+                  className="group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#263449] bg-[#050B18] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] shadow-none transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
                 >
                   <AssetSvgIcon name="watchhistory" className="h-3.5 w-3.5 text-[#FFFFFF]" />
                   <span>Watch History</span>
@@ -409,10 +409,10 @@ export default function DashboardPage() {
           <section className="mb-10">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display flex items-center gap-2 text-lg font-bold text-white">
-                <AssetSvgIcon name="video" className="h-5 w-5 text-[#a78bfa]" />
+                <AssetSvgIcon name="video" className="h-5 w-5 text-[#00B7FF]" />
                 Direct Room Drops ({roomInvites.length})
               </h2>
-              <span className="text-xs text-white/60">One-tap entry—no code needed</span>
+              <span className="text-xs text-[#A1AAB8]">One-tap entry—no code needed</span>
             </div>
 
             {inviteError && (
@@ -428,11 +428,11 @@ export default function DashboardPage() {
                 return (
                   <div
                     key={inv.id}
-                    className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-white/15 bg-[#0a0a0d] p-5 transition-colors hover:border-white/30"
+                    className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-[#263449] bg-[#101827] p-5 transition-colors hover:border-[#008CFF]"
                   >
-                    <div className="absolute inset-x-0 top-0 h-0.5 bg-[#6d28d9]" />
+                    <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#0066FF] via-[#008CFF] to-[#00D4FF]" />
                     <div className="flex items-start gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-[#14141a] text-xs font-bold text-white">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#263449] bg-[#131D2D] text-xs font-bold text-white">
                         {inv.sender_avatar ? (
                           <img
                             src={inv.sender_avatar}
@@ -444,11 +444,11 @@ export default function DashboardPage() {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#c4b5fd]">
+                        <p className="text-xs font-semibold text-[#00D4FF]">
                           {inv.sender_name} invited you
                         </p>
                         <h3 className="truncate text-sm font-bold text-white">{inv.room_title}</h3>
-                        <p className="mt-0.5 text-[11px] text-white/60">
+                        <p className="mt-0.5 text-[11px] text-[#A1AAB8]">
                           {inv.active_member_count}/{inv.max_members} seats
                         </p>
                       </div>
@@ -458,7 +458,7 @@ export default function DashboardPage() {
                       <button
                         onClick={() => handleRespondRoomInvite(inv.id, 'accept')}
                         disabled={isBusy}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#7c3aed] bg-[#6d28d9] px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#5b21b6] disabled:opacity-50"
+                        className="btn-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold disabled:opacity-50"
                       >
                         <Check className="h-3.5 w-3.5" />
                         {isBusy ? 'Joining...' : 'Join Room'}
@@ -466,7 +466,7 @@ export default function DashboardPage() {
                       <button
                         onClick={() => handleRespondRoomInvite(inv.id, 'decline')}
                         disabled={isBusy}
-                        className="rounded-xl border border-white/15 bg-[#121217] px-3 py-2.5 text-xs text-white/80 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+                        className="rounded-xl border border-[#263449] bg-[#131D2D] px-3 py-2.5 text-xs text-[#A1AAB8] transition-colors hover:border-[#008CFF] hover:text-white disabled:opacity-50"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -489,8 +489,8 @@ export default function DashboardPage() {
               }
               className={`font-display inline-flex w-full items-center justify-center gap-2 rounded-xl border px-3.5 py-3.5 text-sm font-bold tracking-tight text-white transition-colors sm:gap-2.5 sm:px-5 sm:py-4 sm:text-base ${
                 activeDropdown === 'create'
-                  ? 'border-[#7c3aed] bg-[#5b21b6]'
-                  : 'border-[#7c3aed] bg-[#6d28d9] hover:bg-[#5b21b6]'
+                  ? 'border-[#00B7FF] bg-gradient-to-r from-[#0066FF] via-[#008CFF] to-[#00D4FF]'
+                  : 'border-[#008CFF] bg-gradient-to-r from-[#0066FF] via-[#008CFF] to-[#00D4FF] hover:brightness-110'
               }`}
             >
               <AssetSvgIcon name="add" className="h-4 w-4 text-[#FFFFFF] sm:h-5 sm:w-5" />
@@ -510,14 +510,14 @@ export default function DashboardPage() {
               }
               className={`font-display inline-flex w-full items-center justify-center gap-2 rounded-xl border px-3.5 py-3.5 text-sm font-bold tracking-tight text-white transition-colors sm:gap-2.5 sm:px-5 sm:py-4 sm:text-base ${
                 activeDropdown === 'join'
-                  ? 'border-white/35 bg-[#16161d]'
-                  : 'border-white/15 bg-[#0a0a0d] hover:border-white/30 hover:bg-[#121217]'
+                  ? 'border-[#008CFF] bg-[#131D2D]'
+                  : 'border-[#263449] bg-[#101827] hover:border-[#008CFF] hover:bg-[#131D2D]'
               }`}
             >
-              <AssetSvgIcon name="joinroom" className="h-4 w-4 text-[#a78bfa] sm:h-5 sm:w-5" />
+              <AssetSvgIcon name="joinroom" className="h-4 w-4 text-[#00B7FF] sm:h-5 sm:w-5" />
               <span>Join Room</span>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 text-white/70 transition-transform duration-150 sm:h-5 sm:w-5 ${
+                className={`h-4 w-4 shrink-0 text-[#A1AAB8] transition-transform duration-150 sm:h-5 sm:w-5 ${
                   activeDropdown === 'join' ? 'rotate-180' : ''
                 }`}
               />
@@ -525,15 +525,15 @@ export default function DashboardPage() {
           </div>
 
           {activeDropdown === 'create' && (
-            <div className="mt-3 w-full rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 text-[#FFFFFF] sm:p-6">
-              <div className="mb-5 flex items-center justify-between gap-3 border-b border-[#383842] pb-3.5">
+            <div className="mt-3 w-full rounded-2xl border border-[#263449] bg-[#101827] p-5 text-[#FFFFFF] sm:p-6">
+              <div className="mb-5 flex items-center justify-between gap-3 border-b border-[#263449] pb-3.5">
                 <div className="flex items-center gap-3">
-                  <AssetSvgIcon name="add" className="h-5 w-5 text-[#a78bfa]" />
+                  <AssetSvgIcon name="add" className="h-5 w-5 text-[#00B7FF]" />
                   <div>
                     <h2 className="font-display text-base font-bold tracking-tight text-[#FFFFFF] sm:text-lg">
                       Create a Watch Room
                     </h2>
-                    <p className="text-xs text-[#A1A1AA] sm:text-sm">
+                    <p className="text-xs text-[#A1AAB8] sm:text-sm">
                       Up to 5 seats (including you as host)
                     </p>
                   </div>
@@ -541,7 +541,7 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setActiveDropdown(null)}
-                  className="rounded-lg p-1.5 text-[#A1A1AA] transition-colors hover:bg-white/10 hover:text-[#FFFFFF]"
+                  className="rounded-lg p-1.5 text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-[#FFFFFF]"
                   aria-label="Close Create Watch Room dropdown"
                 >
                   <X className="h-4 w-4" />
@@ -558,7 +558,7 @@ export default function DashboardPage() {
               <form onSubmit={handleCreateRoom} className="space-y-4">
                 <div className="grid gap-4 md:grid-cols-2 md:items-end">
                   <div>
-                    <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                    <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#A1AAB8]">
                       Room Name (Optional)
                     </label>
                     <input
@@ -567,12 +567,12 @@ export default function DashboardPage() {
                       onChange={(e) => setRoomTitle(e.target.value)}
                       placeholder={`${user?.name || 'Movie'}'s Watch Party`}
                       maxLength={150}
-                      className="w-full rounded-xl border border-[#383842] bg-[#050507] px-4 py-3 text-sm text-[#FFFFFF] placeholder:text-white/40 transition-colors focus:border-[#7c3aed] focus:outline-none sm:text-base"
+                      className="w-full rounded-xl border border-[#263449] bg-[#050B18] px-4 py-3 text-sm text-[#FFFFFF] placeholder:text-[#718096] transition-colors focus:border-[#00B7FF] focus:outline-none sm:text-base"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                    <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#A1AAB8]">
                       Max Seats
                     </label>
                     <div className="grid grid-cols-4 gap-2.5">
@@ -585,8 +585,8 @@ export default function DashboardPage() {
                             onClick={() => setMaxMembers(n)}
                             className={`font-display rounded-xl border py-3 text-xs font-bold tracking-tight transition-colors sm:text-sm ${
                               selected
-                                ? 'border-[#7c3aed] bg-[#6d28d9] text-[#FFFFFF]'
-                                : 'border-[#383842] bg-[#050507] text-white/80 hover:border-[#4B0082] hover:text-[#FFFFFF]'
+                                ? 'border-[#008CFF] bg-[#008CFF] text-[#FFFFFF]'
+                                : 'border-[#263449] bg-[#050B18] text-[#A1AAB8] hover:border-[#008CFF] hover:text-[#FFFFFF]'
                             }`}
                           >
                             {n} Seats
@@ -600,7 +600,7 @@ export default function DashboardPage() {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="font-display inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#7c3aed] bg-[#6d28d9] py-3.5 text-sm font-bold tracking-tight text-[#FFFFFF] transition-colors hover:bg-[#5b21b6] active:bg-[#4c1d95] disabled:opacity-60 sm:text-base"
+                  className="btn-primary font-display inline-flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold tracking-tight disabled:opacity-60 sm:text-base"
                 >
                   <AssetSvgIcon name="add" className="h-4 w-4 text-[#FFFFFF] sm:h-5 sm:w-5" />
                   {creating ? 'Creating Room...' : 'Create Watch Room'}
@@ -610,15 +610,15 @@ export default function DashboardPage() {
           )}
 
           {activeDropdown === 'join' && (
-            <div className="mt-3 w-full rounded-2xl border border-[#383842] bg-[#0B0B10] p-5 text-[#FFFFFF] sm:p-6">
-              <div className="mb-5 flex items-center justify-between gap-3 border-b border-[#383842] pb-3.5">
+            <div className="mt-3 w-full rounded-2xl border border-[#263449] bg-[#101827] p-5 text-[#FFFFFF] sm:p-6">
+              <div className="mb-5 flex items-center justify-between gap-3 border-b border-[#263449] pb-3.5">
                 <div className="flex items-center gap-3">
-                  <AssetSvgIcon name="joinroom" className="h-5 w-5 text-[#a78bfa]" />
+                  <AssetSvgIcon name="joinroom" className="h-5 w-5 text-[#00B7FF]" />
                   <div>
                     <h2 className="font-display text-base font-bold tracking-tight text-[#FFFFFF] sm:text-lg">
                       Join a Room
                     </h2>
-                    <p className="text-xs text-[#A1A1AA] sm:text-sm">
+                    <p className="text-xs text-[#A1AAB8] sm:text-sm">
                       Enter a room code or paste an invite link from a friend
                     </p>
                   </div>
@@ -626,7 +626,7 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setActiveDropdown(null)}
-                  className="rounded-lg p-1.5 text-[#A1A1AA] transition-colors hover:bg-white/10 hover:text-[#FFFFFF]"
+                  className="rounded-lg p-1.5 text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-[#FFFFFF]"
                   aria-label="Close Join Room dropdown"
                 >
                   <X className="h-4 w-4" />
@@ -641,7 +641,7 @@ export default function DashboardPage() {
               )}
 
               {removedPrompt && (
-                <div className="mb-4 rounded-xl border border-[#383842] bg-[#050507] p-4 text-xs text-[#FFFFFF] sm:text-sm">
+                <div className="mb-4 rounded-xl border border-[#263449] bg-[#050B18] p-4 text-xs text-[#FFFFFF] sm:text-sm">
                   <p>{removedPrompt.message}</p>
                   {rejoinRequested ? (
                     <p className="mt-2 font-semibold text-emerald-300">
@@ -651,7 +651,7 @@ export default function DashboardPage() {
                     <button
                       type="button"
                       onClick={handleSendRejoinRequest}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[#383842] bg-[#0B0B10] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#4B0082] hover:bg-[#4B0082]"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[#263449] bg-[#101827] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
                     >
                       <Send className="h-3.5 w-3.5" />
                       Request Host Approval
@@ -662,7 +662,7 @@ export default function DashboardPage() {
 
               <form onSubmit={handleJoinRoom} className="space-y-4">
                 <div>
-                  <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                  <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#A1AAB8]">
                     Room Code or Invite Link
                   </label>
                   <div className="relative flex items-center">
@@ -674,13 +674,13 @@ export default function DashboardPage() {
                         setJoinError('');
                       }}
                       placeholder="e.g. ABCD-EF23 or invite link"
-                      className="w-full rounded-xl border border-[#383842] bg-[#050507] py-3 pl-4 pr-24 text-sm text-[#FFFFFF] placeholder:text-white/40 transition-colors focus:border-[#7c3aed] focus:outline-none sm:text-base"
+                      className="w-full rounded-xl border border-[#263449] bg-[#050B18] py-3 pl-4 pr-24 text-sm text-[#FFFFFF] placeholder:text-[#718096] transition-colors focus:border-[#00B7FF] focus:outline-none sm:text-base"
                     />
                     {joinInput ? (
                       <button
                         type="button"
                         onClick={() => setJoinInput('')}
-                        className="absolute right-3 rounded-lg p-1 text-[#A1A1AA] transition-colors hover:bg-white/10 hover:text-[#FFFFFF]"
+                        className="absolute right-3 rounded-lg p-1 text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-[#FFFFFF]"
                         title="Clear"
                       >
                         <X className="h-4 w-4" />
@@ -689,7 +689,7 @@ export default function DashboardPage() {
                       <button
                         type="button"
                         onClick={handlePasteJoin}
-                        className="absolute right-3 inline-flex items-center gap-1.5 rounded-lg border border-[#383842] bg-[#0B0B10] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#4B0082] hover:bg-[#4B0082]"
+                        className="absolute right-3 inline-flex items-center gap-1.5 rounded-lg border border-[#263449] bg-[#101827] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#008CFF]"
                       >
                         <AssetSvgIcon name="paste" className="h-3.5 w-3.5 text-[#FFFFFF]" />
                         Paste
@@ -698,14 +698,14 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <p className="text-xs text-[#A1A1AA]">
+                <p className="text-xs text-[#A1AAB8]">
                   Private rooms strictly allow up to 5 members and block unauthorized entry.
                 </p>
 
                 <button
                   type="submit"
                   disabled={joining}
-                  className="font-display inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#7c3aed] bg-[#6d28d9] py-3.5 text-sm font-bold tracking-tight text-[#FFFFFF] transition-colors hover:bg-[#5b21b6] active:bg-[#4c1d95] disabled:opacity-60 sm:text-base"
+                  className="btn-primary font-display inline-flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold tracking-tight disabled:opacity-60 sm:text-base"
                 >
                   <AssetSvgIcon name="joinroom" className="h-4 w-4 text-[#FFFFFF] sm:h-5 sm:w-5" />
                   {joining ? 'Joining...' : 'Join Private Room'}
@@ -720,10 +720,10 @@ export default function DashboardPage() {
           <section className="mb-10">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display flex items-center gap-2 text-lg font-bold text-white">
-                <AssetSvgIcon name="video" className="h-5 w-5 text-[#a78bfa]" />
+                <AssetSvgIcon name="video" className="h-5 w-5 text-[#00B7FF]" />
                 Pick Up Where You Left Off
               </h2>
-              <span className="text-xs text-white/60">Your personal unfinished queue</span>
+              <span className="text-xs text-[#A1AAB8]">Your personal unfinished queue</span>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -735,44 +735,44 @@ export default function DashboardPage() {
                 return (
                   <div
                     key={item.id}
-                    className="group flex flex-col justify-between rounded-2xl border border-white/12 bg-[#0a0a0d] p-5 transition-colors hover:border-white/25"
+                    className="group flex flex-col justify-between rounded-2xl border border-[#263449] bg-[#101827] p-5 transition-colors hover:border-[#008CFF]"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="line-clamp-1 font-semibold text-white">
                           {item.video_title}
                         </h3>
-                        <span className="shrink-0 rounded-full border border-white/15 bg-[#14141a] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                        <span className="shrink-0 rounded-full border border-[#263449] bg-[#131D2D] px-2.5 py-0.5 text-[11px] font-bold text-white">
                           {pct}%
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-white/60">
-                        From <span className="text-white/90">{item.room_title}</span>
+                      <p className="mt-1 text-xs text-[#A1AAB8]">
+                        From <span className="text-white">{item.room_title}</span>
                       </p>
 
                       <div className="mt-4">
-                        <div className="mb-1.5 flex justify-between font-mono text-[11px] text-white/60">
+                        <div className="mb-1.5 flex justify-between font-mono text-[11px] text-[#A1AAB8]">
                           <span>Paused at {formatDuration(pos)}</span>
                           <span>{duration ? formatDuration(duration) : '—'}</span>
                         </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-[#1B263B]">
                           <div
-                            className="h-full rounded-full bg-[#6d28d9]"
+                            className="h-full rounded-full bg-gradient-to-r from-[#0066FF] via-[#008CFF] to-[#00D4FF]"
                             style={{ width: `${pct || 5}%` }}
                           />
                         </div>
                       </div>
                     </div>
 
-                    <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-3.5">
-                      <span className="text-[11px] text-white/55">
+                    <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#1B263B] pt-3.5">
+                      <span className="text-[11px] text-[#718096]">
                         {item.room_status === 'active'
                           ? 'Room Active'
                           : getRetentionLabel(item.retention_expires_at)}
                       </span>
                       <Link
                         to={`/watch/${item.video_id}?resume=1`}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#7c3aed] bg-[#6d28d9] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#5b21b6]"
+                        className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
                       >
                         <AssetSvgIcon name="play" className="h-3.5 w-3.5 text-[#FFFFFF]" />
                         Resume
@@ -795,30 +795,30 @@ export default function DashboardPage() {
                   ? 'border-red-500/45 bg-[#1c090c] text-red-200'
                   : roomActionNotice.type === 'success'
                   ? 'border-emerald-500/45 bg-[#071f17] text-emerald-200'
-                  : 'border-[#5A189A] bg-[#140a24] text-[#c4b5fd]'
+                  : 'border-[#008CFF] bg-[#0B1A33] text-[#00D4FF]'
               }`}
             >
               <span>{roomActionNotice.text}</span>
               <button
                 type="button"
                 onClick={() => setRoomActionNotice({ type: '', text: '' })}
-                className="rounded p-1 hover:bg-white/10"
+                className="rounded p-1 hover:bg-[#131D2D]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
 
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#383842] bg-black px-5 py-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#263449] bg-[#050B18] px-5 py-3">
             <h2 className="font-display text-lg font-bold text-white">Your Rooms</h2>
-            <span className="inline-flex items-center gap-2 rounded-lg bg-[#6d28d9] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF]">
+            <span className="inline-flex items-center gap-2 rounded-lg bg-[#008CFF] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF]">
               <AssetSvgIcon name="movie" className="h-3.5 w-3.5 text-white" />
               {rooms.length} Total Room{rooms.length === 1 ? '' : 's'}
             </span>
           </div>
 
           <div className="mb-5 flex justify-center">
-            <div className="grid w-full max-w-md grid-cols-3 gap-1 rounded-xl border border-[#383842] bg-[#0B0B10] p-1">
+            <div className="grid w-full max-w-md grid-cols-3 gap-1 rounded-xl border border-[#263449] bg-[#101827] p-1">
               {[
                 { id: 'all', label: `All (${rooms.length})` },
                 { id: 'active', label: `Active (${activeRoomsCount})` },
@@ -830,8 +830,8 @@ export default function DashboardPage() {
                   onClick={() => setRoomFilter(tab.id)}
                   className={`font-display rounded-lg px-3 py-1.5 text-center text-xs font-bold tracking-tight transition-colors sm:py-2 sm:text-[13px] ${
                     roomFilter === tab.id
-                      ? 'bg-[#6d28d9] text-[#FFFFFF]'
-                      : 'text-[#A1A1AA] hover:bg-[#050507] hover:text-[#FFFFFF]'
+                      ? 'bg-[#008CFF] text-[#FFFFFF]'
+                      : 'text-[#A1AAB8] hover:bg-[#131D2D] hover:text-[#FFFFFF]'
                   }`}
                 >
                   {tab.label}
@@ -845,17 +845,17 @@ export default function DashboardPage() {
               {[1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="h-44 animate-pulse rounded-2xl border border-white/10 bg-[#0a0a0d]"
+                  className="h-44 animate-pulse rounded-2xl border border-[#1B263B] bg-[#101827]"
                 />
               ))}
             </div>
           ) : filteredRooms.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/20 bg-[#0a0a0d] p-12 text-center">
-              <AssetSvgIcon name="movie" className="mx-auto h-10 w-10 text-white/50" />
+            <div className="rounded-2xl border border-dashed border-[#263449] bg-[#101827] p-12 text-center">
+              <AssetSvgIcon name="movie" className="mx-auto h-10 w-10 text-[#718096]" />
               <p className="mt-3 text-sm font-semibold text-white">
                 {rooms.length === 0 ? 'No rooms yet' : `No ${roomFilter} rooms`}
               </p>
-              <p className="mt-1 text-xs text-white/60">
+              <p className="mt-1 text-xs text-[#A1AAB8]">
                 {rooms.length === 0
                   ? "Create your first private room or enter a friend's room code above."
                   : 'Switch tabs above to view your other rooms.'}
@@ -873,7 +873,7 @@ export default function DashboardPage() {
                 return (
                   <div
                     key={room.id}
-                    className="flex flex-col justify-between rounded-2xl border border-white/12 bg-[#0a0a0d] p-5 transition-colors hover:border-white/30"
+                    className="flex flex-col justify-between rounded-2xl border border-[#263449] bg-[#101827] p-5 transition-colors hover:border-[#008CFF]"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
@@ -885,35 +885,35 @@ export default function DashboardPage() {
                             isRemoved && isActive
                               ? 'border border-amber-500/45 bg-[#291b06] text-amber-200'
                               : isActive
-                              ? 'border border-[#7c3aed] bg-[#2e1065] text-white'
-                              : 'border border-white/10 bg-[#14141a] text-white/60'
+                              ? 'border border-[#008CFF] bg-[#0B1A33] text-white'
+                              : 'border border-[#1B263B] bg-[#131D2D] text-[#A1AAB8]'
                           }`}
                         >
                           {isActive && !isRemoved && (
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#c4b5fd]" />
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#00D4FF]" />
                           )}
                           {isRemoved && isActive ? 'Removed' : room.status}
                         </span>
                       </div>
 
-                      <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-white/65">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-[#A1AAB8]">
                         <span className="inline-flex items-center gap-1">
                           {isHost && (
-                            <AssetSvgIcon name="host" className="h-3.5 w-3.5 text-[#a78bfa]" />
+                            <AssetSvgIcon name="host" className="h-3.5 w-3.5 text-[#00B7FF]" />
                           )}
                           Host: <span className="text-white">{room.creator_name}</span>
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5 text-white/70" />
+                          <AssetSvgIcon name="twopeople" className="h-3.5 w-3.5 text-[#A1AAB8]" />
                           {room.active_member_count}/{room.max_members}
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <AssetSvgIcon name="movie" className="h-3.5 w-3.5 text-white/70" />
+                          <AssetSvgIcon name="movie" className="h-3.5 w-3.5 text-[#A1AAB8]" />
                           {room.available_video_count} videos
                         </span>
                       </div>
 
-                      <div className="mt-3.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black px-3.5 py-2 text-xs">
+                      <div className="mt-3.5 flex items-center justify-between gap-2 rounded-xl border border-[#1B263B] bg-[#050B18] px-3.5 py-2 text-xs">
                         <span className="font-mono font-semibold text-white">
                           {room.room_code}
                         </span>
@@ -922,7 +922,7 @@ export default function DashboardPage() {
                             <button
                               type="button"
                               onClick={() => handleCopyInvite(room)}
-                              className="inline-flex items-center gap-1 font-semibold text-[#c4b5fd] transition-colors hover:text-white"
+                              className="inline-flex items-center gap-1 font-semibold text-[#00D4FF] transition-colors hover:text-white"
                             >
                               {copiedId === room.id ? (
                                 <>
@@ -939,10 +939,10 @@ export default function DashboardPage() {
                             <button
                               type="button"
                               onClick={() => setShareRoomTarget(room)}
-                              className="inline-flex items-center gap-1 rounded-md border border-[#383842] bg-[#111118] px-2 py-0.5 font-semibold text-white/90 transition-colors hover:border-[#7c3aed]"
+                              className="inline-flex items-center gap-1 rounded-md border border-[#263449] bg-[#131D2D] px-2 py-0.5 font-semibold text-white transition-colors hover:border-[#008CFF]"
                               title="Share Room"
                             >
-                              <Share2 className="h-3 w-3 text-[#c4b5fd]" />
+                              <Share2 className="h-3 w-3 text-[#00D4FF]" />
                               Share
                             </button>
                           </div>
@@ -962,8 +962,8 @@ export default function DashboardPage() {
                       )}
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3.5">
-                      <span className="text-[11px] text-white/55">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#1B263B] pt-3.5">
+                      <span className="text-[11px] text-[#718096]">
                         {isActive
                           ? `Created ${formatDateTime(room.created_at)}`
                           : getRetentionLabel(room.retention_expires_at)}
@@ -993,7 +993,7 @@ export default function DashboardPage() {
                               type="button"
                               disabled={isBusyRejoin}
                               onClick={() => handleRejoinRoomCard(room)}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#7c3aed] bg-[#6d28d9] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#5b21b6] disabled:opacity-50"
+                              className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold disabled:opacity-50"
                             >
                               {isRemoved && rejoinStatus !== 'approved' ? (
                                 <>
@@ -1011,7 +1011,7 @@ export default function DashboardPage() {
                         ) : (
                           <Link
                             to="/history"
-                            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-[#121217] px-3 py-1.5 text-xs font-medium text-white/85 transition-colors hover:border-white/30 hover:text-white"
+                            className="inline-flex items-center gap-1 rounded-xl border border-[#263449] bg-[#131D2D] px-3 py-1.5 text-xs font-medium text-[#A1AAB8] transition-colors hover:border-[#008CFF] hover:text-white"
                           >
                             Replay Vault
                           </Link>
@@ -1092,7 +1092,7 @@ export default function DashboardPage() {
           <div
             role="dialog"
             aria-modal="true"
-            className="animate-scale-pop w-full max-w-md rounded-2xl border border-[#383842] bg-[#0B0B10] p-6"
+            className="animate-scale-pop w-full max-w-md rounded-2xl border border-[#263449] bg-[#101827] p-6"
           >
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-500/45 bg-[#1c090c] text-red-300">
@@ -1100,7 +1100,7 @@ export default function DashboardPage() {
               </div>
               <div>
                 <h2 className="font-display text-lg font-bold text-white">Delete Watch Room?</h2>
-                <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
+                <p className="mt-1 text-xs leading-relaxed text-[#A1AAB8]">
                   Permanently delete <span className="font-semibold text-white">{roomToDelete.title}</span>?
                   All participants will be notified and disconnected, and room videos/chat will be removed.
                 </p>
@@ -1111,7 +1111,7 @@ export default function DashboardPage() {
                 type="button"
                 disabled={deletingRoom}
                 onClick={() => setRoomToDelete(null)}
-                className="rounded-xl border border-[#383842] px-4 py-2 text-xs font-semibold text-white hover:bg-[#111118] disabled:opacity-50"
+                className="rounded-xl border border-[#263449] px-4 py-2 text-xs font-semibold text-white hover:bg-[#131D2D] disabled:opacity-50"
               >
                 Cancel
               </button>

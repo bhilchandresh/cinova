@@ -20,8 +20,8 @@ export default function VideoOverlayControls({
           key={`skip-l-${skipFeedback.key}`}
           className="pointer-events-none absolute inset-y-0 left-0 z-10 flex w-[42%] items-center justify-center rounded-r-full bg-black/60"
         >
-          <div className="animate-scale-pop flex flex-col items-center gap-1.5 rounded-full border border-[#383842] bg-[#0B0B10] px-5 py-3 text-[#FFFFFF]">
-            <Rewind className="h-6 w-6 fill-current text-[#A78BFA]" />
+          <div className="animate-scale-pop flex flex-col items-center gap-1.5 rounded-full border border-[#263449] bg-[#101827] px-5 py-3 text-[#FFFFFF]">
+            <Rewind className="h-6 w-6 fill-current text-[#00B7FF]" />
             <span className="font-display text-xs font-bold tracking-wider text-[#FFFFFF]">
               -{skipFeedback.seconds}s
             </span>
@@ -35,8 +35,8 @@ export default function VideoOverlayControls({
           key={`skip-r-${skipFeedback.key}`}
           className="pointer-events-none absolute inset-y-0 right-0 z-10 flex w-[42%] items-center justify-center rounded-l-full bg-black/60"
         >
-          <div className="animate-scale-pop flex flex-col items-center gap-1.5 rounded-full border border-[#383842] bg-[#0B0B10] px-5 py-3 text-[#FFFFFF]">
-            <FastForward className="h-6 w-6 fill-current text-[#A78BFA]" />
+          <div className="animate-scale-pop flex flex-col items-center gap-1.5 rounded-full border border-[#263449] bg-[#101827] px-5 py-3 text-[#FFFFFF]">
+            <FastForward className="h-6 w-6 fill-current text-[#00B7FF]" />
             <span className="font-display text-xs font-bold tracking-wider text-[#FFFFFF]">
               +{skipFeedback.seconds}s
             </span>
@@ -58,7 +58,7 @@ export default function VideoOverlayControls({
               onTogglePlay();
             }}
             aria-label={isPlaying ? 'Pause video' : 'Play video'}
-            className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#383842] bg-[#0B0B10] text-[#FFFFFF] transition-colors duration-150 hover:border-[#5A189A] hover:bg-[#4B0082] sm:h-16 sm:w-16"
+            className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#263449] bg-[#101827] text-[#FFFFFF] transition-colors duration-150 hover:border-[#00B7FF] hover:bg-[#008CFF] sm:h-16 sm:w-16"
           >
             {isPlaying ? (
               <Pause className="h-5 w-5 fill-current text-[#FFFFFF] sm:h-7 sm:w-7" />

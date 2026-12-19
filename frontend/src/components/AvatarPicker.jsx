@@ -28,7 +28,7 @@ export default function AvatarPicker({
         <div
           role="tablist"
           aria-label="Avatar categories"
-          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#383842] bg-[#050507] p-1 text-xs"
+          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#263449] bg-[#050B18] p-1 text-xs"
         >
           {[
             { id: 'all', label: `All (${GENZ_AVATARS.length})` },
@@ -41,11 +41,10 @@ export default function AvatarPicker({
               role="tab"
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
-              className={`rounded-lg px-3 py-1.5 font-semibold transition-colors ${
-                tab === item.id
-                  ? 'bg-[#4B0082] text-[#FFFFFF]'
-                  : 'text-[#A1A1AA] hover:text-[#FFFFFF]'
-              }`}
+              className={`rounded-lg px-3 py-1.5 font-semibold transition-colors ${tab === item.id
+                ? 'bg-[#008CFF] text-[#FFFFFF]'
+                : 'text-[#A1AAB8] hover:text-[#FFFFFF]'
+                }`}
             >
               {item.label}
             </button>
@@ -56,16 +55,16 @@ export default function AvatarPicker({
           <button
             type="button"
             onClick={handleRandom}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#263449] bg-[#131D2D] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#0B1A33]"
           >
-            <Shuffle className="h-3.5 w-3.5" />
+            <Shuffle className="h-3.5 w-3.5 text-[#00B7FF]" />
             Surprise Me
           </button>
           {value && (
             <button
               type="button"
               onClick={() => onChange?.('')}
-              className="inline-flex items-center gap-1 rounded-xl border border-[#383842] bg-transparent px-3 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:bg-[#111118] hover:text-[#FFFFFF]"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#263449] bg-transparent px-3 py-1.5 text-xs font-medium text-[#A1AAB8] transition-colors hover:bg-[#131D2D] hover:text-[#FFFFFF]"
               title="Clear selection"
             >
               <X className="h-3.5 w-3.5" />
@@ -77,11 +76,10 @@ export default function AvatarPicker({
 
       {/* Scrollable Avatar Grid (5 columns on desktop) */}
       <div
-        className={`grid gap-2.5 overflow-y-auto pr-1 ${
-          compact
-            ? 'max-h-56 grid-cols-3 sm:grid-cols-4 md:grid-cols-5'
-            : 'max-h-72 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
-        }`}
+        className={`grid gap-2.5 overflow-y-auto pr-1 ${compact
+          ? 'max-h-56 grid-cols-3 sm:grid-cols-4 md:grid-cols-5'
+          : 'max-h-72 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
+          }`}
       >
         {visibleAvatars.map((avatar) => {
           const isSelected = value === avatar.url;
@@ -91,22 +89,20 @@ export default function AvatarPicker({
               type="button"
               onClick={() => onChange?.(avatar.url)}
               aria-pressed={isSelected}
-              className={`group relative flex flex-col items-center rounded-2xl border p-2.5 text-center transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] ${
-                isSelected
-                  ? 'border-[#A78BFA] bg-[#111118]'
-                  : 'border-[#383842] bg-[#050507] hover:border-[#5A189A] hover:bg-[#111118]'
-              }`}
+              className={`group relative flex flex-col items-center rounded-2xl border p-2.5 text-center transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B7FF] ${isSelected
+                ? 'border-[#00B7FF] bg-[#131D2D]'
+                : 'border-[#263449] bg-[#050B18] hover:border-[#008CFF] hover:bg-[#131D2D]'
+                }`}
             >
               {isSelected && (
-                <span className="absolute right-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[#4B0082] text-[#FFFFFF]">
+                <span className="absolute right-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[#008CFF] text-[#FFFFFF]">
                   <Check className="h-3 w-3 stroke-[3]" />
                 </span>
               )}
 
               <div
-                className={`relative h-14 w-14 overflow-hidden rounded-full border sm:h-16 sm:w-16 ${
-                  isSelected ? 'border-[#A78BFA]' : 'border-[#383842]'
-                }`}
+                className={`relative h-14 w-14 overflow-hidden rounded-full border sm:h-16 sm:w-16 ${isSelected ? 'border-[#00B7FF]' : 'border-[#263449]'
+                  }`}
               >
                 <img
                   src={avatar.url}
@@ -120,7 +116,7 @@ export default function AvatarPicker({
                 {avatar.name}
               </span>
               {!compact && (
-                <span className="line-clamp-1 w-full text-[10px] text-[#A1A1AA]">
+                <span className="line-clamp-1 w-full text-[10px] text-[#A1AAB8]">
                   {avatar.style}
                 </span>
               )}
@@ -132,8 +128,8 @@ export default function AvatarPicker({
       {/* Optional Custom URL Input */}
       {allowCustomUrl && (
         <div className="pt-1">
-          <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
-            <Sparkles className="h-3 w-3 text-[#A78BFA]" />
+          <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#A1AAB8]">
+            <Sparkles className="h-3 w-3 text-[#00B7FF]" />
             Selected Path or Custom Image URL
           </label>
           <input
@@ -141,7 +137,7 @@ export default function AvatarPicker({
             value={value}
             onChange={(e) => onChange?.(e.target.value)}
             placeholder="/avatars/female-01.png or https://example.com/avatar.jpg"
-            className="w-full rounded-xl border border-[#383842] bg-[#050507] px-3.5 py-2.5 text-xs text-[#FFFFFF] placeholder:text-white/40 transition-colors focus:border-[#A78BFA] focus:outline-none"
+            className="input-field w-full rounded-xl px-3.5 py-2.5 text-xs"
           />
         </div>
       )}

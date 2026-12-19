@@ -36,7 +36,7 @@ export default function PlatformLogo({ platformId, compact = false }) {
             />
           </svg>
           <span className={`font-display font-bold tracking-tight text-white ${compact ? 'text-xs' : 'text-sm'}`}>
-            Jio<span className="text-violet-300">Hotstar</span>
+            Jio<span className="text-[#00D4FF]">Hotstar</span>
           </span>
         </div>
       );
@@ -73,7 +73,7 @@ export default function PlatformLogo({ platformId, compact = false }) {
             <path d="M22 10v8M18 14h8" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
           </svg>
           <span className={`font-display font-bold tracking-tight text-white ${compact ? 'text-xs' : 'text-sm'}`}>
-            Disney<span className="text-violet-300">+</span>
+            Disney<span className="text-[#00D4FF]">+</span>
           </span>
         </div>
       );

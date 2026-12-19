@@ -41,10 +41,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden bg-black px-4 py-12 text-white">
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-[#0a0a0d] lg:grid-cols-12">
+    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden bg-[#070B14] px-4 py-12 text-white">
+      <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-[#263449] bg-[#101827] lg:grid-cols-12">
         {/* Left Showcase */}
-        <div className="relative hidden flex-col justify-between overflow-hidden border-r border-white/12 bg-black p-8 lg:col-span-5 lg:flex">
+        <div className="relative hidden flex-col justify-between overflow-hidden border-r border-[#263449] bg-[#050B18] p-8 lg:col-span-5 lg:flex">
           <div
             aria-hidden="true"
             className="absolute inset-0 bg-cover bg-center grayscale opacity-20"
@@ -52,7 +52,7 @@ export default function LoginPage() {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-black/75"
+            className="absolute inset-0 bg-[#050B18]/80"
           />
 
           <div className="relative">
@@ -60,14 +60,14 @@ export default function LoginPage() {
           </div>
 
           <div className="relative space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#121217] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
-              <Zap className="h-3 w-3 fill-current text-[#a78bfa]" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#263449] bg-[#131D2D] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+              <Zap className="h-3 w-3 fill-current text-[#00D4FF]" />
               SyncWorld Access
             </span>
             <h2 className="font-display text-2xl font-bold leading-snug text-white">
               Your Squad. Your Screen. Your Rules.
             </h2>
-            <p className="text-xs leading-relaxed text-white/70">
+            <p className="text-xs leading-relaxed text-[#A1AAB8]">
               Jump back into live watch rooms, accept direct squad invites, and pick up right where
               you paused.
             </p>
@@ -77,13 +77,13 @@ export default function LoginPage() {
         {/* Right Form Panel */}
         <div className="p-7 sm:p-10 lg:col-span-7">
           <div className="mb-7">
-            <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-[#121217] text-[#a78bfa]">
-              <AssetSvgIcon name="logout" className="h-6 w-6 text-[#a78bfa]" />
+            <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
+              <AssetSvgIcon name="logout" className="h-6 w-6 text-[#00B7FF]" />
             </div>
             <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
               Back for another round
             </h1>
-            <p className="mt-1 text-sm text-white/60">
+            <p className="mt-1 text-sm text-[#A1AAB8]">
               Sign in to enter your watch rooms and Replay Vault.
             </p>
           </div>
@@ -97,13 +97,13 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-white/75">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#A1AAB8]">
                 Email Address
               </label>
               <div className="relative">
                 <AssetSvgIcon
                   name="mail"
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#718096]"
                 />
                 <input
                   type="email"
@@ -117,13 +117,13 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-white/75">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#A1AAB8]">
                 Password
               </label>
               <div className="relative">
                 <AssetSvgIcon
                   name="lock"
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#718096]"
                 />
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -136,7 +136,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-white/55 transition-colors hover:text-white"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#A1AAB8] transition-colors hover:text-white"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -153,12 +153,12 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-7 text-center text-sm text-white/60">
+          <p className="mt-7 text-center text-sm text-[#A1AAB8]">
             New to CINOVA?{' '}
             <Link
               to="/register"
               state={{ from: redirectTo }}
-              className="font-semibold text-[#c4b5fd] transition-colors hover:text-white"
+              className="font-semibold text-[#00D4FF] transition-colors hover:text-white"
             >
               Create an account
             </Link>

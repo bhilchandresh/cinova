@@ -45,13 +45,13 @@ export default function BuddyToastOverlay() {
         return (
           <div
             key={`invite-${invite.id}`}
-            className="surface-panel animate-scale-pop pointer-events-auto relative overflow-hidden rounded-2xl border-white/18 p-4"
+            className="surface-panel animate-scale-pop pointer-events-auto relative overflow-hidden rounded-2xl border-[#263449] p-4"
           >
-            <div className="absolute inset-x-0 top-0 h-0.5 bg-[#6d28d9]" />
+            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#0066FF] via-[#008CFF] to-[#00D4FF]" />
 
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-[#121217] text-xs font-bold text-white">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#263449] bg-[#131D2D] text-xs font-bold text-white">
                   {invite.sender_avatar ? (
                     <img
                       src={invite.sender_avatar}
@@ -63,7 +63,7 @@ export default function BuddyToastOverlay() {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#a78bfa]">
+                  <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#00D4FF]">
                     <Clapperboard className="h-3 w-3" />
                     Squad Room Drop
                   </p>
@@ -75,7 +75,7 @@ export default function BuddyToastOverlay() {
 
               <button
                 onClick={() => dismissInvitePopup(invite.id)}
-                className="rounded-lg p-1 text-white/60 transition hover:bg-[#121217] hover:text-white"
+                className="rounded-lg p-1 text-[#A1AAB8] transition hover:bg-[#131D2D] hover:text-white"
                 title="Minimize"
               >
                 <X className="h-4 w-4" />
@@ -84,8 +84,8 @@ export default function BuddyToastOverlay() {
 
             <div className="surface-inset mt-3 rounded-xl px-3 py-2.5">
               <p className="truncate text-xs font-semibold text-white">{invite.room_title}</p>
-              <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/60">
-                <Users className="h-3 w-3 text-[#a78bfa]" />
+              <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#A1AAB8]">
+                <Users className="h-3 w-3 text-[#00B7FF]" />
                 {invite.active_member_count}/{invite.max_members} seats · Instant entry
               </p>
             </div>
@@ -121,16 +121,16 @@ export default function BuddyToastOverlay() {
               dismissLiveAlert();
               openNotification(liveAlert);
             }}
-            className="surface-panel animate-scale-pop pointer-events-auto flex cursor-pointer items-start justify-between gap-3 rounded-2xl border-[#5A189A]/60 p-3.5 transition-colors hover:border-[#7c3aed]"
+            className="surface-panel animate-scale-pop pointer-events-auto flex cursor-pointer items-start justify-between gap-3 rounded-2xl border-[#008CFF]/60 p-3.5 transition-colors hover:border-[#00B7FF]"
           >
             <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[#7c3aed]/50 bg-[#6d28d9]/20 text-[#c4b5fd]">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[#008CFF]/50 bg-[#0B1A33] text-[#00D4FF]">
                 <Bell className="h-4 w-4" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-white">{liveAlert.title}</p>
-                <p className="mt-0.5 text-xs text-white/75">{liveAlert.message}</p>
-                <span className="mt-1 inline-block text-[11px] font-semibold text-[#c4b5fd]">
+                <p className="mt-0.5 text-xs text-[#A1AAB8]">{liveAlert.message}</p>
+                <span className="mt-1 inline-block text-[11px] font-semibold text-[#00D4FF]">
                   Tap to view →
                 </span>
               </div>
@@ -142,7 +142,7 @@ export default function BuddyToastOverlay() {
                 dismissLiveAlert();
               }}
               aria-label="Dismiss notification"
-              className="rounded-lg p-1 text-white/60 transition hover:bg-[#121217] hover:text-white"
+              className="rounded-lg p-1 text-[#A1AAB8] transition hover:bg-[#131D2D] hover:text-white"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -156,7 +156,7 @@ export default function BuddyToastOverlay() {
           className="surface-panel animate-scale-pop pointer-events-auto flex items-start justify-between gap-3 rounded-2xl p-3.5"
         >
           <div className="flex items-start gap-2.5">
-            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[#7c3aed]/50 bg-[#6d28d9]/20 text-[#c4b5fd]">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[#008CFF]/50 bg-[#0B1A33] text-[#00D4FF]">
               {toast.type === 'buddy_request' ? (
                 <UserPlus className="h-4 w-4" />
               ) : (
@@ -165,12 +165,12 @@ export default function BuddyToastOverlay() {
             </span>
             <div>
               <p className="text-xs font-semibold text-white">{toast.title}</p>
-              <p className="mt-0.5 text-xs text-white/75">{toast.message}</p>
+              <p className="mt-0.5 text-xs text-[#A1AAB8]">{toast.message}</p>
               {toast.type === 'buddy_request' && (
                 <Link
                   to="/buddies"
                   onClick={() => dismissToast(toast.id)}
-                  className="mt-1.5 inline-block text-[11px] font-semibold text-[#c4b5fd] hover:text-white"
+                  className="mt-1.5 inline-block text-[11px] font-semibold text-[#00D4FF] hover:text-white"
                 >
                   Review in Squad →
                 </Link>
@@ -179,7 +179,7 @@ export default function BuddyToastOverlay() {
           </div>
           <button
             onClick={() => dismissToast(toast.id)}
-            className="rounded-lg p-1 text-white/60 transition hover:bg-[#121217] hover:text-white"
+            className="rounded-lg p-1 text-[#A1AAB8] transition hover:bg-[#131D2D] hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
           </button>

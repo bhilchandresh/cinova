@@ -152,16 +152,16 @@ export default function VideoUploadForm({
       {heading && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-display flex items-center gap-2 text-sm font-bold text-[#FFFFFF]">
-            <AssetSvgIcon name="upload" className="h-4 w-4 text-[#A78BFA]" />
+            <AssetSvgIcon name="upload" className="h-4 w-4 text-[#00B7FF]" />
             {heading}
           </h3>
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#383842] bg-[#050507] px-2.5 py-0.5 text-[10px] font-semibold text-[#A1A1AA]">
-            <AssetSvgIcon name="time" className="h-3 w-3 text-[#A78BFA]" />
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#263449] bg-[#050B18] px-2.5 py-0.5 text-[10px] font-semibold text-[#A1AAB8]">
+            <AssetSvgIcon name="time" className="h-3 w-3 text-[#00B7FF]" />
             7-Day Retention
           </span>
         </div>
       )}
-      {description && <p className="mt-1 text-xs text-[#A1A1AA]">{description}</p>}
+      {description && <p className="mt-1 text-xs text-[#A1AAB8]">{description}</p>}
 
       {displayError && (
         <div
@@ -209,9 +209,9 @@ export default function VideoUploadForm({
 
       <div className="mt-4 space-y-3.5">
         <div>
-          <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#A1AAB8]">
             <label htmlFor="cinova-video-title-input">Video Title (Optional)</label>
-            <span className="font-mono text-[10px] font-normal text-[#71717A]">
+            <span className="font-mono text-[10px] font-normal text-[#718096]">
               {title.length}/150
             </span>
           </div>
@@ -223,7 +223,7 @@ export default function VideoUploadForm({
             onChange={(e) => onTitleChange(e.target.value)}
             placeholder="e.g. Friday Movie Night"
             maxLength={150}
-            className="w-full rounded-xl border border-[#383842] bg-[#050507] px-3.5 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#71717A] transition-colors focus:border-[#4B0082] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            className="input-field w-full rounded-xl px-3.5 py-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
           />
         </div>
 
@@ -251,19 +251,18 @@ export default function VideoUploadForm({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`rounded-xl border border-dashed p-4 transition-colors sm:p-5 ${
-            isDragging
-              ? 'border-[#A78BFA] bg-[#140a24]'
-              : file
-              ? 'border-[#383842] bg-[#050507]'
-              : 'cursor-pointer border-[#383842] bg-[#050507] hover:border-[#5A189A] hover:bg-[#111118]'
-          } ${uploading ? 'opacity-85' : ''}`}
+          className={`rounded-xl border border-dashed p-4 transition-colors sm:p-5 ${isDragging
+            ? 'border-[#00D4FF] bg-[#0B1A33]'
+            : file
+              ? 'border-[#263449] bg-[#050B18]'
+              : 'cursor-pointer border-[#263449] bg-[#050B18] hover:border-[#008CFF] hover:bg-[#131D2D]'
+            } ${uploading ? 'opacity-85' : ''}`}
         >
           {file ? (
             <div className="space-y-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#383842] bg-[#111118] text-[#A78BFA]">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#263449] bg-[#131D2D] text-[#00B7FF]">
                     <FileVideo className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
@@ -273,17 +272,17 @@ export default function VideoUploadForm({
                     >
                       {file.name}
                     </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#A1A1AA]">
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#A1AAB8]">
                       {selectedExt && (
-                        <span className="rounded-md border border-[#383842] bg-[#111118] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#A78BFA]">
+                        <span className="rounded-md border border-[#263449] bg-[#131D2D] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#00D4FF]">
                           {selectedExt}
                         </span>
                       )}
                       <span>{formatFileSize(file.size)}</span>
                       {file.type && (
                         <>
-                          <span className="text-[#383842]">•</span>
-                          <span className="truncate font-mono text-[10px] text-[#71717A]">
+                          <span className="text-[#263449]">•</span>
+                          <span className="truncate font-mono text-[10px] text-[#718096]">
                             {file.type}
                           </span>
                         </>
@@ -300,9 +299,9 @@ export default function VideoUploadForm({
                         e.stopPropagation();
                         openFilePicker();
                       }}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#383842] bg-[#111118] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#263449] bg-[#131D2D] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:border-[#008CFF] hover:bg-[#0B1A33]"
                     >
-                      <AssetSvgIcon name="file" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                      <AssetSvgIcon name="file" className="h-3.5 w-3.5 text-[#00B7FF]" />
                       Change
                     </button>
                     <button
@@ -313,7 +312,7 @@ export default function VideoUploadForm({
                       }}
                       aria-label="Remove selected file"
                       title="Remove selected file"
-                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[#383842] bg-[#111118] p-1.5 text-[#A1A1AA] transition-colors hover:border-red-500/45 hover:bg-[#1c090c] hover:text-red-200"
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[#263449] bg-[#131D2D] p-1.5 text-[#A1AAB8] transition-colors hover:border-red-500/45 hover:bg-[#1c090c] hover:text-red-200"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -322,7 +321,7 @@ export default function VideoUploadForm({
               </div>
 
               {!uploading && (
-                <p className="border-t border-[#27272F] pt-2 text-[11px] text-[#71717A]">
+                <p className="border-t border-[#1B263B] pt-2 text-[11px] text-[#718096]">
                   Drag and drop another video file here anytime to replace the selection.
                 </p>
               )}
@@ -330,11 +329,10 @@ export default function VideoUploadForm({
           ) : (
             <div className="flex flex-col items-center justify-center py-2 text-center">
               <div
-                className={`flex h-12 w-12 items-center justify-center rounded-2xl border transition-colors ${
-                  isDragging
-                    ? 'border-[#A78BFA] bg-[#4B0082] text-[#FFFFFF]'
-                    : 'border-[#383842] bg-[#111118] text-[#A78BFA]'
-                }`}
+                className={`flex h-12 w-12 items-center justify-center rounded-2xl border transition-colors ${isDragging
+                  ? 'border-[#00D4FF] bg-[#008CFF] text-[#FFFFFF]'
+                  : 'border-[#263449] bg-[#131D2D] text-[#00B7FF]'
+                  }`}
               >
                 <AssetSvgIcon name="upload" className="h-5 w-5" />
               </div>
@@ -342,7 +340,7 @@ export default function VideoUploadForm({
               <p className="font-display mt-3 text-xs font-bold text-[#FFFFFF] sm:text-sm">
                 {isDragging ? 'Drop your video file here' : 'Drag & drop a video file here'}
               </p>
-              <p className="mt-1 text-[11px] text-[#A1A1AA]">
+              <p className="mt-1 text-[11px] text-[#A1AAB8]">
                 or browse from your device to upload for synchronized playback
               </p>
 
@@ -352,9 +350,9 @@ export default function VideoUploadForm({
                   e.stopPropagation();
                   openFilePicker();
                 }}
-                className="mt-3.5 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#383842] bg-[#111118] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:border-[#5A189A] hover:bg-[#5A189A]"
+                className="btn-secondary mt-3.5 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
               >
-                <AssetSvgIcon name="file" className="h-3.5 w-3.5 text-[#A78BFA]" />
+                <AssetSvgIcon name="file" className="h-3.5 w-3.5 text-[#00B7FF]" />
                 Choose Video
               </button>
             </div>
@@ -362,22 +360,22 @@ export default function VideoUploadForm({
         </div>
 
         {/* Supported Formats & Limits Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#27272F] bg-[#050507] px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1B263B] bg-[#050B18] px-3 py-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#718096]">
               Formats:
             </span>
             {SUPPORTED_FORMAT_LABELS.map((fmt) => (
               <span
                 key={fmt}
-                className="rounded-md border border-[#383842] bg-[#111118] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#A1A1AA]"
+                className="rounded-md border border-[#263449] bg-[#131D2D] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#A1AAB8]"
               >
                 {fmt}
               </span>
             ))}
           </div>
-          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#71717A]">
-            <HardDrive className="h-3 w-3 text-[#A78BFA]" />
+          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#718096]">
+            <HardDrive className="h-3 w-3 text-[#00B7FF]" />
             Max 2 GB
           </span>
         </div>
@@ -387,20 +385,20 @@ export default function VideoUploadForm({
           <div
             role="status"
             aria-live="polite"
-            className="rounded-xl border border-[#383842] bg-[#050507] p-3.5"
+            className="rounded-xl border border-[#263449] bg-[#050B18] p-3.5"
           >
             <div className="mb-2 flex items-center justify-between gap-2 text-xs">
               <span className="inline-flex items-center gap-2 font-semibold text-[#FFFFFF]">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A78BFA]" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#00B7FF]" />
                 {uploadProgress >= 100
                   ? 'Finalizing video in room...'
                   : 'Uploading video to room...'}
               </span>
-              <span className="font-mono font-bold text-[#A78BFA]">{uploadProgress}%</span>
+              <span className="font-mono font-bold text-[#00D4FF]">{uploadProgress}%</span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-[#111118]">
+            <div className="h-2 overflow-hidden rounded-full bg-[#131D2D]">
               <div
-                className="h-full rounded-full bg-[#4B0082] transition-all duration-200"
+                className="h-full rounded-full bg-gradient-to-r from-[#0066FF] via-[#008CFF] to-[#00D4FF] transition-all duration-200"
                 style={{ width: `${Math.min(100, Math.max(0, uploadProgress))}%` }}
               />
             </div>
@@ -410,7 +408,7 @@ export default function VideoUploadForm({
         <button
           type="submit"
           disabled={uploading || !file}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#4B0082] py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#5A189A] disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-primary inline-flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50"
         >
           {uploading ? (
             <>
